@@ -230,6 +230,47 @@ def mask_without_batches(events, labels, batch_papers: set) -> pd.Series:
     return pd.Series(~hit, index=ids)
 
 
+def batches_info(records, id_doi, *, present_ids=None, family="ref_attr", min_size=50, natures=("Retraction",),
+                 top=(1, 5)) -> dict:
+    """G9 batch levels for C6 (`batches_s43.json`): the same-day retraction batches of data.slice_query.mass_events
+    (one publisher, one retraction date, at least `min_size` papers of `family` with an allowed nature), mapped to
+    work ids through id_doi (work_id, doi_norm: the slice's works plus the S1.3 DOI lookup, as for event labels).
+
+    Batch id "publisher|YYYY-MM-DD". Ranking: by papers present in the run's data (a DOI counts when any of its work
+    ids is in present_ids), then by the batch's size in the snapshot, then by id; without present_ids by size, then
+    id. Returns {"levels": {"top<k>": [work ids], ..., "all": [...]}, "batches": {level: [batch ids, ranked]},
+    "paper_batch": {work_id: batch id} (a paper in several batches keeps its highest-ranked one), "summary": [per
+    batch: batch, papers_rwdb, dois_mapped, work_ids, papers_in_data], "params"}. Work id lists are sorted."""
+    from citecurv.data.slice_query import mass_events
+
+    ev = mass_events(records, family=family, min_size=min_size, natures=natures)
+    r = records[records["doi_norm"].notna() & records["nature"].isin(tuple(natures)) & records[f"fam_{family}"]
+                & records["ret_date"].notna()]
+    m = id_doi.dropna(subset=["work_id", "doi_norm"])
+    ids_of = m.groupby(m["doi_norm"].astype(str))["work_id"].agg(lambda s: sorted(set(s.astype(str)))).to_dict()
+    present = None if present_ids is None else {str(x) for x in present_ids}
+    rows = []
+    for pub, day in zip(ev["publisher"], ev["ret_date"]):
+        bid = f"{pub}|{pd.Timestamp(day):%Y-%m-%d}"
+        dois = sorted(set(r.loc[(r["publisher"] == pub) & (r["ret_date"] == day), "doi_norm"].astype(str)))
+        wids = sorted({w for d in dois for w in ids_of.get(d, [])})
+        in_data = None if present is None else sum(any(w in present for w in ids_of.get(d, [])) for d in dois)
+        rows.append({"batch": bid, "papers_rwdb": len(dois), "dois_mapped": sum(d in ids_of for d in dois),
+                     "work_ids": len(wids), "papers_in_data": in_data, "_wids": wids})
+    rows.sort(key=lambda x: (0 if present is None else -x["papers_in_data"], -x["papers_rwdb"], x["batch"]))
+    levels = {f"top{k}": rows[:k] for k in top}
+    levels["all"] = rows
+    paper_batch = {}
+    for x in rows:
+        for w in x["_wids"]:
+            paper_batch.setdefault(w, x["batch"])
+    return {"levels": {lv: sorted({w for x in xs for w in x["_wids"]}) for lv, xs in levels.items()},
+            "batches": {lv: [x["batch"] for x in xs] for lv, xs in levels.items()},
+            "paper_batch": paper_batch,
+            "summary": [{k: v for k, v in x.items() if k != "_wids"} for x in rows],
+            "params": {"family": family, "min_size": int(min_size), "natures": list(natures), "top": list(top)}}
+
+
 def mask_unseen_cited(events, split) -> tuple[pd.Series, float]:
     """G9: keep events whose cited work appears in no train-part event (as citing or cited work). Also returns the
     share of test events whose citing work appears in train-part events (a check: expected close to 0)."""

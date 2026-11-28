@@ -155,6 +155,21 @@ def test_report_child_starts_after_the_inputs_are_freed():
 
 
 
+def test_c6_builds_the_batches_file_on_drive_when_missing():
+    """2026-11-28: batches_s43.json had no builder (final review M13) and its DOI lookup lives only on Drive, so the
+    C6 cell builds it there: the hash-checked RWDB snapshot (data/labels/rwdb_counts.json), the slice's works plus the
+    S1.3 lookup as id_doi, the run's event ids as present_ids, report_s43.batches_info; an existing file is reused."""
+    cells = dict(indexed_code_cells())
+    src = cells[22]
+    build = src.index("if not BATCH_FILE.exists():")
+    read = src.index("batch_info = json.loads(BATCH_FILE.read_text())")
+    assert build < read
+    block = src[build:read]
+    for name in ("rwdb_counts.json", "sha256", "labeled_works_openalex.parquet", 'INPUTS["works"]',
+                 "present_ids=", "R.batches_info(", "load_records("):
+        assert name in block, name
+
+
 def test_run_tags_record_the_coupling_not_an_unused_orc_memo():
     """Final review of option A: the closed cells read no ORC memo, so tags_for hashes a memo file only when one is
     passed, and records the coupling (rows and a hash of its counts) that produced the scores; the shuffled run of

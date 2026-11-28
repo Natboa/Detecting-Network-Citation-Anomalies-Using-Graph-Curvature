@@ -294,3 +294,51 @@ def test_run_report_branches_aliases_and_checkpoints(tmp_path, monkeypatch):
     again = R.run_report(spec)  # every interval record exists: nothing is recomputed
     assert len([r for r in again if r["tags"]["group"] == "interval"]) == len(
         [r for r in recs if r["tags"]["group"] == "interval"])
+
+
+def batch_records():
+    """prepare_records-shaped rows: batch A (Pub A, 2023-06-21) has 3 papers, B (Pub B, 2023-07-12) 2, C (Pub C,
+    2023-08-02) 2, D (Pub D, 2023-09-01) 1 (below min_size 2). One extra row of A is not a Retraction and one is
+    outside the family; neither may count."""
+    rows = [("10.1/a1", "Pub A", "2023-06-21"), ("10.1/a2", "Pub A", "2023-06-21"), ("10.1/a3", "Pub A", "2023-06-21"),
+            ("10.1/b1", "Pub B", "2023-07-12"), ("10.1/b2", "Pub B", "2023-07-12"),
+            ("10.1/c1", "Pub C", "2023-08-02"), ("10.1/c2", "Pub C", "2023-08-02"),
+            ("10.1/d1", "Pub D", "2023-09-01")]
+    df = pd.DataFrame(rows, columns=["doi_norm", "publisher", "ret_date"])
+    df["journal"], df["nature"], df["fam_ref_attr"] = "J", "Retraction", True
+    extra = pd.DataFrame([("10.1/a9", "Pub A", "2023-06-21", "J", "Correction", True),
+                          ("10.1/a8", "Pub A", "2023-06-21", "J", "Retraction", False)], columns=df.columns)
+    out = pd.concat([df, extra], ignore_index=True)
+    out["ret_date"] = pd.to_datetime(out["ret_date"])
+    return out
+
+
+def batch_id_doi():
+    # b1 maps to two work ids; a3 and c2 have none
+    return pd.DataFrame({"work_id": ["Wa1", "Wa2", "Wb1", "Wb1x", "Wb2", "Wc1", "Wd1", "Wa9", "Wa8"],
+                         "doi_norm": ["10.1/a1", "10.1/a2", "10.1/b1", "10.1/b1", "10.1/b2", "10.1/c1", "10.1/d1",
+                                      "10.1/a9", "10.1/a8"]})
+
+
+def test_batches_info_levels_rank_by_papers_in_the_data():
+    """G9 batch levels for C6: same-day retraction batches (mass_events) mapped to work ids; "largest" ranks batches
+    by their papers present in the run's data (present_ids), ties by global size, then by name."""
+    present = {"Wa1", "Wb1", "Wb1x", "Wb2", "Wc1", "Wd1"}
+    info = R.batches_info(batch_records(), batch_id_doi(), present_ids=present, min_size=2, top=(1, 2))
+    a, b, c = "Pub A|2023-06-21", "Pub B|2023-07-12", "Pub C|2023-08-02"
+    assert info["batches"] == {"top1": [b], "top2": [b, a], "all": [b, a, c]}
+    assert info["levels"]["top1"] == ["Wb1", "Wb1x", "Wb2"]
+    assert info["levels"]["top2"] == ["Wa1", "Wa2", "Wb1", "Wb1x", "Wb2"]
+    assert info["levels"]["all"] == ["Wa1", "Wa2", "Wb1", "Wb1x", "Wb2", "Wc1"]
+    assert info["paper_batch"] == {"Wa1": a, "Wa2": a, "Wb1": b, "Wb1x": b, "Wb2": b, "Wc1": c}
+    s = {r["batch"]: r for r in info["summary"]}
+    assert s[a] == {"batch": a, "papers_rwdb": 3, "dois_mapped": 2, "work_ids": 2, "papers_in_data": 1}
+    assert s[b]["papers_in_data"] == 2 and s[b]["work_ids"] == 3
+    assert info["params"] == {"family": "ref_attr", "min_size": 2, "natures": ["Retraction"], "top": [1, 2]}
+    json.dumps(info)  # the C6 cell writes it as JSON
+
+
+def test_batches_info_without_present_ids_ranks_by_global_size():
+    info = R.batches_info(batch_records(), batch_id_doi(), min_size=2, top=(1,))
+    assert info["batches"]["top1"] == ["Pub A|2023-06-21"]
+    assert info["batches"]["all"] == ["Pub A|2023-06-21", "Pub B|2023-07-12", "Pub C|2023-08-02"]
