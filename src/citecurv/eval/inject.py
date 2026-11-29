@@ -202,9 +202,13 @@ def _natural_ages(events, works):
     return out.sort_values("t", kind="stable").reset_index(drop=True)
 
 
-def _field_ages(nat, f, w0, min_events=30):
-    """Natural cited ages of field f from events with t < w0 (all fields when fewer than min_events)."""
-    before = nat[nat["t"] < w0]
+def _field_ages(nat, f, w0, min_events=30, ref_days=None):
+    """Natural cited ages of field f from events with t < w0, and t >= w0 - ref_days when ref_days is given
+    (all fields when fewer than min_events)."""
+    keep = nat["t"] < w0
+    if ref_days is not None:
+        keep &= nat["t"] >= w0 - int(ref_days)
+    before = nat[keep]
     ages = before.loc[before["field"] == f, "age"].to_numpy()
     if len(ages) < min_events:
         ages = before["age"].to_numpy()
@@ -274,7 +278,8 @@ def _append(events, src, dst, t):
 def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
                   internal_density=0.5, window_days=365, seed=0, t_min=None, field=None,
                   authorships=None, *, recipient_share=0.4, exclude_ids=None,
-                  age_matched=False, recipient_pool=None) -> InjectionResult:
+                  age_matched=False, recipient_pool=None, age_ref_days=None,
+                  age_dst_ids=None) -> InjectionResult:
     """Plant n_cartels citation cartels on the CIDRE donor/recipient pattern.
 
     events: CONTRACTS.md events frame (event_id, src_id, dst_id, t [, extra columns]).
@@ -291,6 +296,10 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
         cited-age distribution (module docstring 5); reciprocity is then ignored.
     recipient_pool: works frame the age-matched recipients are drawn from (default: works); lets a
         caller restrict donors to one period's works while recipients come from the whole stream.
+    age_ref_days: with age_matched, natural ages come only from events with
+        w0 - age_ref_days <= t < w0 (None: every event before w0, the former behaviour).
+    age_dst_ids: with age_matched, natural ages come only from events whose cited work is in this
+        set (plan 2026-11-29, G24: citations of the slice's own works). None: every dated cited work.
     Returns InjectionResult(events, truth_event_ids, cartels); see the module docstring for
     time consistency, id assignment and the leak argument. Raises ValueError when a cartel
     cannot be placed.
@@ -310,7 +319,10 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
            if age_matched else None)
     a_sets = _author_sets(authorships, pd.concat([info["work_id"], old["work_id"]]) if age_matched
                           else info["work_id"])
-    nat = _natural_ages(events, works if recipient_pool is None else recipient_pool) if age_matched else None
+    age_events = (events if age_dst_ids is None
+                  else events[events["dst_id"].astype(str).isin({str(w) for w in age_dst_ids})])
+    nat = (_natural_ages(age_events, works if recipient_pool is None else recipient_pool) if age_matched
+           else None)
     fields = [field] if field is not None else sorted(info["field"].unique())
     used: set = set()
     src_all, dst_all, t_all, rows = [], [], [], []
@@ -334,7 +346,8 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
             ids, t = mem["work_id"].to_numpy(), mem["t"].to_numpy()
             used.update(donors)
             rec_ids, rec_t = _pick_recipients(rng, old[(old["field"] == f) & ~old["work_id"].isin(used)],
-                                              n_rec, float(t.mean()), _field_ages(nat, f, w0), a_sets,
+                                              n_rec, float(t.mean()), _field_ages(nat, f, w0, ref_days=age_ref_days),
+                                              a_sets,
                                               set().union(*[a_sets.get(d, frozenset()) for d in donors])
                                               if a_sets is not None else set())
             used.update(rec_ids)

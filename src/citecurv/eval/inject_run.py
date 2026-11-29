@@ -1,0 +1,306 @@
+"""Planted cartels on the real stream (plan docs/superpowers/plans/2026-11-29-s44-s45-baselines-and-cartels.md,
+Tasks 3 and 6; ledger rows G17 to G26).
+
+One realisation r is one stream holding six disjoint groups, {plain, age_matched} x {blatant, moderate, subtle},
+planted with eval.inject.inject_cartel after the cutoff:
+
+- windows are scaled to the test period (G21): window_days = round(f x L), f = 0.25 / 0.5 / 1.0, L = last
+  publication day of the node works minus (cutoff + 1); size, density and reciprocity keep inject.OBVIOUSNESS;
+- age-matched groups draw cited ages from the natural citations of the 365 days before each window whose cited work
+  is a slice work (G24); recipients are slice works that are DyGLib nodes;
+- a group with fewer than `min_scored` scored planted citations (not cold at k = 3) gets 10 more cartels at a time,
+  up to `max_cartels` (G25); a group still short is marked in meta["short"];
+- members are nodes, not labelled, not members of any earlier group or realisation (exclude_ids); every planted
+  endpoint is asserted to be a node;
+- planted rows are renumbered from max(natural ids, context ids) + 1 + r * 10**7 in (group, t, src_id, dst_id)
+  order, so they collide with no event, no context row of pipeline.build_context and no other realisation;
+  cartel ids are r * 10000 + k * 100 + 10 * j + c (k group, j batch, c local index).
+
+The truth (truth, cartels, members) is outcome data: it never reaches a scorer, a calibration or a sign rule.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from citecurv.eval.inject import OBVIOUSNESS, _pub_days, inject_cartel
+
+GROUPS = tuple((kind, level) for kind in ("plain", "age_matched") for level in ("blatant", "moderate", "subtle"))
+WINDOW_FRACTIONS = {"blatant": 0.25, "moderate": 0.5, "subtle": 1.0}
+EVENT_COLUMNS = ["event_id", "src_id", "dst_id", "t"]
+ID_STRIDE = 10**7
+
+
+def group_name(kind: str, level: str) -> str:
+    return f"{kind}/{level}"
+
+
+@dataclass
+class PlantedStream:
+    events: pd.DataFrame                 # natural plus planted rows, (t, event_id) order, EVENT_COLUMNS
+    truth: pd.DataFrame                  # event_id, group, cartel_id: exactly the planted rows
+    cartels: pd.DataFrame                # one row per member: inject's columns plus group, batch, cartel stats
+    members: frozenset = field(default_factory=frozenset)
+    meta: dict = field(default_factory=dict)
+
+
+def _natural(events) -> pd.DataFrame:
+    ev = events[EVENT_COLUMNS].copy()
+    ev = ev.astype({"event_id": np.int64, "t": np.int64})
+    return ev.sort_values(["t", "event_id"], kind="stable").reset_index(drop=True)
+
+
+def _n_scored(events: pd.DataFrame, ids, k: int) -> int:
+    from citecurv.data.cited import prior_citation_counts
+
+    cold = prior_citation_counts(events) < int(k)
+    return int((~cold[events["event_id"].isin(set(ids)).to_numpy()]).sum())
+
+
+def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, context_max_id: int,
+                 n_cartels: int = 10, min_scored: int = 40, max_cartels: int = 50, k: int = 3,
+                 groups=GROUPS) -> PlantedStream:
+    """Plant the six groups of realisation r (module docstring). events: the natural stream (EVENT_COLUMNS);
+    works: the slice works (work_id, pub_date, field or concepts, is_retracted_oa); node_ids: the DyGLib nodes;
+    exclude_ids: papers never to be members (labelled papers, earlier realisations' members); context_max_id:
+    the largest context-row id of pipeline.build_context. Raises ValueError when a cartel cannot be placed."""
+    nat = _natural(events)
+    nodes = {str(w) for w in node_ids}
+    wk = works[works["work_id"].astype(str).isin(nodes)].reset_index(drop=True)
+    pub = pd.Series(_pub_days(wk).to_numpy(), index=wk["work_id"].astype(str).to_numpy())
+    t_last = int(np.nanmax(pub.to_numpy()))
+    L = t_last - (int(cutoff) + 1)
+    if L <= 0:
+        raise ValueError(f"no publication day after the cutoff {cutoff} among the node works")
+    window_days = {lv: int(round(f * L)) for lv, f in WINDOW_FRACTIONS.items()}
+    slice_ids = set(wk["work_id"].astype(str))
+    excl = {str(w) for w in (exclude_ids or ())}
+    planted_parts, cartel_parts = [], []
+    meta_scored, meta_cartels, short = {}, {}, []
+    running = nat  # natural plus every group planted so far: cold flags count planted citations too
+    n_prev = 0  # planted rows of earlier groups in `running`, under temporary ids -1, -2, ...
+    for kk, (kind, level) in enumerate(groups):
+        g = group_name(kind, level)
+        preset = {key: v for key, v in OBVIOUSNESS[level].items() if key != "window_days"}
+        aged = kind == "age_matched"
+        g_rows, n_done, j = [], 0, 0
+        while True:
+            res = inject_cartel(nat, wk, n_cartels, seed=int(r) * 100 + kk + 10 * j, t_min=int(cutoff) + 1,
+                                window_days=window_days[level], exclude_ids=excl, age_matched=aged,
+                                recipient_pool=wk if aged else None, age_ref_days=365 if aged else None,
+                                age_dst_ids=slice_ids if aged else None, **preset)
+            new = res.events[res.events["event_id"].isin(res.truth_event_ids)][EVENT_COLUMNS].copy()
+            c = res.cartels.copy()
+            c["cartel_id"] = int(r) * 10000 + kk * 100 + 10 * j + c["cartel_id"].astype(np.int64)
+            c["group"], c["batch"] = g, j
+            owner = c.set_index("work_id")["cartel_id"]
+            new["cartel_id"] = owner.reindex(new["src_id"].astype(str)).to_numpy()
+            new["group"] = g
+            excl |= set(c["work_id"].astype(str))
+            g_rows.append(new)
+            cartel_parts.append(c)
+            n_done += n_cartels
+            rows = pd.concat(g_rows, ignore_index=True)
+            # cold flags on the stream with this group's rows (later groups cite other members only)
+            tmp_ids = -1 - n_prev - np.arange(len(rows), dtype=np.int64)
+            probe = pd.concat([running, rows[EVENT_COLUMNS].assign(event_id=tmp_ids)], ignore_index=True)
+            scored = _n_scored(probe, set(tmp_ids.tolist()), k)
+            if scored >= min_scored or n_done + n_cartels > max_cartels:
+                break
+            j += 1
+        if scored < min_scored:
+            short.append(g)
+        meta_scored[g], meta_cartels[g] = int(scored), int(n_done)
+        planted_parts.append(rows)
+        running = probe
+        n_prev += len(rows)
+    planted = pd.concat(planted_parts, ignore_index=True)
+    order = {group_name(*gk): i for i, gk in enumerate(groups)}
+    planted["_g"] = planted["group"].map(order)
+    planted = planted.sort_values(["_g", "t", "src_id", "dst_id"], kind="stable").reset_index(drop=True)
+    base = max(int(nat["event_id"].max()), int(context_max_id)) + 1 + int(r) * ID_STRIDE
+    planted["event_id"] = base + np.arange(len(planted), dtype=np.int64)
+    if planted.duplicated(["src_id", "dst_id"]).any():
+        raise AssertionError("a planted (src, dst) pair repeats")
+    if not (set(planted["src_id"].astype(str)) | set(planted["dst_id"].astype(str))) <= nodes:
+        raise AssertionError("a planted endpoint is not a DyGLib node")
+    if planted["cartel_id"].isna().any():
+        raise AssertionError("a planted row's citing paper is not a member of any cartel")
+    cartels = pd.concat(cartel_parts, ignore_index=True)
+    if cartels["work_id"].duplicated().any():
+        raise AssertionError("a work is a member of two cartels")
+    cartels["effective_window_days"] = np.minimum(cartels["t_window_end"], t_last) - cartels["t_window_start"]
+    member_day = pub.reindex(cartels["work_id"].astype(str)).to_numpy()
+    cartels["n_member_days"] = (pd.Series(member_day).groupby(cartels["cartel_id"].to_numpy()).transform("nunique")
+                                .to_numpy(dtype=np.int64))
+    per_cartel = planted.groupby("cartel_id").size()
+    cartels["n_events"] = per_cartel.reindex(cartels["cartel_id"]).fillna(0).to_numpy(dtype=np.int64)
+    truth = planted[["event_id", "group", "cartel_id"]].astype({"cartel_id": np.int64}).reset_index(drop=True)
+    all_events = pd.concat([nat, planted[EVENT_COLUMNS]], ignore_index=True)
+    all_events = all_events.sort_values(["t", "event_id"], kind="stable").reset_index(drop=True)
+    meta = {"r": int(r), "cutoff": int(cutoff), "L": int(L), "t_last": int(t_last),
+            "window_days": {lv: int(v) for lv, v in window_days.items()}, "n_cartels": meta_cartels,
+            "n_planted": {g: int(n) for g, n in planted.groupby("group").size().items()}, "n_scored": meta_scored,
+            "short": sorted(short), "t_end": int(all_events["t"].max()), "id_base": int(base), "k": int(k),
+            "min_scored": int(min_scored), "max_cartels": int(max_cartels), "batch_cartels": int(n_cartels)}
+    return PlantedStream(events=all_events, truth=truth, cartels=cartels.reset_index(drop=True),
+                         members=frozenset(cartels["work_id"].astype(str)), meta=meta)
+
+
+# ----------------------------------------------------------------------------- checks before the GPU step (D3.0)
+
+
+def _ks(a, b):
+    a, b = np.sort(np.asarray(a, dtype=float)), np.sort(np.asarray(b, dtype=float))
+    if not len(a) or not len(b):
+        return None
+    grid = np.concatenate([a, b])
+    return float(np.max(np.abs(np.searchsorted(a, grid, "right") / len(a)
+                                - np.searchsorted(b, grid, "right") / len(b))))
+
+
+def _auroc_nan_last(score: np.ndarray, y: np.ndarray):
+    from citecurv.eval.metrics import ranking_metrics
+
+    if y.sum() == 0 or y.sum() == len(y):
+        return None
+    fin = np.isfinite(score)
+    v = np.where(fin, score, (np.nanmin(score[fin]) - 1.0) if fin.any() else 0.0)
+    return float(ranking_metrics(v, y)["auroc"])
+
+
+def planted_checks(planted: PlantedStream, works, event_labels, *, context, coupling, cited_dates=None,
+                   cutoff: int, k: int = 3, val_frac: float = 0.10, age_band=(0.40, 0.60)) -> dict:
+    """Per group, before any GPU step (plan D3.0): counts, the AUROC of every counting control (validation sign
+    from the retraction labels, NaN last) on the primary view (natural test citations of slice works) and on the
+    all-negatives view, the KS distance of planted vs primary-view cited ages, and the age diagnostics of G24.
+    Rows: scored test rows (not cold at k); retraction-labelled rows are dropped from the negatives."""
+    from citecurv.data.cited import prior_citation_counts
+    from citecurv.eval.controls import counting_controls
+    from citecurv.eval.report_s43 import _directed
+    from citecurv.eval.split import split_events
+
+    ev = planted.events.reset_index(drop=True)
+    ids = ev["event_id"].to_numpy(dtype=np.int64)
+    cold = prior_citation_counts(ev) < int(k)
+    split = split_events(ev, int(cutoff), val_frac=val_frac).to_numpy()
+    lab = event_labels.set_index("event_id")["label"]
+    y_ret = lab.reindex(ids).fillna(0).to_numpy(dtype=np.int64)
+    is_planted = np.isin(ids, planted.truth["event_id"].to_numpy())
+    slice_ids = set(works["work_id"].astype(str))
+    pub = pd.Series(_pub_days(works).to_numpy(), index=works["work_id"].astype(str).to_numpy())
+    pub = pub[~pub.index.duplicated()]
+    in_slice = ev["dst_id"].astype(str).isin(slice_ids).to_numpy()
+    age = ev["t"].to_numpy(dtype=float) - pub.reindex(ev["dst_id"].astype(str)).to_numpy(dtype=float)
+    ctl = counting_controls(ev, context, coupling)
+    val = (split == "val") & ~cold & ~is_planted
+    directed, directions = {}, {}
+    for name, frame in ctl.items():
+        sc = pd.Series(frame["score"].to_numpy(dtype=float), index=frame["event_id"].to_numpy(dtype=np.int64))
+        d, sign = _directed(sc, sc.reindex(ids[val]), y_ret[val])
+        directed[name] = d.reindex(ids).to_numpy(dtype=float)
+        directions[name] = int(sign)
+    neg_all = (split == "test") & ~cold & ~is_planted & (y_ret == 0)
+    neg_primary = neg_all & in_slice
+    out = {}
+    cutoff_t = int(cutoff)
+    for g in sorted(planted.truth["group"].unique()):
+        g_ids = planted.truth.loc[planted.truth["group"] == g, "event_id"].to_numpy()
+        pos = np.isin(ids, g_ids) & ~cold
+        row = {"n_planted": int(len(g_ids)), "n_scored": int(pos.sum()),
+               "n_cartels": int(planted.cartels.loc[planted.cartels["group"] == g, "cartel_id"].nunique()),
+               "short": g in planted.meta.get("short", [])}
+        cg = planted.cartels[planted.cartels["group"] == g]
+        row["cartels_with_0_events"] = int((cg.groupby("cartel_id")["n_events"].first() == 0).sum())
+        for view, neg in (("primary", neg_primary), ("all", neg_all)):
+            m = pos | neg
+            row[f"controls_{view}"] = {n: _auroc_nan_last(directed[n][m], pos[m].astype(np.int64)) for n in directed}
+        row["dst_age_auroc_primary"] = row["controls_primary"]["dst_age"]
+        row["ks_age_primary"] = _ks(age[pos & np.isfinite(age)], age[neg_primary & np.isfinite(age)])
+        if g.startswith("age_matched"):
+            rec = cg[cg["role"] == "recipient"]["work_id"].astype(str)
+            dates = works.set_index(works["work_id"].astype(str))["pub_date"].astype(str)
+            dates = dates[~dates.index.duplicated()]
+            row["share_recipients_dated_jan1"] = (float(dates.reindex(rec).str.endswith("-01-01").mean())
+                                                  if len(rec) else None)
+            if cited_dates is not None:
+                allpub = pd.concat([pub, pd.Series(_pub_days(cited_dates).to_numpy(),
+                                                   index=cited_dates["work_id"].astype(str).to_numpy())])
+                allpub = allpub[~allpub.index.duplicated()]
+                before = (ev["t"].to_numpy() <= cutoff_t) & (ev["t"].to_numpy() > cutoff_t - 365) & ~is_planted
+                a_all = (ev["t"].to_numpy(dtype=float)
+                         - allpub.reindex(ev["dst_id"].astype(str)).to_numpy(dtype=float))[before]
+                a_all = a_all[np.isfinite(a_all) & (a_all > 0)]
+                cap = float(ev.loc[pos, "t"].mean()) - float(np.nanmin(pub.to_numpy())) if pos.any() else np.nan
+                row["share_of_draws_above_cap"] = float((a_all > cap).mean()) if len(a_all) and np.isfinite(cap) \
+                    else None
+            else:
+                row["share_of_draws_above_cap"] = None
+        out[g] = row
+    return {"groups": out, "age_band": tuple(age_band), "directions": directions,
+            "rows": "scored test rows (not cold at k); retraction-labelled rows dropped from the negatives"}
+
+
+def stop_reasons(checks: dict) -> list[str]:
+    """Reasons D3.0 stops for Maor: a cartel that planted 0 events; an age-matched group whose dst_age AUROC on the
+    primary view lies outside the band (G24). A group short of scored rows after its top-ups is marked, not stopped."""
+    lo, hi = checks.get("age_band", (0.40, 0.60))
+    out = []
+    for g, row in sorted(checks["groups"].items()):
+        if row.get("cartels_with_0_events", 0):
+            out.append(f"{g}: {row['cartels_with_0_events']} cartels with 0 events")
+        a = row.get("dst_age_auroc_primary")
+        if g.startswith("age_matched") and a is not None and not lo <= a <= hi:
+            out.append(f"{g}: dst_age AUROC {a:.3f} on the primary view, outside [{lo:.2f}, {hi:.2f}]")
+    return out
+
+
+# ----------------------------------------------------------------------------- hand-off between Colab steps
+
+
+FILES = ("truth.parquet", "cartels.parquet", "planted_events.parquet", "members.parquet")
+
+
+def _sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 22), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def save_planted(planted: PlantedStream, out_dir) -> dict:
+    """Write truth, cartels, planted rows and members as parquet files plus meta.json (the stream's meta and every
+    file's sha256); returns {"files": {name: sha256}, "planted_sha256"}."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    rows = planted.events[planted.events["event_id"].isin(planted.truth["event_id"])][EVENT_COLUMNS]
+    planted.truth.to_parquet(out / "truth.parquet", index=False)
+    planted.cartels.to_parquet(out / "cartels.parquet", index=False)
+    rows.reset_index(drop=True).to_parquet(out / "planted_events.parquet", index=False)
+    pd.DataFrame({"work_id": sorted(planted.members)}).to_parquet(out / "members.parquet", index=False)
+    files = {name: _sha(out / name) for name in FILES}
+    (out / "meta.json").write_text(json.dumps({"meta": planted.meta, "files": files}, indent=1), encoding="utf-8")
+    return {"files": files, "planted_sha256": files["planted_events.parquet"]}
+
+
+def load_planted(in_dir, natural_events) -> PlantedStream:
+    """The PlantedStream saved by save_planted, rebuilt on the natural stream after checking every file's sha256
+    against meta.json (ValueError on a mismatch)."""
+    d = Path(in_dir)
+    info = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+    for name, want in info["files"].items():
+        if _sha(d / name) != want:
+            raise ValueError(f"{d / name}: sha256 differs from meta.json")
+    rows = pd.read_parquet(d / "planted_events.parquet")
+    events = pd.concat([_natural(natural_events), rows.astype({"event_id": np.int64, "t": np.int64})],
+                       ignore_index=True).sort_values(["t", "event_id"], kind="stable").reset_index(drop=True)
+    members = frozenset(pd.read_parquet(d / "members.parquet")["work_id"].astype(str))
+    return PlantedStream(events=events, truth=pd.read_parquet(d / "truth.parquet"),
+                         cartels=pd.read_parquet(d / "cartels.parquet"), members=members, meta=info["meta"])
