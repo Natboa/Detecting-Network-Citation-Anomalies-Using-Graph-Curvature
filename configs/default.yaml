@@ -131,6 +131,14 @@ baselines:                       # S4.4 (citecurv.eval.baselines)
     hid_dim: 64
     batch_size: 0                # 0 = full batch; >0 with num_neigh for large snapshots
     num_neigh: -1
+    features: pca_172            # node features: the TGN's PCA-172 node file ml_full_node.npy, zero rows for nodes without a vector (PROVISIONAL, plan 2026-11-29)
+  cap:                           # label-blind capped subgraph (G20, G23, G26; eval.baselines.run_s44.capped_subset) - PROVISIONAL
+    max_nodes: 10000             # worst case 2 x (200 + 800) endpoints x (1 + 3) = 8,000 plus 2 x 250 x (1 + 3) = 2,000; checked before drawing, never truncated
+    pos_cap: 200                 # positives per track, split equally over the groups (floor(pos_cap / n_groups) each)
+    neg_ratio: 4                 # negatives per positive, from the other scored non-cold test rows
+    nbr_quota: 3                 # snapshot edges per endpoint and reserve paper (lowest seeded hash)
+    reserve: 250                 # labelled training-period papers for CurvGAD's masks (and as many unlabelled); below 25: "not run"
+    seed: 0
   curvgad:
     max_nodes: 10000             # PROVISIONAL node cap (dense N x N); not yet read by code
     epochs: 200
