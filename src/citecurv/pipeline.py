@@ -937,6 +937,33 @@ def baseline_views(result: RunResult, scores: pd.DataFrame, event_labels, ks=Non
                   np.ones(len(df), dtype=bool), tuple(ks or result.config["eval"]["top_k"]))
 
 
+def load_run_result(run_dir) -> RunResult:
+    """A RunResult rebuilt from a finished run folder (plan 2026-11-29 S4.4/S4.5, Task 1): scores.parquet (split
+    and cold_start included), metrics.json, config.json, weights.json, zstats.json and thresholds.json. Components,
+    curvature and the learned head are None; the result is meant for evaluate_baseline, baseline_views and
+    baseline_record, which read only scores, split, config, seed, data_hash and metrics. Raises FileNotFoundError
+    when a run file is missing."""
+    from citecurv.scoring.aggregate import read_scores
+
+    run_dir = Path(run_dir)
+    missing = [n for n in ("metrics.json", *RUN_FILES[:5]) if not (run_dir / n).exists()]
+    if missing:
+        raise FileNotFoundError(f"{run_dir}: missing run files {missing}")
+    metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+    config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+    weights = json.loads((run_dir / "weights.json").read_text(encoding="utf-8"))
+    thresholds = json.loads((run_dir / "thresholds.json").read_text(encoding="utf-8"))
+    zstats = ZStats.from_dict(json.loads((run_dir / "zstats.json").read_text(encoding="utf-8")))
+    scores = read_scores(run_dir / "scores.parquet")
+    config_hash = config.pop("config_hash", metrics.get("config_hash"))
+    return RunResult(variant=str(metrics["variant"]), seed=int(metrics["seed"]), config=config,
+                     config_hash=config_hash, data_hash=metrics["data_hash"], cutoff=int(metrics["cutoff_t"]),
+                     split=pd.Series(scores["split"].to_numpy(), name="split"), curvature=None,
+                     thresholds=thresholds, components=None, zstats=zstats, weights=weights.get("weights"),
+                     weights_source=weights.get("weights_source"), learned=None, scores=scores, metrics=metrics,
+                     out_dir=run_dir)
+
+
 def baseline_record(result: RunResult, kind: str, method: str, test: dict, tags=None, views=None) -> dict:
     """metrics.json content for a baseline or control evaluated with evaluate_baseline (eval.ablation.write_run).
     views: the baseline_views result for the same frame (None when there are no source columns)."""

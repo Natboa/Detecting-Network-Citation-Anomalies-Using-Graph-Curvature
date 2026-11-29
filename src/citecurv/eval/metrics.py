@@ -122,19 +122,27 @@ def ranking_metrics(scores, labels, ks=DEFAULT_KS) -> dict:
 LABEL_VIEWS = ("citing_side", "cited_side", "per_citing_paper", "per_cited_paper")
 
 
-def _paper_metrics(s, positive, paper_ids, ks):
-    """ranking_metrics over papers: a paper's score is the mean score of its rows, and it is positive when
-    any of its rows is. Papers keep first-appearance order, so top-k ties are deterministic."""
+def _paper_metrics(s, positive, paper_ids, ks, agg="mean"):
+    """ranking_metrics over papers: a paper's score is the mean score of its rows (agg="mean", the G10 aggregate)
+    or their maximum (agg="max", a count-biased reading: papers with more rows have a higher expected maximum), and
+    it is positive when any of its rows is. Papers keep first-appearance order, so top-k ties are deterministic."""
     import pandas as pd
 
+    if agg not in ("mean", "max"):
+        raise ValueError(f"agg must be 'mean' or 'max', not {agg!r}")
     codes, uniques = pd.factorize(np.asarray(paper_ids, dtype=object))
     if (codes < 0).any():
         raise ValueError("paper ids must not be null")
     n = len(uniques)
-    count = np.bincount(codes, minlength=n)
-    mean = np.bincount(codes, weights=s, minlength=n) / np.maximum(count, 1)
-    pos = np.bincount(codes, weights=positive.astype(float), minlength=n) > 0
-    return ranking_metrics(mean, pos.astype(np.int64), ks=ks)
+    s = np.asarray(s, dtype=float)
+    if agg == "mean":
+        count = np.bincount(codes, minlength=n)
+        score = np.bincount(codes, weights=s, minlength=n) / np.maximum(count, 1)
+    else:
+        score = np.full(n, -np.inf)
+        np.maximum.at(score, codes, s)
+    pos = np.bincount(codes, weights=np.asarray(positive).astype(float), minlength=n) > 0
+    return ranking_metrics(score, pos.astype(np.int64), ks=ks)
 
 
 def label_views(scores, labels, via_src, via_dst, src_ids, dst_ids, ks=DEFAULT_KS) -> dict:

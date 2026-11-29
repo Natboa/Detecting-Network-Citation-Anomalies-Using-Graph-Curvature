@@ -73,29 +73,47 @@ def degree_features(events: pd.DataFrame) -> pd.DataFrame:
     })
 
 
-def embedding_cosine(events: pd.DataFrame, embeddings) -> np.ndarray:
+def embedding_cosine(events: pd.DataFrame, embeddings, *, chunk_events: int = 500_000) -> np.ndarray:
     """Cosine similarity of the src and dst embedding rows; NaN when either is missing or has zero norm.
 
     embeddings: tuple (ids (N,), vectors (N, d)) as in CONTRACTS.md, or None (all NaN).
+    chunk_events: events per chunk (plan 2026-11-29 S4.4/S4.5, Task 1). The vectors stay in their own dtype
+    (float32 on the full run; no float64 copy of all N rows), the norms are taken once per node, and the per-event
+    gather and dot product run per chunk, in float64 inside the chunk only, so the peak holds two chunks of
+    vectors instead of two arrays of events x d (about 49 GB each in float64 at 7.96 million events and d = 768).
+    The chunk size changes memory use, never the result beyond float rounding.
     Leak argument: see the module table (text embeddings are fixed at publication).
     """
+    if chunk_events < 1:
+        raise ValueError("chunk_events must be at least 1")
     n = len(events)
     out = np.full(n, np.nan)
     if embeddings is None or n == 0:
         return out
     ids, vectors = embeddings
-    vectors = np.asarray(vectors, dtype=np.float64)
-    row = {k: i for i, k in enumerate(np.asarray(ids).tolist())}
-    si = np.fromiter((row.get(s, -1) for s in events["src_id"]), np.int64, count=n)
-    di = np.fromiter((row.get(d, -1) for d in events["dst_id"]), np.int64, count=n)
-    ok = (si >= 0) & (di >= 0)
-    a = vectors[si[ok]]
-    b = vectors[di[ok]]
-    norm = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
-    cos = np.full(len(a), np.nan)
-    nz = norm > 0
-    cos[nz] = np.einsum("ij,ij->i", a[nz], b[nz]) / norm[nz]
-    out[ok] = cos
+    vectors = np.asarray(vectors)
+    if not np.issubdtype(vectors.dtype, np.floating):
+        vectors = vectors.astype(np.float32)
+    index = pd.Index(np.asarray(ids).astype(str))
+    pos = pd.Series(np.arange(len(index), dtype=np.int64), index=index)
+    pos = pos[~pos.index.duplicated(keep="last")]  # a repeated id maps to its last row, as the former dict did
+    si = pos.reindex(events["src_id"].astype(str).to_numpy()).fillna(-1).to_numpy(dtype=np.int64)
+    di = pos.reindex(events["dst_id"].astype(str).to_numpy()).fillna(-1).to_numpy(dtype=np.int64)
+    norms = np.empty(len(index), dtype=np.float64)
+    for lo in range(0, len(index), chunk_events):
+        hi = min(lo + chunk_events, len(index))
+        norms[lo:hi] = np.linalg.norm(vectors[lo:hi].astype(np.float64), axis=1)
+    rows = np.flatnonzero((si >= 0) & (di >= 0))
+    for lo in range(0, len(rows), chunk_events):
+        r = rows[lo:lo + chunk_events]
+        a = vectors[si[r]].astype(np.float64)
+        b = vectors[di[r]].astype(np.float64)
+        norm = norms[si[r]] * norms[di[r]]
+        dot = np.einsum("ij,ij->i", a, b)
+        nz = norm > 0
+        cos = np.full(len(r), np.nan)
+        cos[nz] = dot[nz] / norm[nz]
+        out[r] = cos
     return out
 
 

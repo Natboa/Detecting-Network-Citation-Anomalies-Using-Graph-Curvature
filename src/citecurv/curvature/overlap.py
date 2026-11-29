@@ -150,3 +150,92 @@ def reference_overlap(events, *, context=None, chunk_pairs=5_000_000) -> pd.Data
     out["n_shared"] = n_shared
     out["overlap"] = share
     return out[OVERLAP_COLUMNS]
+
+
+PAIR_COLUMNS = ["src_id", "dst_id", "t", "n_refs_dst", "n_shared", "overlap"]
+
+
+def overlap_of_pairs(events, pairs, *, context=None, chunk_pairs=5_000_000) -> pd.DataFrame:
+    """Reference overlap of query pairs (u, v, t) that are NOT rows of the graph (plan 2026-11-29 S4.4/S4.5, the
+    null-pair reading of S4.5).
+
+    The graph is every row of `events` (and `context`) with ts <= t; the queries never enter it, so a query
+    neither changes another query's counts nor any event's (appending them as rows would add v to u's reference
+    set). For a pair equal to an event e = (u -> v, t), overlap_of_pairs(events without e, [e]) equals
+    reference_overlap(events)[e]: there the scored row is left out of its own graph as well.
+
+    pairs: DataFrame with src_id, dst_id, t. Returns PAIR_COLUMNS in the input order of `pairs`: n_refs_dst and
+    n_shared int64, overlap float, NaN when n_refs_dst = 0 or u == v (n_shared 0 there).
+    """
+    if chunk_pairs < 1:
+        raise ValueError("chunk_pairs must be at least 1")
+    q = pairs[["src_id", "dst_id", "t"]].reset_index(drop=True)
+    nq = len(q)
+    n_refs = np.zeros(nq, dtype=np.int64)
+    n_shared = np.zeros(nq, dtype=np.int64)
+    share = np.full(nq, np.nan)
+    ev = _canonical(events)
+    if nq and len(ev) + (0 if context is None else len(context)):
+        rows, _ = _with_context(ev, context)
+        m = len(rows)
+        codes, uniques = pd.factorize(pd.concat([rows["src_id"], rows["dst_id"], q["src_id"], q["dst_id"]],
+                                                ignore_index=True))
+        n_nodes = len(uniques)
+        if n_nodes * n_nodes >= 2**62:
+            raise ValueError("node count too large for int64 pair keys")
+        s_all = codes[:m].astype(np.int64)
+        d_all = codes[m:2 * m].astype(np.int64)
+        tt_all = rows["t"].to_numpy(np.int64)
+        s = codes[2 * m:2 * m + nq].astype(np.int64)
+        d = codes[2 * m + nq:].astype(np.int64)
+        tt = q["t"].to_numpy(np.int64)
+
+        first = ~pd.DataFrame({"s": s_all, "d": d_all}).duplicated(keep="first").to_numpy()
+        ps, pdst, pt = s_all[first], d_all[first], tt_all[first]
+        order = np.argsort(ps, kind="stable")
+        ref_w, ref_t = pdst[order], pt[order]
+        indptr = np.searchsorted(ps[order], np.arange(n_nodes + 1), "left")
+        is_src = np.zeros(n_nodes, dtype=bool)
+        is_src[s] = True
+        keep = is_src[ps]
+        key = ps[keep] * n_nodes + pdst[keep]
+        key_order = np.argsort(key, kind="stable")
+        key_sorted, key_t = key[key_order], pt[keep][key_order]
+
+        deg = indptr[d + 1] - indptr[d]
+        cum = np.cumsum(deg)
+        start = 0
+        while start < nq:
+            done = int(cum[start - 1]) if start else 0
+            stop = int(np.searchsorted(cum, done + chunk_pairs, "right"))
+            stop = min(max(stop, start + 1), nq)
+            cnt = deg[start:stop]
+            total = int(cnt.sum())
+            if total and len(key_sorted):
+                k = stop - start
+                ev_of = np.repeat(np.arange(k), cnt)
+                run_start = np.cumsum(cnt) - cnt
+                pos = np.repeat(indptr[d[start:stop]] - run_start, cnt) + np.arange(total)
+                t_ev = tt[start:stop][ev_of]
+                visible = ref_t[pos] <= t_ev
+                query = s[start:stop][ev_of] * n_nodes + ref_w[pos]
+                j = np.minimum(np.searchsorted(key_sorted, query, "left"), len(key_sorted) - 1)
+                hit = visible & (key_sorted[j] == query) & (key_t[j] <= t_ev)
+                n_refs[start:stop] = np.bincount(ev_of[visible], minlength=k)
+                n_shared[start:stop] = np.bincount(ev_of[hit], minlength=k)
+            elif total:
+                k = stop - start
+                ev_of = np.repeat(np.arange(k), cnt)
+                run_start = np.cumsum(cnt) - cnt
+                pos = np.repeat(indptr[d[start:stop]] - run_start, cnt) + np.arange(total)
+                n_refs[start:stop] = np.bincount(ev_of[ref_t[pos] <= tt[start:stop][ev_of]], minlength=k)
+            start = stop
+        self_pair = s == d
+        n_shared[self_pair] = 0
+        has_value = (n_refs > 0) & ~self_pair
+        share[has_value] = n_shared[has_value] / n_refs[has_value]
+    out = q.copy()
+    out["n_refs_dst"] = n_refs
+    out["n_shared"] = n_shared
+    out["overlap"] = share
+    return out[PAIR_COLUMNS]
