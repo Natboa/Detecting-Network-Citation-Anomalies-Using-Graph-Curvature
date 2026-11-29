@@ -181,7 +181,9 @@ def resolve_config(cfg=None, *, variant="full", seed=0) -> dict:
         },
         "scoring": {
             "cold_start_k": int(pick(sc.get("cold_start_k"), 3)),
-            "cold_start_components": _cold_start_components(sc.get("cold_start_components")),
+            "cold_start_components": (_cold_start_components(list(spec.cold_start_components))
+                                      if spec.cold_start_components is not None
+                                      else _cold_start_components(sc.get("cold_start_components"))),
             "weights": {c: float((sc.get("weights") or {}).get(c, 0.25)) for c in COMPONENTS},
             "zstats": {"robust": False, "std_floor": 1e-6, "exclude_cold_start": True, **(sc.get("zstats") or {})},
             "calibration": {"step": 0.1, "metric": "ap", **(sc.get("calibration") or {})},

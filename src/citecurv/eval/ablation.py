@@ -57,6 +57,9 @@ class VariantSpec:
     drop_s_temp: bool | None  # True/False, or None = follow pipeline.no_temporal_drop_s_temp
     combiner: str            # "calibrated" (fixed weights, calibrated on val) | "learned"
     description: str
+    # the cold-start score's components for this cell (None = scoring.cold_start_components of the config); set by
+    # the injection track's cold2 cells (plan 2026-11-29, G25) and outside run_config_hash's variant_spec part
+    cold_start_components: tuple | None = None
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -80,9 +83,18 @@ VARIANTS = {
     "plan_full": VariantSpec("plan_full", "full", "screen+orc", True, False, "calibrated",
                              "the plan formulation of `full` before 2026-11-26: Forman screen + ORC escalation, "
                              "s_geom = max(|z_F|, |z_ORC|); kept for tests and records, not in the matrix"),
+    # injection track only (plan 2026-11-29, G25): a cold-start score with and without curvature, so a curvature
+    # delta exists on cold planted citations; the main score is the full / no_curvature one
+    "full_cold2": VariantSpec("full_cold2", "orc_dir", "closed", True, False, "calibrated",
+                              "as full; cold-start score from s_embed and s_geom (injection track, G25)",
+                              cold_start_components=("s_embed", "s_geom")),
+    "no_curvature_cold2": VariantSpec("no_curvature_cold2", "no_curvature", "none", True, False, "calibrated",
+                                      "as no_curvature; cold-start score from s_embed (injection track, G25)",
+                                      cold_start_components=("s_embed",)),
 }
 ABLATION_VARIANTS = ("full", "no_curvature", "forman_only", "ollivier_only", "no_temporal")
-EXTRA_CELLS = ("full_learned",)
+EXTRA_CELLS = ("full_learned", "full_cold2", "no_curvature_cold2")
+COLD2_CELLS = ("full_cold2", "no_curvature_cold2")  # outside the ablation, curvature_delta and learned tables
 RECORD_CELLS = ("plan_full",)  # runnable, outside the ablation table and the S4.3 matrix
 KINDS = ("model", "baseline", "control", "sanity", "report")  # "report": derived records (eval.report_s43)
 

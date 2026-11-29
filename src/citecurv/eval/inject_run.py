@@ -261,6 +261,121 @@ def stop_reasons(checks: dict) -> list[str]:
     return out
 
 
+# ----------------------------------------------------------------------------- model cells (Task 6)
+
+
+INJECTED_CELLS = ("full", "no_curvature", "full_learned", "full_cold2", "no_curvature_cold2")
+COMPONENT_COLUMNS = ("s_embed", "s_geom", "s_temp", "s_curvdyn", "cold_start", "total_cold")
+
+
+def host_key(host) -> str:
+    """First 8 hex digits of the sha256 of a host fingerprint (the notebook's host_fingerprint() dict)."""
+    return hashlib.sha256(json.dumps(host, sort_keys=True, default=str).encode()).hexdigest()[:8]
+
+
+def _move_other_host_runs(runs_dir: Path, cells, host) -> list[str]:
+    """Rename every cell folder whose stored host differs from `host` to <name>.otherhost.<n> (kept, not deleted),
+    so run_matrix's resume never mixes a run of another host into this session's comparison."""
+    moved = []
+    for cell in cells:
+        d = runs_dir / f"{cell}_0"
+        mp = d / "metrics.json"
+        if not mp.exists():
+            continue
+        try:
+            stored = (json.loads(mp.read_text(encoding="utf-8")).get("tags") or {}).get("host")
+        except ValueError:
+            stored = None
+        if stored != host:
+            n = 0
+            while (runs_dir / f"{cell}_0.otherhost.{n}").exists():
+                n += 1
+            d.rename(runs_dir / f"{cell}_0.otherhost.{n}")
+            moved.append(cell)
+    return moved
+
+
+def _run_cells(events, data, tgn, out_dir: Path, *, cells, context, coupling, cfg, tags):
+    from citecurv.eval.ablation import run_matrix
+
+    d = {**{k: v for k, v in data.items() if k != "events"}, "events": events, **tgn}
+    _move_other_host_runs(out_dir / "runs", cells, tags.get("host"))
+    run_matrix(list(cells), [0], d, out_dir, cfg=cfg, tags=tags, resume=True, context=context, coupling=coupling)
+    return out_dir
+
+
+def run_base_cells(data, tgn, base_root, *, context, coupling, cfg, tags, cells=INJECTED_CELLS) -> Path:
+    """The injected cells seed 0 on the NATURAL stream (data["events"]) into base_root/host_<sha8>/runs/, tagged
+    group "injection_base", skipped where this host's folder is already complete. These are the base cells
+    injected_calibration compares with (plan Design notes, "Calibration across hosts"); S4.3's folders never are."""
+    host = tags.get("host")
+    out = Path(base_root) / f"host_{host_key(host)}"
+    t = {**tags, "group": "injection_base", "level": "base"}
+    return _run_cells(data["events"], data, tgn, out, cells=cells, context=context, coupling=coupling, cfg=cfg,
+                      tags=t)
+
+
+def run_injected_cells(planted: PlantedStream, data, tgn, out_dir, *, context, coupling, cells=INJECTED_CELLS,
+                       cfg, tags) -> list[str]:
+    """The cells seed 0 on the injected stream into out_dir/inj<r>/runs/, with the retraction labels of `data` (the
+    planted truth is never an input), tags group "injection", level "inj<r>", injection_seed r. A stored run of
+    another host is moved aside and rerun. Raises ValueError when `coupling` does not cover exactly the injected
+    stream's event ids (a natural-stream coupling, for one). Returns the run folders."""
+    r = int(planted.meta["r"])
+    ids = planted.events["event_id"].to_numpy(dtype=np.int64)
+    c_ids = coupling["event_id"].to_numpy(dtype=np.int64)
+    if len(c_ids) != len(ids) or not np.isin(ids, c_ids).all():
+        raise ValueError("coupling does not belong to the injected stream (its event ids differ); compute "
+                         "reference_overlap(_canonical_events(planted.events), context=context)")
+    t = {**tags, "group": "injection", "level": f"inj{r}", "injection_seed": r}
+    out = _run_cells(planted.events, data, tgn, Path(out_dir) / f"inj{r}", cells=cells, context=context,
+                     coupling=coupling, cfg=cfg, tags=t)
+    return [str(out / "runs" / f"{c}_0") for c in cells]
+
+
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def injected_calibration(inj_run_dir, base_run_dir) -> dict:
+    """Gate: an injected cell fitted exactly what its base cell fitted (plan Review Focus 1). Compared: weights.json,
+    zstats.json, thresholds.json, metrics["learned"], the cold-start fitted parts, and, standing in for the
+    s_curvdyn ridge (not a run file), the component columns of scores.parquet on every row with t <= cutoff
+    (NaN-aware). Both runs must carry the same host fingerprint."""
+    from citecurv.pipeline import _cold_fitted, gate
+
+    a, b = Path(inj_run_dir), Path(base_run_dir)
+    ma, mb = _read_json(a / "metrics.json"), _read_json(b / "metrics.json")
+    diffs = []
+    if (ma.get("tags") or {}).get("host") != (mb.get("tags") or {}).get("host"):
+        diffs.append("host")
+    for name in ("weights.json", "zstats.json", "thresholds.json"):
+        if _read_json(a / name) != _read_json(b / name):
+            diffs.append(name)
+    if ma.get("learned") != mb.get("learned"):
+        diffs.append("learned")
+    if _cold_fitted(ma) != _cold_fitted(mb):
+        diffs.append("cold_start_scoring")
+    cutoff = int(ma["cutoff_t"])
+    if int(mb["cutoff_t"]) != cutoff:
+        diffs.append("cutoff")
+    sa = pd.read_parquet(a / "scores.parquet")
+    sb = pd.read_parquet(b / "scores.parquet")
+    pa = sa[sa["t"] <= cutoff].set_index("event_id").sort_index()
+    pb = sb[sb["t"] <= cutoff].set_index("event_id").sort_index()
+    if not pa.index.equals(pb.index):
+        diffs.append("pre-cutoff rows")
+    else:
+        for col in COMPONENT_COLUMNS:
+            if col in pa and col in pb:
+                x, y = pa[col].to_numpy(), pb[col].to_numpy()
+                same = (x == y) | (pd.isna(x) & pd.isna(y)) if x.dtype != bool else (x == y)
+                if not np.asarray(same, dtype=bool).all():
+                    diffs.append(col)
+    return gate(not diffs, {"differs": diffs, "inj": str(a), "base": str(b)},
+                "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)")
+
+
 # ----------------------------------------------------------------------------- hand-off between Colab steps
 
 
