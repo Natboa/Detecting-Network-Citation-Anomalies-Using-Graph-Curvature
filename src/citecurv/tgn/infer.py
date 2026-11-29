@@ -177,6 +177,65 @@ def merge_shuffled_tgn(orig_scores, orig_emb, shuf_scores, shuf_emb, events, cut
     return merged, orig_emb, report
 
 
+def injected_tgn_outputs(orig_scores, orig_emb, inj_scores, inj_emb, events, cutoff, *, drift_tol: dict,
+                         chunk_rows: int = 250_000):
+    """TGN outputs for an S4.5 injected stream (plan 2026-11-29, Task 5): the injected scoring's outputs, with the
+    pre-cutoff rows (scores and embeddings) copied from the ORIGINAL seed-0 outputs, as merge_shuffled_tgn does,
+    so every train/val-fitted object of a model cell is the base cell's by construction.
+
+    events: (event_id, t) of the original stream (or a superset); n_pre = original rows with t <= cutoff. The
+    original's first n_pre ids must be exactly those ids, and the injected outputs' first n_pre ids the same
+    (inject_dyglib_dataset copies the pre-cutoff rows as a common prefix). drift_tol: {column: tolerance} over
+    p_link, z_src, z_dst; the max absolute pre-cutoff difference of each named column must not exceed it (a raise
+    otherwise); neg_p_link is reported, never gated: infer_tgn draws negatives from np.unique(dst) of its input,
+    which planted recipients enlarge, and no scorer reads it. Differences are taken per chunk of chunk_rows in
+    float32, and the copy is done in place in the injected arrays, so the peak stays at two embedding sets plus
+    one chunk. Returns (scores, embeddings dict, report); the outputs keep the injected file's row order with
+    their event_id. Raises ValueError on a gated excess, a missing event or a pre-cutoff id mismatch.
+    """
+    o_ids = orig_scores["event_id"].to_numpy(dtype=np.int64)
+    i_ids = inj_scores["event_id"].to_numpy(dtype=np.int64)
+    e_ids = np.asarray(inj_emb["event_id"], dtype=np.int64)
+    t_of = pd.Series(events["t"].to_numpy(dtype=np.int64), index=events["event_id"].to_numpy(dtype=np.int64))
+    pre_mask = t_of.reindex(o_ids).to_numpy() <= int(cutoff)
+    n_pre = int(pre_mask.sum())
+    if not pre_mask[:n_pre].all() or not np.array_equal(np.asarray(orig_emb["event_id"], dtype=np.int64)[:n_pre],
+                                                        o_ids[:n_pre]):
+        raise ValueError("the original outputs do not start with their pre-cutoff rows")
+    if not (np.array_equal(i_ids[:n_pre], o_ids[:n_pre]) and np.array_equal(e_ids[:n_pre], o_ids[:n_pre])):
+        raise ValueError("the injected outputs' pre-cutoff rows differ from the original's (ids or order)")
+    if not np.array_equal(e_ids, i_ids):
+        raise ValueError("injected scores and embeddings are not aligned by event_id")
+    want = events["event_id"].to_numpy(dtype=np.int64)
+    if not np.isin(want, i_ids).all():
+        raise ValueError(f"{int((~np.isin(want, i_ids)).sum())} events are missing from the injected outputs")
+    report = {"n_pre": n_pre, "n_test": int(len(o_ids) - n_pre), "n_planted": int(len(i_ids) - len(o_ids)),
+              "gated": sorted(drift_tol)}
+    cols = {"p_link": (orig_scores["p_link"].to_numpy(), inj_scores["p_link"].to_numpy()),
+            "neg_p_link": (orig_scores["neg_p_link"].to_numpy(), inj_scores["neg_p_link"].to_numpy()),
+            "z_src": (orig_emb["z_src"], inj_emb["z_src"]), "z_dst": (orig_emb["z_dst"], inj_emb["z_dst"])}
+    for name, (a, b) in cols.items():
+        worst = 0.0
+        for lo in range(0, n_pre, chunk_rows):
+            hi = min(lo + chunk_rows, n_pre)
+            d = np.abs(np.asarray(a[lo:hi], dtype=np.float32) - np.asarray(b[lo:hi], dtype=np.float32))
+            worst = max(worst, float(d.max()) if d.size else 0.0)
+        report[f"pre_max_abs_diff_{name}"] = worst
+    for name, tol in drift_tol.items():
+        if report[f"pre_max_abs_diff_{name}"] > float(tol):
+            raise ValueError(f"pre-cutoff drift of {name} {report[f'pre_max_abs_diff_{name}']:.3g} exceeds {tol}")
+    scores = inj_scores.copy()
+    for name in ("p_link", "neg_p_link"):
+        v = scores[name].to_numpy(dtype=float, copy=True)
+        v[:n_pre] = orig_scores[name].to_numpy(dtype=float)[:n_pre]
+        scores[name] = v
+    for key in ("z_src", "z_dst"):
+        for lo in range(0, n_pre, chunk_rows):
+            hi = min(lo + chunk_rows, n_pre)
+            inj_emb[key][lo:hi] = orig_emb[key][lo:hi]
+    return scores, inj_emb, report
+
+
 def infer_tgn(
     run_dir,
     data_dir,

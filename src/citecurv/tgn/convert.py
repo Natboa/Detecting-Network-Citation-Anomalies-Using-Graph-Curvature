@@ -350,6 +350,137 @@ def shuffle_dyglib_dataset(data_dir, name: str, shuffled_t: pd.DataFrame, out_di
     return meta
 
 
+def _day_order(day_rows: pd.DataFrame, cap: int, rng) -> tuple[np.ndarray, int, int]:
+    """Row order of one post-cutoff day (Design notes of plan 2026-11-29, "Row placement"): each citing paper's
+    natural and planted rows form one block; for a day longer than one inference chunk (cap rows), blocks holding
+    planted rows are placed first-fit into the day's chunks and natural rows fill the remaining room in order,
+    a natural block being split only where a chunk must be filled exactly. Returns (positions into day_rows,
+    n_long_blocks, n_split_natural_blocks)."""
+    u = day_rows["u"].to_numpy()
+    planted = day_rows["_planted"].to_numpy()
+    first = pd.unique(u[~planted])
+    only_planted = [x for x in pd.unique(u[planted]) if x not in set(first)]
+    order_u = list(first)
+    for x in only_planted:  # a citing paper with no natural row that day: a seeded position in the day
+        order_u.insert(int(rng.integers(0, len(order_u) + 1)), x)
+    pos_of = {x: [] for x in order_u}
+    for k in np.flatnonzero(~planted):
+        pos_of[u[k]].append(int(k))
+    for k in np.flatnonzero(planted):
+        pos_of[u[k]].append(int(k))
+    blocks = [(x, pos_of[x], bool(planted[pos_of[x]].any())) for x in order_u]
+    n = len(day_rows)
+    if n <= cap:
+        return np.array([p for _, ps, _ in blocks for p in ps], dtype=np.int64), 0, 0
+    n_bins = -(-n // cap)
+    sizes = [cap] * (n_bins - 1) + [n - cap * (n_bins - 1)]
+    bins = [[] for _ in range(n_bins)]
+    free = list(sizes)
+    rest, n_long = [], 0
+    for _, ps, _ in sorted((b for b in blocks if b[2]), key=lambda b: -len(b[1])):
+        k = next((j for j in range(n_bins) if free[j] >= len(ps)), None)
+        if k is None:
+            n_long += 1
+            rest.append(ps)  # longer than any room left: filled in below, across chunks
+            continue
+        bins[k].extend(ps)
+        free[k] -= len(ps)
+    # what is left (long planted blocks, then natural blocks in order) fills the remaining room chunk by chunk, so
+    # every chunk but the last is exactly full and the chunk boundaries stay where batch_boundaries puts them
+    fill = [*rest, *(ps for _, ps, has in blocks if not has)]
+    flat = [p for ps in fill for p in ps]
+    ends = np.cumsum([len(ps) for ps in fill])
+    i, cuts = 0, []
+    for j in range(n_bins):
+        if free[j]:
+            bins[j].extend(flat[i:i + free[j]])
+            i += free[j]
+            cuts.append(i)
+    n_split = int(sum(1 for c in cuts[:-1] if c not in set(ends.tolist())))
+    return np.array([p for b in bins for p in b], dtype=np.int64), n_long, n_split
+
+
+def inject_dyglib_dataset(data_dir, name: str, planted: pd.DataFrame, out_dir, out_name: str, *, cutoff: int,
+                          batch_size: int = 200, max_batch_size: int | None = None, planted_sha256: str,
+                          seed: int = 0) -> dict:
+    """Write ``ml_<out_name>.*`` in ``out_dir``: the DyGLib dataset ``name`` of ``data_dir`` plus the planted events
+    of S4.5 (plan 2026-11-29, Task 4), to be scored with a checkpoint trained on the original.
+
+    planted: frame ``event_id, src_id, dst_id, t`` with every t after ``cutoff`` and ids the dataset does not hold.
+    The node feature file is copied byte for byte and the idmap's ``work_id`` array is kept, so each work keeps its
+    node index (a rerun of ``to_jodie`` would renumber nodes by first appearance); a planted row takes its works'
+    node indices, ``label`` 0 and the edge feature ``to_jodie`` writes for every event (``direction`` = 1.0).
+    Pre-cutoff rows are copied unchanged as a common prefix; each post-cutoff day is ordered by ``_day_order`` with
+    the inference chunk ``max_batch_size or 10 * batch_size`` (the same ``batch_boundaries`` settings as
+    ``infer_tgn``), so a planted row lands in its citing paper's chunk. ``idx`` is 1..M in file order and the
+    idmap's ``event_id`` follows it. Raises ValueError when a planted work has no node index, an id collides, or a
+    planted t is not after the cutoff. Returns the new meta.
+    """
+    import shutil
+
+    from citecurv.tgn.infer import batch_boundaries  # noqa: F401  (the chunk rule this layout matches)
+
+    data_dir, out = Path(data_dir), Path(out_dir)
+    df = pd.read_csv(data_dir / f"ml_{name}.csv", index_col=0)
+    edge = np.load(data_dir / f"ml_{name}.npy")
+    with np.load(data_dir / f"ml_{name}_idmap.npz", allow_pickle=False) as z:
+        work_id, eid = z["work_id"].astype(str), z["event_id"].astype(np.int64)
+    ts = df["ts"].to_numpy(dtype=np.int64)
+    if np.any(np.diff(ts) < 0):
+        raise ValueError(f"ml_{name}.csv is not time-sorted")
+    p = planted[["event_id", "src_id", "dst_id", "t"]].copy()
+    p_ids = p["event_id"].to_numpy(dtype=np.int64)
+    if np.isin(p_ids, eid).any() or pd.Series(p_ids).duplicated().any():
+        raise ValueError("planted event ids collide with the dataset's or with each other")
+    if (p["t"].to_numpy(dtype=np.int64) <= int(cutoff)).any():
+        raise ValueError("every planted event must lie after the cutoff")
+    node_of = pd.Series(np.arange(1, len(work_id) + 1, dtype=np.int64), index=work_id)
+    pu = node_of.reindex(p["src_id"].astype(str).to_numpy()).to_numpy()
+    pi = node_of.reindex(p["dst_id"].astype(str).to_numpy()).to_numpy()
+    if np.isnan(pu.astype(float)).any() or np.isnan(pi.astype(float)).any():
+        raise ValueError("a planted work has no node index in the dataset")
+    template = np.zeros((1, edge.shape[1]), dtype=edge.dtype)
+    template[0, DIRECTION_FEAT_INDEX] = 1.0
+    nat = pd.DataFrame({"u": df["u"].to_numpy(np.int64), "i": df["i"].to_numpy(np.int64), "ts": ts,
+                        "event_id": eid, "_src": np.arange(1, len(df) + 1), "_planted": False})
+    pl = pd.DataFrame({"u": pu.astype(np.int64), "i": pi.astype(np.int64), "ts": p["t"].to_numpy(np.int64),
+                       "event_id": p_ids, "_src": 0, "_planted": True}).sort_values("event_id", kind="stable")
+    pre = nat[nat["ts"] <= int(cutoff)]
+    post = pd.concat([nat[nat["ts"] > int(cutoff)], pl], ignore_index=True)
+    cap = int(max_batch_size or 10 * batch_size)
+    rng = np.random.default_rng(seed)
+    parts, n_long, n_split = [pre], 0, 0
+    for _, day in post.groupby("ts", sort=True):
+        day = day.reset_index(drop=True)
+        order, nl, ns = _day_order(day, cap, rng)
+        parts.append(day.iloc[order])
+        n_long += nl
+        n_split += ns
+    rows = pd.concat(parts, ignore_index=True)
+    m = len(rows)
+    out_df = pd.DataFrame({"u": rows["u"].to_numpy(np.int64), "i": rows["i"].to_numpy(np.int64),
+                           "ts": rows["ts"].to_numpy(np.int64), "label": np.zeros(m, dtype=np.int64),
+                           "idx": np.arange(1, m + 1, dtype=np.int64)})
+    src = rows["_src"].to_numpy(np.int64)
+    out_edge = np.concatenate([edge[:1], np.where(src[:, None] > 0, edge[np.maximum(src, 0)], template)], axis=0)
+    out.mkdir(parents=True, exist_ok=True)
+    files = {"csv": f"ml_{out_name}.csv", "edge_feat": f"ml_{out_name}.npy", "node_feat": f"ml_{out_name}_node.npy",
+             "idmap": f"ml_{out_name}_idmap.npz"}
+    out_df.to_csv(out / files["csv"])
+    np.save(out / files["edge_feat"], out_edge)
+    shutil.copyfile(data_dir / f"ml_{name}_node.npy", out / files["node_feat"])
+    np.savez(out / files["idmap"], work_id=work_id, event_id=rows["event_id"].to_numpy(np.int64))
+    meta_path = data_dir / f"ml_{name}_meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    meta.update({"name": out_name, "source_name": name, "n_events": int(m), "n_planted": int(len(pl)),
+                 "n_long_blocks": int(n_long), "n_split_natural_blocks": int(n_split), "batch_size": int(batch_size),
+                 "max_batch_size": int(cap), "planted_sha256": str(planted_sha256), "cutoff": int(cutoff),
+                 "t_min": int(out_df["ts"].min()) if m else None, "t_max": int(out_df["ts"].max()) if m else None,
+                 "files": files})
+    (out / f"ml_{out_name}_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return meta
+
+
 def load_idmap(out_dir, name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return ``(nodes, events)``: ``nodes`` has ``node_idx, work_id``; ``events`` has ``idx, event_id``."""
     with np.load(Path(out_dir) / f"ml_{name}_idmap.npz", allow_pickle=False) as z:
