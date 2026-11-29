@@ -96,7 +96,14 @@ ABLATION_VARIANTS = ("full", "no_curvature", "forman_only", "ollivier_only", "no
 EXTRA_CELLS = ("full_learned", "full_cold2", "no_curvature_cold2")
 COLD2_CELLS = ("full_cold2", "no_curvature_cold2")  # outside the ablation, curvature_delta and learned tables
 RECORD_CELLS = ("plan_full",)  # runnable, outside the ablation table and the S4.3 matrix
-KINDS = ("model", "baseline", "control", "sanity", "report")  # "report": derived records (eval.report_s43)
+# "report": derived records (eval.report_s43, eval.report_s45); "injection": one method on one planted-cartel
+# realisation (eval.report_s45.injection_record)
+KINDS = ("model", "baseline", "control", "sanity", "report", "injection")
+# run groups with tables of their own (plan 2026-11-29): the injected streams' cells, their same-host base cells
+# (shown only in the gates table) and the capped-subgraph records
+TRACK_GROUPS = ("injection", "injection_base", "capped")
+ALIAS_CELLS = ("no_temporal_keep_temp",)  # an S4.3 model cell stored under another name (report_s43 aliases)
+CARTEL_GROUPS = tuple(f"{k}/{lv}" for k in ("plain", "age_matched") for lv in ("blatant", "moderate", "subtle"))
 
 
 # ----------------------------------------------------------------- run artifacts
@@ -256,7 +263,16 @@ def run_matrix(variants, seeds, data, out_dir, *, cfg=None, orc_fn=None, tags=No
 
 BUNDLE_KEYS = ("kind", "method", "seed", "tags", "config_hash", "data_hash", "test", "test_n_pos_all",
                "test_n_pos_cold_start", "weights_source", "weights", "test_components", "test_top100_contribution",
-               "test_views", "test_cold", "test_cold_views", "gates", "note")
+               "test_views", "test_cold", "test_cold_views", "gates", "note",
+               # derived records (eval.report_s43): fields the interval, view, control, ORC and shuffle tables read
+               "comparison", "view", "delta", "lo", "hi", "per_key", "per_seed", "excludes_0", "n_pos", "n_rows",
+               "n_clusters", "interval_method", "metric", "n_draws", "cold", "mask", "n_dropped", "n_pos_dropped",
+               "inputs", "direction", "on_known", "on_cold", "n_nan_test", "nan_rule", "components",
+               "auroc_interval", "n_escalated_test", "n_pos_with_orc", "n_pos_with_orc_via_src",
+               "n_pos_with_orc_via_dst", "lossy_share", "src_cited_share", "n_errors",
+               # S4.4 / S4.5 records (eval.report_s45, the capped-subgraph records)
+               "method_kind", "groups", "family", "n_nan", "finite_rows", "scope", "realisations", "ks", "n_perm",
+               "coupling_sign", "track", "status", "reweighted", "base_rate", "pooled_auroc", "gate")
 EXTRA_GROUPS = ("tgn_extra", "repro")  # run groups reported outside the matrix tables
 
 
@@ -329,6 +345,10 @@ def collect_runs(source) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     if df.empty:
         return df
+    # metric columns in sorted order (the order JSON-stored records give), so records with different test keys
+    # (e.g. a capped record with another k) give the same columns whatever order they are read in
+    lead = ["group", "level", "kind", "method", "seed", "config_hash", "data_hash", "n_pos_all", "weights_source"]
+    df = df[lead + sorted(c for c in df.columns if c not in lead)]
     return df.sort_values(["group", "level", "kind", "method", "seed"], kind="mergesort").reset_index(drop=True)
 
 
@@ -448,6 +468,17 @@ def tables(source, *, control_method="dst_age") -> dict:
     components (which component carries the signal in full), shuffle (timestamp-shuffle line), gates (sanity
     gates PASS/FAIL), extra (groups in EXTRA_GROUPS, e.g. the single TGN run). Paired deltas match runs by
     seed. Hidden helper columns starting with "_" hold unformatted means.
+
+    S4.4 / S4.5 (plan 2026-11-29): the groups of TRACK_GROUPS, kind "injection" and the cold2 cells (COLD2_CELLS)
+    stay out of main, label_views, ablation, curvature_delta, obviousness, components and learned_vs_fixed (the
+    base cells of group "injection_base" appear in gates; every record stays in runs). New tables:
+    injection_main (kind "injection" records, mean ± sd over realisations per method, planted group, view and row
+    part), injection_delta, injection_papers, injection_confounds (report groups of eval.report_s45), capped
+    (records of group "capped": tags.track, test = raw metrics on the subset rows, reweighted = {ap, p_at_<k>}
+    re-weighted to the natural base rate, base_rate, status, optional groups {group: {test, reweighted}} and
+    pooled_auroc "equal group weight"), baseline_intervals (interval records with a `family` or a method outside
+    the model cells; ablation_intervals keeps the comparisons of two model cells). Tables built from derived
+    records are sorted on their key columns, so a folder and its bundle give equal tables.
     """
     all_records = load_records(source)
     reports = [r for r in all_records if r.get("kind") == "report"]
@@ -457,7 +488,8 @@ def tables(source, *, control_method="dst_age") -> dict:
     if runs.empty:
         return out
     intervals = _report_rows(reports, "interval")
-    mat = runs[~runs["group"].isin(EXTRA_GROUPS) & (runs["kind"] != "sanity")]
+    mat = runs[~runs["group"].isin(EXTRA_GROUPS + TRACK_GROUPS) & ~runs["kind"].isin(("sanity", "injection"))
+               & ~runs["method"].isin(COLD2_CELLS)]
     keys = sorted(set(zip(mat["group"], mat["level"])), key=lambda k: _key_rank(*k))
 
     main, abl, delta, obv, lvf, comp, views = [], [], [], [], [], [], []
@@ -591,7 +623,8 @@ def tables(source, *, control_method="dst_age") -> dict:
     g = pd.DataFrame(gates, columns=cols)
     if not g.empty:
         g["_rank"] = [_key_rank(a, b) for a, b in zip(g["group"], g["level"])]
-        g = g.sort_values(["gate", "_rank", "seed"], kind="mergesort").drop(columns="_rank")
+        g["_tie"] = [f"{s}|{v}|{ru}" for s, v, ru in zip(g["status"], g["value"], g["rule"])]
+        g = g.sort_values(["gate", "_rank", "seed", "_tie"], kind="mergesort").drop(columns=["_rank", "_tie"])
     out["gates"] = g.reset_index(drop=True)
 
     extra = runs[runs["group"].isin(EXTRA_GROUPS)]
@@ -607,29 +640,38 @@ def tables(source, *, control_method="dst_age") -> dict:
     out["extra"] = pd.DataFrame(rows)
 
     # S4.3 derived records (eval.report_s43); every row says whether its inputs changed since it was written
-    out["ablation_intervals"] = pd.DataFrame([
-        {"level": (r.get("tags") or {}).get("level", ""), "comparison": r["method"], "view": r.get("view"),
-         "seed": "pooled" if r.get("seed") == -1 else r.get("seed"), "delta": r.get("delta"), "lo": r.get("lo"),
-         "hi": r.get("hi"), "cluster": _widest_key(r), "excludes 0": bool(r.get("excludes_0")),
-         "n_pos": r.get("n_pos"), "stale": _stale(r)} for r in intervals],
-        columns=["level", "comparison", "view", "seed", "delta", "lo", "hi", "cluster", "excludes 0", "n_pos",
-                 "stale"])
-    out["ablation_views"] = pd.DataFrame([
+    iv_cols = ["level", "comparison", "view", "seed", "delta", "lo", "hi", "cluster", "excludes 0", "n_pos"]
+
+    def iv_row(r):
+        return {"level": (r.get("tags") or {}).get("level", ""), "comparison": r["method"], "view": r.get("view"),
+                "seed": "pooled" if r.get("seed") == -1 else r.get("seed"), "delta": r.get("delta"),
+                "lo": r.get("lo"), "hi": r.get("hi"), "cluster": _widest_key(r),
+                "excludes 0": bool(r.get("excludes_0")), "n_pos": r.get("n_pos")}
+
+    out["ablation_intervals"] = _sorted_frame(
+        [{**iv_row(r), "stale": _stale(r)} for r in intervals if not _baseline_interval(r)], iv_cols + ["stale"],
+        ["level", "comparison", "view", "seed"])
+    out["baseline_intervals"] = _sorted_frame(
+        [{**iv_row(r), "family": r.get("family"), "n_nan": r.get("n_nan"), "stale": _stale(r)}
+         for r in intervals if _baseline_interval(r)], iv_cols + ["family", "n_nan", "stale"],
+        ["level", "comparison", "view", "seed"])
+    out["ablation_views"] = _sorted_frame([
         {"level": (r.get("tags") or {}).get("level", ""), "mask": r.get("mask"), "method": r["method"],
          "seed": r["seed"], "AP": (r.get("test") or {}).get("ap"), "AUROC": (r.get("test") or {}).get("auroc"),
          "n_dropped": r.get("n_dropped"), "n_pos_dropped": r.get("n_pos_dropped"), "note": r.get("note"),
-         "stale": _stale(r)} for r in _report_rows(reports, "masked_view")])
-    out["orc_coverage"] = pd.DataFrame([
+         "stale": _stale(r)} for r in _report_rows(reports, "masked_view")], None, ["level", "mask", "method", "seed"])
+    out["orc_coverage"] = _sorted_frame([
         {"level": (r.get("tags") or {}).get("level", ""), "method": r["method"], "seed": r["seed"],
          **{k: r.get(k) for k in ("n_escalated_test", "n_pos_with_orc", "n_pos_with_orc_via_src",
                                   "n_pos_with_orc_via_dst", "lossy_share", "src_cited_share", "n_errors")},
-         "stale": _stale(r)} for r in _report_rows(reports, "orc_coverage")])
-    out["shuffle_components"] = pd.DataFrame([
+         "stale": _stale(r)} for r in _report_rows(reports, "orc_coverage")], None, ["level", "method", "seed"])
+    out["shuffle_components"] = _sorted_frame([
         {"seed": r["seed"], "component": c, "AUROC base": (v.get("base") or {}).get("auroc"),
          "AUROC shuffled": (v.get("shuffled") or {}).get("auroc"), "AP base": (v.get("base") or {}).get("ap"),
          "AP shuffled": (v.get("shuffled") or {}).get("ap"), "stale": _stale(r)}
-        for r in _report_rows(reports, "shuffle_components") for c, v in (r.get("components") or {}).items()])
-    out["controls"] = pd.DataFrame([
+        for r in _report_rows(reports, "shuffle_components") for c, v in (r.get("components") or {}).items()],
+        None, ["seed", "component"])
+    out["controls"] = _sorted_frame([
         {"group": _group(r), "level": (r.get("tags") or {}).get("level", ""), "control": r["method"],
          "seed": r["seed"], "direction": r.get("direction"), "AP": (r.get("test") or {}).get("ap"),
          "AUROC": (r.get("test") or {}).get("auroc"),
@@ -637,8 +679,174 @@ def tables(source, *, control_method="dst_age") -> dict:
          "AP full known refs": ((r.get("on_known") or {}).get("full") or {}).get("ap"),
          "AP cold": ((r.get("on_cold") or {}).get("control") or {}).get("ap"),
          "AP full cold (total_cold)": ((r.get("on_cold") or {}).get("full") or {}).get("ap")}
-        for r in records if r.get("kind") == "control" and "direction" in r])
+        for r in records if r.get("kind") == "control" and "direction" in r], None, ["group", "level", "control", "seed"])
+    out.update(_injection_tables(all_records, records, reports))
     return out
+
+
+# ----------------------------------------------------------------- S4.4 / S4.5 tables (plan 2026-11-29)
+
+
+def _sort_key(x):
+    if isinstance(x, bool) or x is None:
+        return (2, str(x))
+    if isinstance(x, (int, float, np.integer, np.floating)) and not (isinstance(x, float) and math.isnan(x)):
+        return (0, float(x))
+    return (1, str(x))
+
+
+def _sorted_frame(rows, columns, keys) -> pd.DataFrame:
+    """DataFrame of rows sorted on `keys` (mixed types allowed), so the table does not depend on record order."""
+    df = pd.DataFrame(rows, columns=columns) if columns is not None else pd.DataFrame(rows)
+    if df.empty:
+        return df
+    order = sorted(range(len(df)), key=lambda i: tuple(_sort_key(df[k].iat[i]) for k in keys if k in df))
+    return df.iloc[order].reset_index(drop=True)
+
+
+def _baseline_interval(r) -> bool:
+    """An interval against a baseline or control (eval.report_s45.real_track_records marks them with `family`), or
+    one naming a method outside the model cells; ablation_intervals keeps the rest."""
+    if r.get("family") is not None:
+        return True
+    return not all(m in VARIANTS or m in ALIAS_CELLS for m in (r.get("comparison") or []))
+
+
+def _group_rank(g):
+    return (CARTEL_GROUPS.index(g) if g in CARTEL_GROUPS else len(CARTEL_GROUPS), str(g))
+
+
+def _method_rank(m):
+    names = list(VARIANTS)
+    return (names.index(m) if m in names else len(names), str(m))
+
+
+def _num(x):
+    return np.nan if x is None else float(x)
+
+
+def _injection_tables(all_records, records, reports) -> dict:
+    out = {}
+    long = []
+    for r in records:
+        if r.get("kind") != "injection":
+            continue
+        tags = r.get("tags") or {}
+        for g, ge in (r.get("groups") or {}).items():
+            for part, key in (("scored", "views"), ("cold", "cold")):
+                for view, vv in (ge.get(key) or {}).items():
+                    test = vv.get("test") or {}
+                    hit = vv.get("cartels_hit_at_1000") or {}
+                    long.append({"method": r["method"], "kind": r.get("method_kind"), "group": g, "view": view,
+                                 "rows": part, "r": tags.get("injection_seed"), "snapshot": tags.get("snapshot"),
+                                 "n_pos": vv.get("n_pos"), "n_pos_cold": ge.get("n_pos_cold"),
+                                 "auroc": test.get("auroc"), "ap": test.get("ap"), "p_at_100": test.get("p_at_100"),
+                                 "recall": (vv.get("recall_at_n") or {}).get("recall"), "hit": hit.get("hit"),
+                                 "of": hit.get("of"), "n_nan": vv.get("n_nan"),
+                                 "auroc_finite": (vv.get("finite") or {}).get("auroc"),
+                                 "orient": (vv.get("orientation_reading") or {}).get("auroc"),
+                                 "direction": r.get("direction"), "short": bool(ge.get("short")) and part == "scored",
+                                 "stale": _stale(r)})
+    rows = []
+    keyf = ("method", "kind", "group", "view", "rows")
+    for key in sorted({tuple(x[k] for k in keyf) for x in long},
+                      key=lambda k: (_method_rank(k[0]), _group_rank(k[2]),
+                                     VIEW_ORDER_INJ.index(k[3]) if k[3] in VIEW_ORDER_INJ else 9, k[4] != "scored")):
+        sub = [x for x in long if tuple(x[k] for k in keyf) == key]
+        row = dict(zip(("method", "method kind", "cartel group", "view", "rows"), key))
+        row["realisations"] = len(sub)
+        row["snapshot"] = ", ".join(sorted({str(x["snapshot"]) for x in sub}))
+        for col, label in (("n_pos", "n_pos"), ("n_pos_cold", "n_pos_cold"), ("n_nan", "n_nan")):
+            mean, _, n = _ms([_num(x[col]) for x in sub])
+            row[label] = round(mean, 1) if n else np.nan
+        for col, label in (("auroc", "AUROC"), ("ap", "AP"), ("p_at_100", "P@100"), ("recall", "recall@n"),
+                           ("auroc_finite", "AUROC finite rows"),
+                           ("orient", "orientation AUROC (planted truth, not a method)")):
+            mean, sd, n = _ms([_num(x[col]) for x in sub])
+            row[label] = _fmt(mean, sd, n)
+        hm, _, n_h = _ms([_num(x["hit"]) for x in sub])
+        om, _, _ = _ms([_num(x["of"]) for x in sub])
+        row["cartels hit@1000"] = f"{hm:.1f} of {om:.1f}" if n_h else "n/a"
+        row["direction"] = ", ".join(sorted({str(x["direction"]) for x in sub if x["direction"] is not None}))
+        row["mark"] = "too few scored rows" if any(x["short"] for x in sub) else ""
+        row["stale"] = any(x["stale"] for x in sub)
+        rows.append(row)
+    out["injection_main"] = pd.DataFrame(rows)
+
+    rows = []
+    for r in _report_rows(reports, "injection_delta"):
+        for g, gv in (r.get("groups") or {}).items():
+            for view, vv in gv.items():
+                for metric, label in (("auroc", "AUROC"), ("ap", "AP")):
+                    m = vv.get(metric) or {}
+                    rows.append({"comparison": r["method"], "scope": r.get("scope"), "cartel group": g, "view": view,
+                                 "metric": label, "delta": m.get("delta"), "lo": m.get("lo"), "hi": m.get("hi"),
+                                 "excludes 0": bool(m.get("excludes_0")), "n_clusters": vv.get("n_clusters"),
+                                 "cartels left out": vv.get("n_left_out"), "n_pos": vv.get("n_pos"),
+                                 "realisations": ",".join(str(x) for x in (r.get("realisations") or [])),
+                                 "note": vv.get("note"), "stale": _stale(r)})
+    out["injection_delta"] = _sorted_frame(rows, None, ["comparison", "scope", "cartel group", "view", "metric"])
+
+    rows = []
+    for r in _report_rows(reports, "injection_papers"):
+        tags = r.get("tags") or {}
+        for g, gv in (r.get("groups") or {}).items():
+            for view, vv in gv.items():
+                null = vv.get("null") or {}
+                rows.append({"method": r["method"], "injection_seed": tags.get("injection_seed"), "cartel group": g,
+                             "view": view, "AUROC (bin-matched)": vv.get("auroc_bin_matched"),
+                             "null mean": null.get("mean"), "null p95": null.get("p95"),
+                             "p (null >= observed)": null.get("p_value"),
+                             "AUROC pooled (not count-matched)": (vv.get("pooled") or {}).get("auroc"),
+                             "AUROC max (count-biased)": (vv.get("max") or {}).get("auroc"),
+                             "n_members": vv.get("n_members"), "n_nonmembers": vv.get("n_nonmembers"),
+                             "labelled papers excluded": vv.get("n_labelled_excluded"), "stale": _stale(r)})
+    out["injection_papers"] = _sorted_frame(rows, None, ["method", "injection_seed", "cartel group", "view"])
+
+    rows = []
+    for r in _report_rows(reports, "injection_confounds"):
+        tags = r.get("tags") or {}
+        for g, gv in (r.get("groups") or {}).items():
+            for view, vv in gv.items():
+                key = {"injection_seed": tags.get("injection_seed"), "cartel group": g, "view": view}
+                for i, b in enumerate(vv.get("cosine_bins") or []):
+                    rows.append({**key, "reading": f"cosine bin {i + 1}", "cosine from": b.get("lo"),
+                                 "cosine to": b.get("hi"), "n_planted": b.get("n_planted"),
+                                 "n_natural": b.get("n_natural"), "ΔAUROC full - no_curv": b.get("delta_auroc"),
+                                 "ΔAP full - no_curv": b.get("delta_ap"), "note": vv.get("note"), "stale": _stale(r)})
+                nul = vv.get("null_pairs") or {}
+                rows.append({**key, "reading": "null pairs", "n_planted": nul.get("n_planted"),
+                             "n_natural": nul.get("n_natural"),
+                             "AUROC planted vs natural": nul.get("auroc_planted_vs_natural"),
+                             "AUROC null vs natural": nul.get("auroc_null_vs_natural"), "n_null": nul.get("n_null"),
+                             "n_null_missing": nul.get("n_null_missing"), "note": vv.get("note"),
+                             "stale": _stale(r)})
+    out["injection_confounds"] = _sorted_frame(rows, None, ["injection_seed", "cartel group", "view", "reading"])
+
+    rows = []
+    for r in all_records:
+        if _group(r) != "capped":
+            continue
+        tags = r.get("tags") or {}
+
+        def capped_row(g, test, rw):
+            test, rw = test or {}, rw or {}
+            return {"track": tags.get("track", tags.get("level", "")), "method": r["method"], "kind": r["kind"],
+                    "seed": r.get("seed"), "cartel group": g, "AUROC": test.get("auroc"), "AP": test.get("ap"),
+                    "AP re-weighted": rw.get("ap"), "P@100": test.get("p_at_100"),
+                    "P@100 re-weighted": rw.get("p_at_100"), "n": test.get("n"), "n_pos": test.get("n_pos"),
+                    "base rate": r.get("base_rate"), "status": r.get("status"), "stale": _stale(r)}
+
+        rows.append(capped_row("all", r.get("test"), r.get("reweighted")))
+        for g, gv in (r.get("groups") or {}).items():
+            rows.append(capped_row(g, gv.get("test"), gv.get("reweighted")))
+        if r.get("pooled_auroc") is not None:
+            rows.append({**capped_row("pooled (equal group weight)", None, None), "AUROC": r.get("pooled_auroc")})
+    out["capped"] = _sorted_frame(rows, None, ["track", "method", "kind", "seed", "cartel group"])
+    return out
+
+
+VIEW_ORDER_INJ = ("primary", "all")
 
 
 SEED_VARIES = {
@@ -726,6 +934,19 @@ TABLE_TITLES = {
     "shuffle": "Timestamp-shuffle sanity check",
     "gates": "Sanity gates",
     "extra": "Runs outside the matrix",
+    "baseline_intervals": ("Baseline intervals: full minus each baseline or control on the same scored test rows "
+                           "(paired cluster bootstrap; *_finite views: rows finite on both sides, n_nan rows left out)"),
+    "injection_main": ("Planted cartels (S4.5): every method per planted group, view and row part, mean ± sd over "
+                       "realisations; primary view = natural negatives citing slice works; recall@n at n = the "
+                       "view's scored planted rows; cold rows ranked on their own line"),
+    "injection_delta": ("Planted cartels: paired cartel-clustered intervals (clusters = realisation x cartel with "
+                        "the cartel's planted rows and the natural rows touching its members)"),
+    "injection_papers": ("Planted cartels per paper: member papers against non-members of the same natural "
+                         "event-count bin, with a permutation null"),
+    "injection_confounds": ("Planted cartels, confound readings: curvature delta within SPECTER2 cosine bins, and "
+                            "null pairs of the same pool and cited age outside every cartel"),
+    "capped": ("Capped subgraph: every method on the same label-blind subset rows (AUROC headline; AP and P@100 "
+               "raw and re-weighted to the natural base rate)"),
     "runs": "All runs (long form)",
 }
 
@@ -756,13 +977,14 @@ def write_tables(tbls: dict, out_dir, *, title="Results tables", banner=None) ->
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Regenerate every results table from run artifacts (S4.6).")
-    ap.add_argument("--tables", required=True, metavar="SRC", help="runs folder or .jsonl bundle")
+    ap.add_argument("--tables", required=True, nargs="+", metavar="SRC",
+                    help="one or more runs folders or .jsonl bundles (their records are read together)")
     ap.add_argument("--out", required=True, help="output folder for tables.md and the CSV files")
     ap.add_argument("--bundle", default=None, help="also write the compact .jsonl bundle of all runs here")
     ap.add_argument("--title", default="Results tables")
     ap.add_argument("--banner", default=None, help="line shown under the title (e.g. a SYNTHETIC DATA notice)")
     a = ap.parse_args(argv)
-    records = load_records(a.tables)
+    records = [r for src in a.tables for r in load_records(src)]
     if a.bundle:
         write_bundle(records, a.bundle)
     synthetic = any((r.get("tags") or {}).get("synthetic") for r in records)

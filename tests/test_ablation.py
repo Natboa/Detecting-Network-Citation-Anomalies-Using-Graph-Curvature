@@ -160,7 +160,8 @@ def test_run_matrix_on_fixture_writes_runs_and_tables(tmp_path):
             hashes.add(c["config_hash"])
     assert len(hashes) == 1  # one configuration, many cells
     t = A.tables(tmp_path)
-    assert set(t["ablation"]["method"]) == set(A.VARIANTS)
+    # the cold2 cells (injection track, G25) stay out of the S4.3 tables even when run in the matrix group
+    assert set(t["ablation"]["method"]) == set(A.VARIANTS) - set(A.COLD2_CELLS)
     assert set(t["learned_vs_fixed"]["cell"]) == {"full_learned"}
     # option A (2026-11-26): the closed cells compute no ORC; plan_full (the old full) still does
     closed = [m for m in metrics if m["variant"] in ("full", "no_temporal", "full_learned")]

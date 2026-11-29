@@ -315,10 +315,27 @@ def interval_record(comparison, view, result: dict, seed: int, inputs, level="re
                    {"comparison": [a, b], "view": view, **result, "excludes_0": excl}, inputs, level)
 
 
-def masked_view_records(run_dir, labels, masks: dict, level="real") -> list[dict]:
-    """The run's scored test rows re-evaluated inside each mask (ledger G9, G10, G12): one report record per mask."""
+def masked_view_records(run_dir, labels, masks: dict, level="real", *, frame=None, method=None,
+                        inputs=()) -> list[dict]:
+    """The run's scored test rows re-evaluated inside each mask (ledger G9, G10, G12): one report record per mask.
+
+    frame (plan 2026-11-29 S4.4/S4.5, Task 7): a baseline or control scored on the same rows instead of the run's
+    own total, as (event_id, total) or (event_id, score) after its family's sign and NaN rule (report_s45.
+    as_scores_frame); the record then carries `method` (required) and the run's seed. Raises when a scored test
+    row of the run has no finite score in the frame. inputs: further files the frame came from."""
     m, scores = _run(run_dir)
     s = _scored_test(scores)
+    name_m = m["method"]
+    if frame is not None:
+        if method is None:
+            raise ValueError("masked_view_records: a frame needs its method name")
+        col = "total" if "total" in frame.columns else "score"
+        sc = pd.Series(frame[col].to_numpy(dtype=float), index=frame["event_id"].to_numpy(dtype=np.int64))
+        s = sc.reindex(s.index)
+        if not np.isfinite(s.to_numpy()).all():
+            raise ValueError(f"{int((~np.isfinite(s.to_numpy())).sum())} scored test rows of {run_dir} have no finite "
+                             "score in the frame (pass it through report_s45.as_scores_frame first)")
+        name_m = method
     y = _labels(labels).reindex(s.index).fillna(0).to_numpy()
     out = []
     for name, keep in masks.items():
@@ -327,10 +344,10 @@ def masked_view_records(run_dir, labels, masks: dict, level="real") -> list[dict
             keep, note = keep
         k = keep.reindex(s.index).fillna(False).to_numpy(dtype=bool)
         test = ranking_metrics(s.to_numpy()[k], y[k])
-        out.append(_record("report", m["method"], m["seed"], "masked_view",
+        out.append(_record("report", name_m, m["seed"], "masked_view",
                            {"mask": name, "test": test, "n_dropped": int((~k).sum()),
                             "n_pos_dropped": int(y[~k].sum()), "note": note},
-                           [Path(run_dir) / "scores.parquet"], level))
+                           [Path(run_dir) / "scores.parquet", *inputs], level))
     return out
 
 
