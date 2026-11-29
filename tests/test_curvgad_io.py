@@ -1,0 +1,490 @@
+"""CurvGAD input, masks, records and the sealed notebook (citecurv.eval.baselines.curvgad_io, notebooks/55_curvgad.ipynb;
+plan 2026-11-29 S4.4/S4.5, Task 9; ledger rows G20, G23, G26; curvgad_notes.md sections 2 to 6).
+
+Every test says in a comment what a broken implementation would do. CurvGAD itself never runs here (no torch or dgl
+on the laptop); the driver file is checked as source and runs for the first time in Colab step D2.
+
+Fixture: a synthetic stream shaped like the full run (papers of 2015 to 2023, cutoff 2023-03-30). Test rows are
+t > CUTOFF; val rows the 120 days before it. "Retracted" papers are chosen by hand: training-period papers (the
+reserve's labelled pool) and, on the real track, some test-period citing papers whose rows are the positives.
+"""
+
+import ast
+import dataclasses
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from citecurv.data.cited import prior_citation_counts
+from citecurv.data.synthetic import generate_citation_stream
+from citecurv.eval.baselines import curvgad_io as CI
+from citecurv.eval.baselines import pygod_tier as pg
+from citecurv.eval.baselines import run_s44 as R
+from citecurv.eval.inject import OBVIOUSNESS, inject_cartel
+from citecurv.eval.metrics import ranking_metrics
+
+CUTOFF = int((pd.Timestamp("2023-03-30") - pd.Timestamp("1970-01-01")).days)
+COLS = ["event_id", "src_id", "dst_id", "t"]
+CAP = dict(max_nodes=10_000, pos_cap=40, neg_ratio=4, nbr_quota=3, reserve=25, seed=0)
+NB = Path(__file__).resolve().parents[1] / "notebooks" / "55_curvgad.ipynb"
+
+
+def _split(ev, cutoff=CUTOFF, val_days=120):
+    t = ev["t"].to_numpy()
+    part = np.where(t > cutoff, "test", np.where(t > cutoff - val_days, "val", "train"))
+    return pd.DataFrame({"event_id": ev["event_id"].to_numpy(), "split": part})
+
+
+def _scored(ev, cutoff=CUTOFF):
+    ok = (ev["t"].to_numpy() > cutoff) & (prior_citation_counts(ev) >= 3)
+    return ev["event_id"].to_numpy()[ok]
+
+
+def _eligible(ev, split):
+    sp = split.set_index("event_id")["split"].reindex(ev["event_id"]).to_numpy()
+    tr, vt = ev[sp == "train"], ev[sp != "train"]
+    train_nodes = set(tr["src_id"].astype(str)) | set(tr["dst_id"].astype(str))
+    vt_nodes = set(vt["src_id"].astype(str)) | set(vt["dst_id"].astype(str))
+    return sorted(train_nodes - vt_nodes), vt_nodes
+
+
+def _load(path):
+    with np.load(path, allow_pickle=False) as z:
+        return {k: z[k] for k in z.files}
+
+
+@pytest.fixture(scope="module")
+def stream():
+    s = generate_citation_stream(n_works=6000, n_fields=3, years=(2015, 2023), refs_mean=8, emb_dim=8, seed=11)
+    return s["works"], s["events"][COLS].reset_index(drop=True), s["embeddings"]
+
+
+@pytest.fixture(scope="module")
+def real(stream):
+    """Real track: cutoff snapshot; positives are the scored rows touching a retracted paper."""
+    works, ev, emb = stream
+    split = _split(ev)
+    scored = _scored(ev)
+    elig, vt_nodes = _eligible(ev, split)
+    rows = ev.set_index("event_id").loc[scored]
+    test_src = np.sort(rows["src_id"].astype(str).unique())
+    late = set(np.random.default_rng(0).choice(test_src, size=15, replace=False))
+    retracted = set(elig[:30]) | late
+    touch = rows["src_id"].astype(str).isin(retracted) | rows["dst_id"].astype(str).isin(retracted)
+    pos = rows.index[touch.to_numpy()].to_numpy()
+    sub = R.capped_subset(ev, {"real": pos}, scored, split, t_snap=CUTOFF, labelled_train=retracted, track="real",
+                          **CAP)
+    assert sub.meta["reserve"]["status"] == "ok" and sub.meta["reserve"]["n_labelled"] == 25
+    return {"ev": ev, "split": split, "scored": scored, "pos": pos, "sub": sub, "labels": retracted, "emb": emb,
+            "elig": elig, "late": late, "vt_nodes": vt_nodes}
+
+
+@pytest.fixture(scope="module")
+def inj(stream):
+    """Injection track inj0: one blatant plain cartel after the cutoff, end-of-test snapshot."""
+    works, ev0, emb = stream
+    ob = {k: v for k, v in OBVIOUSNESS["blatant"].items() if k != "window_days"}
+    res = inject_cartel(ev0, works, 1, t_min=CUTOFF + 1, window_days=120, seed=0, **ob)
+    ev = res.events[COLS].reset_index(drop=True)
+    truth = set(res.truth_event_ids.tolist())
+    members = set(res.cartels["work_id"].astype(str))
+    split = _split(ev)
+    scored = _scored(ev)
+    elig, _ = _eligible(ev, split)
+    retracted = set(elig[:30])  # natural retracted papers of the training period
+    pos = np.array([e for e in scored if e in truth], dtype=np.int64)
+    assert len(pos) >= 10
+    t_end = R.snapshot_time("inj0", CUTOFF, ev)
+    sub = R.capped_subset(ev, {"plain/blatant": pos}, scored, split, t_snap=t_end, labelled_train=retracted,
+                          track="inj0", **CAP)
+    assert sub.meta["reserve"]["status"] == "ok"
+    return {"ev": ev, "truth": truth, "members": members, "pos": pos, "sub": sub, "labels": retracted, "emb": emb,
+            "t_end": t_end}
+
+
+# ----------------------------------------------------------------------------- the input and its masks
+
+
+def test_masks_follow_g26(real, tmp_path):
+    # broken: masks rebuilt by the older notes-4.3 rule (every snapshot node that is no val or test endpoint in the
+    # train mask), labels that are not exactly the paper-level set, a test-mask node also in train or val on the
+    # real track, a mutated subset whose masks are not the reserve split accepted silently, or features taken in
+    # another node order
+    sub, labels = real["sub"], real["labels"]
+    out = CI.curvgad_input(sub, real["emb"], labels, tmp_path / "in.npz")
+    assert out["status"] == "ok" and Path(out["path"]).exists()
+    z = _load(tmp_path / "in.npz")
+    ids = z["node_ids"].astype(str)
+    assert np.array_equal(ids, sub.node_ids.astype(str))
+    for k in ("train", "val", "test"):
+        assert z[k].dtype == bool and np.array_equal(z[k], sub.masks[k]), k
+    is_res = np.isin(ids, sub.reserve_ids.astype(str))
+    assert np.array_equal(z["train"] | z["val"], is_res) and not (z["train"] & z["val"]).any()
+    assert np.array_equal(z["test"], ~is_res)  # real track: no overlap
+    assert np.array_equal(z["label"], np.isin(ids, list(labels)).astype(np.int64))
+    assert out["counts"]["train"] == {"n": 40, "pos": 20, "neg": 20}
+    assert out["counts"]["val"] == {"n": 10, "pos": 5, "neg": 5}
+    assert out["counts"]["test"]["pos"] >= 1 and out["counts"]["test"]["neg"] >= 1
+    assert out["counts"] == CI.input_summary(tmp_path / "in.npz")["counts"]
+    # G23: a train or val paper is an endpoint of no val or test event
+    assert not set(ids[z["train"] | z["val"]]) & real["vt_nodes"]
+    x, n_missing = R.node_feature_matrix(real["emb"], sub.node_ids)
+    assert np.array_equal(z["x"], x) and out["n_zero_feature_rows"] == n_missing
+    # masks that are not the subset's reserve split raise (a quota neighbour put into the train mask)
+    nbr = np.flatnonzero(~is_res)[-1]
+    bad = dict(sub.masks)
+    bad["train"] = sub.masks["train"].copy()
+    bad["train"][nbr] = True
+    with pytest.raises(ValueError, match="G26"):
+        CI.curvgad_input(dataclasses.replace(sub, masks=bad), real["emb"], labels, tmp_path / "bad.npz")
+    assert not (tmp_path / "bad.npz").exists()
+    # the reserve must agree with the label set it was drawn with
+    with pytest.raises(ValueError, match="labelled reserve"):
+        CI.curvgad_input(sub, real["emb"], labels - set(sub.reserve_ids[sub.reserve_labelled][:1]),
+                         tmp_path / "bad2.npz")
+
+
+def test_input_holds_the_subset_edges_not_the_induced_snapshot(inj, tmp_path):
+    # broken: the edges come from pygod_tier.snapshot_graph on the subset's nodes, which induces every snapshot edge
+    # between them and hands CurvGAD the planted edges among the sampled members (Design notes, "Capped subgraph
+    # edges"); or a subset with an edge after t_snap is written
+    sub = inj["sub"]
+    CI.curvgad_input(sub, inj["emb"], inj["labels"], tmp_path / "in.npz", members=inj["members"])
+    z = _load(tmp_path / "in.npz")
+    assert np.array_equal(z["edge_index"], sub.edge_index)
+    induced, _, _ = pg.snapshot_edges(inj["ev"], inj["t_end"], sub.node_ids, undirected=True)
+    assert induced.shape[1] > z["edge_index"].shape[1]
+    ids = sub.node_ids.astype(str)
+    planted = {tuple(sorted(p)) for p in
+               inj["ev"][inj["ev"]["event_id"].isin(inj["truth"])][["src_id", "dst_id"]].astype(str).to_numpy()}
+    as_pairs = lambda ei: {tuple(sorted((ids[a], ids[b]))) for a, b in ei.T}  # noqa: E731
+    assert len(as_pairs(induced) & planted) > len(as_pairs(z["edge_index"]) & planted)
+    late = dataclasses.replace(sub, meta={**sub.meta, "max_edge_t": sub.meta["t_snap"] + 1})
+    with pytest.raises(ValueError, match="t_snap"):
+        CI.curvgad_input(late, inj["emb"], inj["labels"], tmp_path / "late.npz", members=inj["members"])
+
+
+def _drop_from_reserve(sub, ids_to_drop):
+    """The subset with some reserve papers moved out of the reserve (they stay nodes, now in the test mask)."""
+    drop = set(map(str, ids_to_drop))
+    keep = ~np.isin(sub.reserve_ids.astype(str), list(drop))
+    at = np.isin(sub.node_ids.astype(str), list(drop))
+    masks = {k: v.copy() for k, v in sub.masks.items()}
+    masks["train"][at] = False
+    masks["val"][at] = False
+    masks["test"][at] = True
+    return dataclasses.replace(sub, reserve_ids=sub.reserve_ids[keep], reserve_labelled=sub.reserve_labelled[keep],
+                               masks=masks)
+
+
+def test_every_mask_has_both_classes_or_not_run(real, tmp_path):
+    # broken: only "some positive" is checked (19 train positives pass), a single-class val or test mask passes,
+    # the subset's own "not run" reserve is ignored, or the npz is written although CurvGAD is not run
+    sub, labels, emb = real["sub"], real["labels"], real["emb"]
+    ok = CI.curvgad_input(sub, emb, labels, tmp_path / "ok.npz")
+    assert ok["status"] == "ok" and all(c["pos"] and c["neg"] for c in ok["counts"].values())
+    assert ok["counts"]["train"]["pos"] == CI.MIN_TRAIN_POS
+
+    lab_res = sub.reserve_ids[sub.reserve_labelled].astype(str)
+    in_mask = lambda m: set(sub.node_ids.astype(str)[sub.masks[m]])  # noqa: E731
+    one_train = [p for p in lab_res if p in in_mask("train")][:1]
+    cases = {
+        # labels on the reserve only: no test-mask node is a positive
+        "test": (sub, set(lab_res)),
+        # one labelled train paper leaves the reserve: 19 train positives
+        "train": (_drop_from_reserve(sub, one_train), labels),
+        # every labelled val paper leaves the reserve: the val mask holds negatives only
+        "val": (_drop_from_reserve(sub, [p for p in lab_res if p in in_mask("val")]), labels),
+    }
+    for name, (s, lab) in cases.items():
+        path = tmp_path / f"{name}.npz"
+        r = CI.curvgad_input(s, emb, lab, path)
+        assert r["status"] == "not run" and name in r["reason"], (name, r)
+        assert set(r) >= {"status", "reason", "counts"}
+        assert not path.exists(), name
+    assert CI.curvgad_input(cases["train"][0], emb, labels, tmp_path / "t.npz")["counts"]["train"]["pos"] == 19
+
+    # a subset whose labelled reserve fell under 25 ("not run" in capped_subset) is not run either
+    few = R.capped_subset(real["ev"], {"real": real["pos"]}, real["scored"], real["split"], t_snap=CUTOFF,
+                          labelled_train=set(real["elig"][:24]) | real["late"], track="real", **CAP)
+    r = CI.curvgad_input(few, emb, set(real["elig"][:24]) | real["late"], tmp_path / "few.npz")
+    assert r["status"] == "not run" and "capped subset" in r["reason"] and not (tmp_path / "few.npz").exists()
+    # the rule itself, at its boundary
+    base = {"train": {"n": 40, "pos": 20, "neg": 20}, "val": {"n": 10, "pos": 5, "neg": 5},
+            "test": {"n": 99, "pos": 3, "neg": 96}}
+    assert CI.mask_verdict(base) == []
+    assert CI.mask_verdict({**base, "train": {"n": 39, "pos": 19, "neg": 20}})
+    assert CI.mask_verdict({**base, "train": {"n": 20, "pos": 20, "neg": 0}})
+    assert CI.mask_verdict({**base, "val": {"n": 5, "pos": 5, "neg": 0}})
+
+
+def test_injection_track_never_labels_planted_members(inj, tmp_path):
+    # broken: labels taken from the planted truth or from the sampled rows' class (members would be positives), a
+    # label set holding a member passes silently, an injection subset is written without checking members at all,
+    # or a member lands in the train or val mask
+    sub, members, labels, emb = inj["sub"], inj["members"], inj["labels"], inj["emb"]
+    out = CI.curvgad_input(sub, emb, labels, tmp_path / "in.npz", members=members)
+    assert out["status"] == "ok" and out["n_members_in_subset"] >= 2
+    z = _load(tmp_path / "in.npz")
+    ids = z["node_ids"].astype(str)
+    is_mem = np.isin(ids, list(members))
+    assert is_mem.sum() == out["n_members_in_subset"]
+    assert (z["label"][is_mem] == 0).all()
+    assert not (z["train"] | z["val"])[is_mem].any() and z["test"][is_mem].all()
+    # G26: on the injection track the labelled reserve is also in the test mask, so the test mask has both classes
+    lab_res = np.isin(ids, sub.reserve_ids[sub.reserve_labelled].astype(str))
+    assert z["test"][lab_res].all() and out["counts"]["test"]["pos"] >= lab_res.sum()
+    # the rows' classes, groups and weights never reach the input
+    flipped = dataclasses.replace(sub, event_class=(1 - sub.event_class).astype(np.int8),
+                                  event_group=np.full(len(sub.event_ids), "x", dtype=object),
+                                  weights=np.ones(len(sub.event_ids)))
+    CI.curvgad_input(flipped, emb, labels, tmp_path / "flipped.npz", members=members)
+    z2 = _load(tmp_path / "flipped.npz")
+    assert set(z) == set(z2) and all(np.array_equal(z[k], z2[k]) for k in z)
+    # a member in the reserve (a member without a planted event can pass its eligibility rule) would be a training
+    # node: not run, nothing written
+    m = next(i for i, x in enumerate(ids) if x in members and not lab_res[i])
+    moved = {k: v.copy() for k, v in sub.masks.items()}
+    moved["train"][m], moved["test"][m] = True, False
+    in_res = dataclasses.replace(sub, masks=moved, reserve_ids=np.r_[sub.reserve_ids, [ids[m]]].astype(object),
+                                 reserve_labelled=np.r_[sub.reserve_labelled, [False]])
+    r = CI.curvgad_input(in_res, emb, labels, tmp_path / "inres.npz", members=members)
+    assert r["status"] == "not run" and "members are reserve papers" in r["reason"]
+    assert not (tmp_path / "inres.npz").exists()
+    # a member in the label set raises; so does an injection subset without its members
+    with pytest.raises(ValueError, match="member"):
+        CI.curvgad_input(sub, emb, labels | {sorted(members)[0]}, tmp_path / "leak.npz", members=members)
+    with pytest.raises(ValueError, match="members"):
+        CI.curvgad_input(sub, emb, labels, tmp_path / "nomembers.npz")
+    assert not (tmp_path / "leak.npz").exists() and not (tmp_path / "nomembers.npz").exists()
+
+
+# ----------------------------------------------------------------------------- the leak check
+
+
+def test_permuted_input_moves_only_test_only_labels(real, inj, tmp_path):
+    # broken: the permutation reaches train or val labels (on the injection track the labelled reserve sits in the
+    # test mask too, so permuting "every test-mask label" would change training labels), changes class counts, or
+    # changes another array
+    for name, d, kw in (("real", real, {}), ("inj", inj, {"members": inj["members"]})):
+        src = tmp_path / f"{name}.npz"
+        CI.curvgad_input(d["sub"], d["emb"], d["labels"], src, **kw)
+        info = CI.permuted_input(src, tmp_path / f"{name}_perm.npz", seed=0)
+        a, b = _load(src), _load(tmp_path / f"{name}_perm.npz")
+        only = a["test"] & ~a["train"] & ~a["val"]
+        assert np.array_equal(a["label"][~only], b["label"][~only]), name
+        assert sorted(a["label"][only]) == sorted(b["label"][only]), name
+        assert info["n_changed"] == int((a["label"] != b["label"]).sum())
+        assert info["n_test_only"] == int(only.sum())
+        for k in CI.INPUT_KEYS:
+            if k != "label":
+                assert np.array_equal(a[k], b[k]), (name, k)
+        assert CI.input_summary(src)["counts"] == CI.input_summary(tmp_path / f"{name}_perm.npz")["counts"]
+        if name == "real":
+            assert info["n_changed"] > 0  # the test-only nodes hold both classes on the real track
+
+
+def _scores_file(path, ids, score, *, seed=0, input_sha256="a" * 64):
+    with open(path, "wb") as f:
+        np.savez(f, node_ids=np.asarray(ids).astype(str), score=np.asarray(score, dtype=np.float64),
+                 seed=np.int64(seed), input_sha256=np.array(input_sha256), curvgad_commit=np.array(CI.CURVGAD_COMMIT))
+    return path
+
+
+def test_label_check_passes_within_the_repeat_spread(tmp_path):
+    # broken: a fixed tolerance instead of the measured repeat spread, a difference measured on a subset of nodes,
+    # node lists or inputs that differ between the three runs accepted, or a vacuous permutation not marked
+    ids = [f"W{i}" for i in range(50)]
+    base = np.linspace(0.1, 0.9, 50)
+    b = _scores_file(tmp_path / "b.npz", ids, base)
+    r = _scores_file(tmp_path / "r.npz", ids, base + 1e-6)
+    near = base.copy()
+    near[7] += 1e-6
+    far = base.copy()
+    far[49] += 2e-6
+    info = {"n_changed": 4, "n_test_only": 30, "source_sha256": "a" * 64, "sha256": "p" * 64}
+    p_ok = _scores_file(tmp_path / "pok.npz", ids, near, input_sha256="p" * 64)
+    p_bad = _scores_file(tmp_path / "pbad.npz", ids, far, input_sha256="p" * 64)
+    g = CI.label_check(b, r, p_ok, info)
+    assert g["status"] == "PASS" and g["value"]["repeat_spread"] == pytest.approx(1e-6)
+    assert not g["value"]["vacuous"]
+    assert CI.label_check(b, r, p_bad, info)["status"] == "FAIL"
+    same = _scores_file(tmp_path / "same.npz", ids, base)
+    assert CI.label_check(b, same, same, {**info, "sha256": "a" * 64})["status"] == "PASS"  # deterministic: spread 0
+    tiny = base.copy()
+    tiny[0] += 1e-12
+    p_tiny = _scores_file(tmp_path / "ptiny.npz", ids, tiny, input_sha256="p" * 64)
+    assert CI.label_check(b, same, p_tiny, info)["status"] == "FAIL"  # spread 0: any difference fails
+    assert CI.label_check(b, r, p_ok, {**info, "n_changed": 0})["value"]["vacuous"]
+    with pytest.raises(ValueError, match="node list"):
+        CI.label_check(b, r, _scores_file(tmp_path / "o.npz", ids[::-1], base[::-1]), info)
+    with pytest.raises(ValueError, match="permuted"):
+        CI.label_check(b, r, p_ok, {**info, "sha256": "q" * 64})
+
+
+# ----------------------------------------------------------------------------- records
+
+
+def _full_run(ev, split, folder, rng):
+    folder.mkdir(parents=True, exist_ok=True)
+    sp = split.set_index("event_id")["split"].reindex(ev["event_id"]).to_numpy()
+    pd.DataFrame({"event_id": ev["event_id"].to_numpy(), "src_id": ev["src_id"].astype(str),
+                  "dst_id": ev["dst_id"].astype(str), "t": ev["t"].to_numpy(), "split": sp,
+                  "cold_start": prior_citation_counts(ev) < 3, "total": rng.normal(size=len(ev)),
+                  "total_cold": np.nan}).to_parquet(folder / "scores.parquet", index=False)
+    return folder
+
+
+def test_curvgad_records_map_nodes_to_events(real, tmp_path):
+    # broken: node scores mapped by position instead of id (the file below is in another node order), an event
+    # scored by its mean, src or dst endpoint instead of max(score(src), score(dst)), a score file of another
+    # subset or input accepted, a NaN passed into the capped table, or the label-check status lost
+    sub, ev = real["sub"], real["ev"]
+    rng = np.random.default_rng(3)
+    full = _full_run(ev, real["split"], tmp_path / "full_0", rng)
+    inp = tmp_path / "curvgad" / "input.npz"
+    sha = CI.curvgad_input(sub, real["emb"], real["labels"], inp)["sha256"]
+    out = tmp_path / "curvgad" / "input_out"
+    out.mkdir()
+    ids = sub.node_ids.astype(str)
+    order = rng.permutation(len(ids))
+    node_score = {s: rng.random(len(ids)) for s in (0, 1)}
+    for s in (0, 1):
+        _scores_file(out / f"node_scores_seed{s}.npz", ids[order], node_score[s][order], seed=s, input_sha256=sha)
+    _scores_file(out / "node_scores_seed0_repeat.npz", ids, node_score[0], input_sha256=sha)  # not a seed file
+    gate_pass = {"status": "PASS", "value": {}, "rule": "shape"}
+    (out / "label_check.json").write_text(json.dumps({"status": "PASS", "value": {}, "rule": "labels"}))
+    recs = CI.curvgad_records(out, sub, ev, full, gate=gate_pass, input_path=inp, records_dir=tmp_path / "runs")
+    assert [r["seed"] for r in recs] == [0, 1]
+    rows = ev.set_index("event_id").loc[sub.event_ids]
+    for r in recs:
+        by_id = dict(zip(ids, node_score[r["seed"]]))
+        want = np.maximum(rows["src_id"].astype(str).map(by_id).to_numpy(), rows["dst_id"].astype(str).map(by_id).to_numpy())
+        frame = CI.curvgad_event_scores(out / f"node_scores_seed{r['seed']}.npz", sub, ev, input_sha256=sha)
+        assert np.array_equal(frame["event_id"].to_numpy(), sub.event_ids)
+        assert np.allclose(frame["score"].to_numpy(), want, rtol=0, atol=0)
+        assert r["test"] == ranking_metrics(want, sub.event_class.astype(np.int64), (100,))
+        assert r["kind"] == "baseline" and r["method"] == "curvgad" and r["status"] == "ok"
+        assert r["tags"]["group"] == "capped" and r["tags"]["track"] == "real"
+        assert r["tags"]["curvgad_commit"] == CI.CURVGAD_COMMIT
+        written = tmp_path / "runs" / f"curvgad_real_{r['seed']}"
+        assert json.loads((written / "metrics.json").read_text())["status"] == "ok"
+        assert np.allclose(pd.read_parquet(written / "event_scores.parquet")["score"].to_numpy(), want)
+    from citecurv.eval.ablation import tables
+
+    cap = tables(tmp_path / "runs")["capped"]
+    assert set(cap["method"]) == {"curvgad"} and set(cap["status"]) == {"ok"}
+    # statuses: no label check, a failed one, a failed shape gate
+    (out / "label_check.json").unlink()
+    assert {r["status"] for r in CI.curvgad_records(out, sub, ev, full)} == {"label check not run"}
+    assert CI.curvgad_records(out, sub, ev, full, label_check={"status": "FAIL"})[0]["status"] == "label check failed"
+    assert CI.curvgad_records(out, sub, ev, full, gate={"status": "FAIL"},
+                              label_check={"status": "PASS"})[0]["status"] == "shape gate failed"
+    # another subset's, another input's or a NaN score file raises. The foreign id replaces the last node, a quota
+    # neighbour that is no row endpoint, so only the node-set check (not the max rule's endpoint lookup) can catch it
+    assert ids[-1] not in set(rows["src_id"].astype(str)) | set(rows["dst_id"].astype(str))
+    _scores_file(out / "node_scores_seed1.npz", np.r_[ids[:-1], ["FOREIGN"]], node_score[1], seed=1,
+                 input_sha256=sha)
+    with pytest.raises(ValueError, match="another node set"):
+        CI.curvgad_records(out, sub, ev, full, seeds=[1])
+    _scores_file(out / "node_scores_seed1.npz", ids, node_score[1], seed=1, input_sha256="b" * 64)
+    with pytest.raises(ValueError, match="another input"):
+        CI.curvgad_records(out, sub, ev, full, seeds=[1], input_path=inp)
+    bad = node_score[1].copy()
+    bad[0] = np.nan
+    _scores_file(out / "node_scores_seed1.npz", ids, bad, seed=1, input_sha256=sha)
+    with pytest.raises(ValueError, match="non-finite"):
+        CI.curvgad_records(out, sub, ev, full, seeds=[1])
+    with pytest.raises(ValueError, match="runs"):
+        CI.curvgad_records(out, sub, ev, full, seeds=[0], records_dir=tmp_path / "elsewhere")
+
+
+def test_not_run_record_reaches_the_capped_table(real, tmp_path):
+    # broken: a "not run" case leaves no record (the table then silently lacks CurvGAD), or the record carries
+    # metrics although nothing ran
+    sub = real["sub"]
+    res = CI.curvgad_input(sub, real["emb"], set(sub.reserve_ids[sub.reserve_labelled]), tmp_path / "x.npz")
+    assert res["status"] == "not run"
+    rec = CI.curvgad_not_run_record(sub, res, records_dir=tmp_path / "runs")
+    assert rec["status"] == "not run" and rec["test"] is None and "test" in rec["reason"]
+    from citecurv.eval.ablation import tables
+
+    cap = tables(tmp_path / "runs")["capped"]
+    assert list(cap["status"]) == ["not run"] and cap["AUROC"].isna().all()
+    with pytest.raises(ValueError):
+        CI.curvgad_not_run_record(sub, {"status": "ok"})
+
+
+# ----------------------------------------------------------------------------- the driver and the notebook
+
+
+def test_driver_is_sealed_and_follows_notes_section_5(tmp_path):
+    # broken: the driver imports citecurv (the sealed environment has none), scores nodes another way than the
+    # repository's own test forward pass, omits the run-log items the plan names, or does not parse
+    src = CI.DRIVER_SOURCE
+    tree = ast.parse(src)
+    imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    imported |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+    assert "citecurv" not in imported and {"numpy", "torch", "dgl", "utils", "compute_curvature", "models"} <= imported
+    for name in ("save_graphs(\"datasets/citecurv\"", "data.split(False, 0)", "use_accelerated=True",
+                 "save_matrix=True", "CurvGADDetector(train_config, model_config, data)", "det.train()",
+                 "compute_combined_anomaly_scores", "softmax(dim=1)[:, 1]", "register_optimizer_step_post_hook",
+                 "max_memory_allocated", "ru_maxrss", "ricci_flow_weights_file", "input_sha256", "curvgad_commit",
+                 "torch.cuda.manual_seed_all(seed)", "allow_pickle=False"):
+        assert name in src, name
+    assert CI.write_driver(tmp_path / "d.py").read_text(encoding="utf-8") == src
+    train, model = CI.curvgad_configs()
+    assert train["epochs"] == 200 and train["patience"] == 100 and train["optimizer"] == "riemannian_adam"
+    assert model == {"model": "CurvGAD", "lr": 0.01, "drop_rate": 0.0, "K": 7, "manifolds_config_str": "H32S32E32"}
+
+
+def _runnable(src: str) -> str:
+    return "\n".join(re.sub(r"^(\s*)[!%].*$", r"\1pass", line) for line in src.splitlines())
+
+
+def _code_cells():
+    nb = json.loads(NB.read_text(encoding="utf-8"))
+    return [("".join(c["source"]) if isinstance(c["source"], list) else c["source"])
+            for c in nb["cells"] if c["cell_type"] == "code"]
+
+
+def test_curvgad_notebook_cells_parse_and_name_the_pieces():
+    # broken: a cell that does not parse, a missing piece of the plan (the CUDA DGL check, the CPU fallback with
+    # seed 0 only, the permuted-label check, the watchdog, the Drive flush, the CurvGAD commit), CurvGAD's pins
+    # installed into the kernel's (citecurv) environment, the kernel's PYTHONPATH leaking into the sealed run, or the
+    # CUDA check placed after the first CurvGAD run
+    cells = _code_cells()
+    assert cells
+    imported = set()
+    for i, src in enumerate(cells):
+        tree = ast.parse(_runnable(src), filename=f"55_curvgad cell {i}")
+        imported |= {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        imported |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+    text = "\n".join(cells)
+    for name in ("CUDA DGL check", "dgl.graph(([0], [1])).to('cuda')", "cuda_check.json", "CPU recipe",
+                 'MAX_HOURS = 5 if ROUTE == "gpu" else 8', 'SEEDS = [0, 1, 2, 3, 4] if ROUTE == "gpu" else [0]',
+                 'CHECK_TRACKS = None if ROUTE == "gpu" else {"real"}', "CI.permuted_input(", "CI.label_check(",
+                 "CI.input_summary(", "CI.write_driver(", "start_watchdog(MAX_HOURS", "flush_and_unmount",
+                 "runtime.unassign", "81a9d94a0bc023ebc1eb551e2b515819f46ba0d2", "CI.CURVGAD_COMMIT == CURVGAD_COMMIT",
+                 "rev-parse HEAD", "uv pip freeze", "UV_PYTHON_INSTALL_DIR", "only-managed", "tar -cf", "tar -xf",
+                 "start_new_session=True", "os.killpg", '"PYTHONPATH"', "PYTHONNOUSERSITE", "env=sealed_env()",
+                 'EVAL / "s44" / "curvgad"', '"s45/inj*/curvgad/*.npz"', "label_check.json", "node_scores_seed",
+                 "run_log_"):
+        assert name in text, name
+    # the kernel never imports CurvGAD or its stack, and never pip-installs it
+    assert not imported & {"dgl", "torch", "geoopt", "torch_geometric", "GraphRicciCurvature", "models", "utils",
+                           "compute_curvature"}, imported
+    for line in text.splitlines():
+        if line.lstrip().startswith("!pip install"):
+            assert not re.search(r"\b(dgl|torch|geoopt|GraphRicciCurvature)\b", line), line
+    # order: watchdog, environment, CUDA check, runs; per subset seed 0, repeat, permuted, check, other seeds
+    assert (text.index("WATCHDOG = start_watchdog(MAX_HOURS") < text.index("uv venv")
+            < text.index("dgl.graph(([0], [1])).to('cuda')") < text.index("def run_driver(") < text.index("INPUTS ="))
+    loop = text[text.index("INPUTS ="):]
+    assert (loop.index('f"{track}_seed0"') < loop.index('f"{track}_seed0_repeat"')
+            < loop.index('f"{track}_seed0_permuted"') < loop.index("CI.label_check(") < loop.index("for s in SEEDS[1:]"))
+    assert text.rstrip().endswith('release("55_curvgad finished")')
