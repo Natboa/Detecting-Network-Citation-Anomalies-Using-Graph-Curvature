@@ -13,7 +13,10 @@ from pathlib import Path
 
 NB = Path(__file__).resolve().parents[1] / "notebooks" / "50_eval.ipynb"
 REQUIRED = ["TGN_full_seed", "orc_job", "require_orc_memo=True", "load_orc_memo", "gate_shuffle_tgn", "split.yaml",
-            "MAX_HOURS", "flush_and_unmount", "OPENBLAS_CORETYPE", "start_new_session=True", "killpg",
+            "MAX_HOURS", "flush_and_unmount", "OPENBLAS_CORETYPE",
+            # the process-group runner moved to citecurv.eval.child (plan 2026-11-29 Task 2); tests/test_child.py
+            # pins start_new_session=True and killpg in that module's source
+            "from citecurv.eval.child import", "kill_recorded_child",
             "return_degrees=True", "aliases", "shuffle_components_record(", "orc_memo_sha256", "SMOKE_PEAK",
             "redirect_stdout", "gates_repro_0", "drift_tol",
             # option A (plan 2026-11-26-orc-dir-closed-form, Task 4)
