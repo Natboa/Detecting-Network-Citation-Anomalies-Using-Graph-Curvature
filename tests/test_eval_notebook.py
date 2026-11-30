@@ -8,10 +8,13 @@ every gate name it writes.
 
 import ast
 import json
+import os
 import re
 from pathlib import Path
 
-NB = Path(__file__).resolve().parents[1] / "notebooks" / "50_eval.ipynb"
+import pytest
+
+NB =Path(__file__).resolve().parents[1] / "notebooks" / "50_eval.ipynb"
 REQUIRED = ["TGN_full_seed", "orc_job", "require_orc_memo=True", "load_orc_memo", "gate_shuffle_tgn", "split.yaml",
             "MAX_HOURS", "flush_and_unmount", "OPENBLAS_CORETYPE",
             # the process-group runner moved to citecurv.eval.child (plan 2026-11-29 Task 2); tests/test_child.py
@@ -112,6 +115,7 @@ def test_install_cell_makes_the_running_kernel_import_the_package(tmp_path, monk
     src = runnable(cell[0]).replace('COMMIT = "SET-COMMIT"', 'COMMIT = "abc1234"')
     src = re.sub(r'^REPO_DIR = .*$', lambda m: f'REPO_DIR = {tmp_path.as_posix()!r}', src, flags=re.M)
     monkeypatch.setenv("CITECURV_GPU_STEP", "1")  # skip the ORC pins check: nothing is installed in this test
+    monkeypatch.delenv("CITECURV_PYGOD", raising=False)  # and the PyGOD route (plan 2026-11-29 Task 10)
     # the cell sets CITECURV_DYGLIB_ROOT under REPO_DIR (here tmp_path); record it so the monkeypatch undo restores it
     monkeypatch.delenv("CITECURV_DYGLIB_ROOT", raising=False)
     saved_mods = {k: v for k, v in sys.modules.items() if k == "citecurv" or k.startswith("citecurv.")}
@@ -184,3 +188,444 @@ def test_run_tags_record_the_coupling_not_an_unused_orc_memo():
     for i in (13, 14):
         before_tags = cells[i].split("tags_for(")[0]
         assert "coupling()" in before_tags, f"cell {i}: the coupling must exist before the first tags_for call"
+
+
+# ----------------------------------------------------------------------------- S4.4 / S4.5 (plan 2026-11-29, Task 10)
+# The tests below read the notebook's TEXT: which cells exist, in which order, which names they call with which
+# arguments, and in which order the calls come. They prove that the pieces of Part 2 are present and in the planned
+# order, not that the cells work on Colab; the Colab steps D0 to D4 are that test. The few behaviour checks run the
+# pure functions of the D helpers cell (the write-root guard, the VmRSS stop, the manifests, the step rules) and the
+# install cell's wheel-page functions on the laptop.
+
+D_ORDER = ("D helpers", "D0", "D1", "D1b", "D3.0", "D3 L4", "D3 CPU", "D4")
+D_MARK = re.compile(r"# (D helpers|D0|D1b|D1|D3\.0|D3 L4|D3 CPU|D4)\. ")
+D_MAX_HOURS = {"D0": "1", "D1": "4", "D1b": "5", "D3.0": "2.5", "D3 L4": "5", "D3 CPU": "d3_cpu_max_hours(",
+               "D4": "12"}
+# callee -> (positional index, keyword) of the path the call writes; the D cells route every such path through the
+# helper cell's write-root guard W(...) (or data_inj / infer_inj / inj_dir, which return W(...))
+WRITERS = {"write_run": (0, "run_dir"), "save_planted": (1, "out_dir"), "save_capped": (1, "out_dir"),
+           "inject_dyglib_dataset": (3, "out_dir"), "infer_tgn": (3, "out_dir"), "run_base_cells": (2, "base_root"),
+           "run_injected_cells": (3, "out_dir"), "curvgad_input": (3, "path"), "write_pygod_job": (0, "job_dir"),
+           "curvgad_records": (None, "records_dir"), "curvgad_not_run_record": (None, "records_dir"),
+           "to_parquet": (0, None), "to_csv": (0, None), "save": (0, None), "savez": (0, None),
+           "copyfile": (1, None), "copy": (1, None), "copytree": (1, None), "move": (1, None)}
+PATH_KEYWORDS = ("features_path", "booster_path", "heartbeat", "records_dir", "out_dir")
+RECEIVER_WRITES = ("write_text", "write_bytes", "mkdir", "touch", "unlink", "rmdir")
+ROOT_CALLS = ("W", "data_inj", "infer_inj", "inj_dir")
+# helpers of the D helpers cell that pass their first argument through W(...) themselves (checked below), so a call
+# site may hand them S44 / S45 / LOCAL paths directly: the guard then runs inside the helper at run time
+GUARDED = ("put_json", "put_frame", "put_text", "write_manifest")
+
+
+def d_cells() -> dict:
+    """{step: (notebook cell index, source)} of the S4.4 / S4.5 code cells, in notebook order."""
+    found = {}
+    for i, src in indexed_code_cells():
+        m = D_MARK.match(src)
+        if m:
+            assert m.group(1) not in found, f"two cells for {m.group(1)}"
+            found[m.group(1)] = (i, src)
+    return found
+
+
+def _tree(src):
+    return ast.parse(runnable(src))
+
+
+def _callee(call):
+    f = call.func
+    return f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else None)
+
+
+def _calls(tree, name):
+    return [n for n in ast.walk(tree) if isinstance(n, ast.Call) and _callee(n) == name]
+
+
+def _rooted(node, derived) -> bool:
+    """The path expression is built on W(...) (or a root helper), or on a name every assignment of which is."""
+    if isinstance(node, ast.Call):
+        name = _callee(node)
+        if isinstance(node.func, ast.Name) and name in ROOT_CALLS:
+            return True
+        if isinstance(node.func, ast.Name) and name in ("str", "Path") and node.args:
+            return _rooted(node.args[0], derived)
+        if isinstance(node.func, ast.Attribute) and name in ("with_name", "with_suffix", "joinpath"):
+            return _rooted(node.func.value, derived)
+        return False
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _rooted(node.left, derived)
+    if isinstance(node, ast.Attribute) and node.attr == "parent":
+        return _rooted(node.value, derived)
+    return isinstance(node, ast.Name) and node.id in derived
+
+
+def _walk_scope(node):
+    """The nodes of one scope: node's descendants, not entering nested functions or lambdas."""
+    stack = list(ast.iter_child_nodes(node))
+    while stack:
+        n = stack.pop()
+        yield n
+        if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            stack.extend(ast.iter_child_nodes(n))
+
+
+def _derive(nodes, params=(), inherited=frozenset()) -> set:
+    """Names of one scope that hold a write-root path: every binding of the name is a single-name assignment of a
+    rooted expression (a parameter, loop target or tuple target never is); names of the enclosing module that the
+    scope does not bind are inherited."""
+    single = {id(n.targets[0]): n.value for n in nodes
+              if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)}
+    values = {p: [None] for p in params}
+    for n in nodes:
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            values.setdefault(n.id, []).append(single.get(id(n)))
+    derived = {n for n in inherited if n not in values}
+    changed = True
+    while changed:
+        changed = False
+        for name, vals in values.items():
+            if name not in derived and all(v is not None and _rooted(v, derived) for v in vals):
+                derived.add(name)
+                changed = True
+    return derived
+
+
+def _scoped_writes(tree):
+    """(what, path expression, derived names of its scope) for every write of a cell, module level and functions."""
+    top_nodes = list(_walk_scope(tree))
+    top = _derive(top_nodes)
+    out = [(w, e, top) for w, e in _write_targets(top_nodes)]
+    for f in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+        a = f.args
+        params = [x.arg for x in a.posonlyargs + a.args + a.kwonlyargs] + [x.arg for x in (a.vararg, a.kwarg) if x]
+        nodes = list(_walk_scope(f))
+        d = _derive(nodes, params, inherited=top)
+        out += [(w, e, d) for w, e in _write_targets(nodes)]
+    return out
+
+
+def _write_targets(nodes):
+    out = []
+    for n in nodes:
+        if isinstance(n, ast.Call):
+            name = _callee(n)
+            if name in WRITERS:
+                pos, kw = WRITERS[name]
+                if pos is not None and len(n.args) > pos:
+                    out.append((name, n.args[pos]))
+                out += [(f"{name}({k.arg}=)", k.value) for k in n.keywords if k.arg == kw]
+            out += [(f"{name}({k.arg}=)", k.value) for k in n.keywords
+                    if k.arg in PATH_KEYWORDS and (name not in WRITERS or k.arg != WRITERS[name][1])]
+            if name == "open" and len(n.args) > 1 and isinstance(n.args[1], ast.Constant) and \
+                    set(str(n.args[1].value)) & set("wax"):
+                out.append(("open", n.args[0]))
+            if isinstance(n.func, ast.Attribute) and name in RECEIVER_WRITES:
+                out.append((name, n.func.value))
+        elif isinstance(n, ast.Dict):
+            out += [("spec out", v) for k, v in zip(n.keys, n.values) if isinstance(k, ast.Constant) and k.value == "out"]
+        elif isinstance(n, ast.List):
+            for a, b in zip(n.elts, n.elts[1:]):
+                if isinstance(a, ast.Constant) and a.value == "--out":
+                    out.append(("--out", b))
+    return out
+
+
+def _helpers(tmp_path, **extra):
+    """The D helpers cell executed with stand-ins for the Drive and local folders of cell 4."""
+    g = {"__name__": "d_helpers", "EVAL": tmp_path / "drive" / "eval", "DRIVE": tmp_path / "drive",
+         "LOCAL": tmp_path / "local", "COMMIT": "test", **extra}
+    exec(compile(runnable(d_cells()["D helpers"][1]), "50_eval D helpers", "exec"), g)
+    return g
+
+
+def test_s44_s45_cells_follow_c6_in_plan_order():
+    cells = d_cells()
+    assert tuple(cells) == D_ORDER
+    idx = [cells[s][0] for s in D_ORDER]
+    assert idx == sorted(idx) and idx[0] > 22
+    for step, (_, src) in cells.items():
+        ast.parse(runnable(src), filename=f"50_eval {step}")
+    assert "citecurv.eval.report_s43" in dict(indexed_code_cells())[22]  # the S4.3 cells keep their indices
+
+
+def test_s44_s45_step_cells_have_their_watchdog_and_release():
+    cells = d_cells()
+    heavy = ("load_inputs(", "run_child(", "run_pygod(", "infer_tgn(", "tier_scores(", "plant_groups(",
+             "subprocess.run(", "verify_manifest(", "drive_budget_check(")
+    for step, want in D_MAX_HOURS.items():
+        src = cells[step][1]
+        assert re.search(rf"^MAX_HOURS = {re.escape(want)}", src, re.M), f"{step}: MAX_HOURS {want} (Part 2)"
+        w = src.index("start_watchdog(MAX_HOURS")
+        first = min((src.index(h) for h in heavy if h in src), default=len(src))
+        assert w < first, f"{step}: work starts before the MAX_HOURS watchdog"
+        code = [line for line in src.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+        assert code[-1].startswith("release("), f"{step} ends with {code[-1]!r}, not with the runtime release"
+    for node in _tree(cells["D helpers"][1]).body:  # the helper cell defines; it starts and writes nothing
+        assert isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.Assign)), ast.unparse(node)[:80]
+
+
+def test_s44_s45_cells_write_only_under_their_roots():
+    """Every path a D cell writes (library writers, file methods, the report spec's "out", the tables' --out) is built
+    on W(...), the helper cell's write-root guard, or goes through a helper that applies W itself; W never receives an
+    S4.3 matrix path. The guard's own rule is the next test."""
+    cells = d_cells()
+    for step, (_, src) in cells.items():
+        tree = _tree(src)
+        targets = _scoped_writes(tree)
+        for what, expr, derived in targets:
+            assert _rooted(expr, derived), f"{step}: {what} writes to {ast.unparse(expr)!r} without W(...)"
+        for call in _calls(tree, "W"):
+            assert not re.search(r"MATRIX_ROOT|KEEP_ROOT|matrix", ast.unparse(call)), f"{step}: {ast.unparse(call)}"
+        if step != "D helpers":
+            assert targets or any(_calls(tree, g) for g in GUARDED), f"{step} writes nothing?"
+    defs = {f.name: f for f in _tree(cells["D helpers"][1]).body if isinstance(f, ast.FunctionDef)}
+    for name in ROOT_CALLS[1:]:
+        rets = [n for n in ast.walk(defs[name]) if isinstance(n, ast.Return)]
+        assert rets and all(isinstance(r.value, ast.Call) and _callee(r.value) == "W" for r in rets), name
+    for name in GUARDED:
+        first = defs[name].args.args[0].arg
+        passes = [c for c in ast.walk(defs[name]) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+                  and c.func.id in ("W",) + GUARDED and c.args and ast.unparse(c.args[0]) == first]
+        assert passes, f"{name} must pass its path through W(...)"
+
+
+def test_write_root_guard_refuses_s43_and_original_tgn_paths(tmp_path):
+    g = _helpers(tmp_path)
+    W, D, L = g["W"], tmp_path / "drive", tmp_path / "local"
+    E = D / "eval"
+    ok = [E / "s44" / "runs" / "xgboost_0" / "metrics.json", E / "s45" / "base" / "host_0a1b2c3d" / "runs",
+          E / "s45" / "inj2" / "truth.parquet", D / "tgn" / "data_inj1" / "ml_full_inj1.csv",
+          D / "tgn" / "infer" / "TGN_full_seed0_inj0" / "done.json", L / "hb_report.json"]
+    for p in ok:
+        assert Path(W(p)) == Path(os.path.normpath(p))
+    assert g["data_inj"](2) == D / "tgn" / "data_inj2" and g["infer_inj"](1) == D / "tgn" / "infer" / \
+        "TGN_full_seed0_inj1" and g["inj_dir"](0) == E / "s45" / "inj0"
+    bad = [E / "matrix" / "real_orcdir" / "runs" / "full_0" / "metrics.json", E / "s44" / ".." / "matrix" / "x.json",
+           E / "s45x" / "y.json", E / "report_inputs_orcdir" / "spec.json", D / "tgn" / "data" / "ml_full.csv",
+           D / "tgn" / "infer" / "TGN_full_seed0" / "tgn_event_scores.parquet", D / "tgn" / "data_injx" / "a",
+           D / "tgn" / "runs" / "TGN_full_seed0" / "x", D / "events.parquet", tmp_path / "elsewhere.json"]
+    for p in bad:
+        with pytest.raises(RuntimeError):
+            W(p)
+
+
+def test_d_helper_rules_follow_part_2(tmp_path):
+    class Mem:
+        now = 30.0
+
+        @staticmethod
+        def rss_gb():
+            return Mem.now
+
+    g = _helpers(tmp_path, MemLog=Mem)
+    g["vmrss_check"](None, "the first cell")  # no baseline yet: printed only
+    g["vmrss_check"](28.0, "a cell")          # 30 <= 28 + 2
+    with pytest.raises(RuntimeError, match="smoke baseline"):
+        g["vmrss_check"](27.9, "a cell")      # 30 > 27.9 + 2: stop (cell 13's rule)
+    h = g["d3_cpu_max_hours"]
+    assert h(1, 0.5) == pytest.approx(1.5 * (0.5 + 4)) and h(2, 0.5) == pytest.approx(1.5 * (2 * 0.5 + 6))
+    with pytest.raises(ValueError):
+        h(3, 0.5)
+    route = g["cola_route"]  # a 2-epoch probe of 60 s, 100 epochs: 3000 s projected
+    assert route(60, 2, 100, 4, 1.0) == ("full", pytest.approx(3000 / 3600))  # 0.83 h <= 4 - 1 - 0.75
+    assert route(60, 2, 100, 4, 2.5)[0] == "D1b"                               # 0.83 h > 0.75 h left, <= 3 h
+    assert route(250, 2, 100, 4, 0.0)[0] == "maor"                             # 3.47 h > 3 h
+    assert route(60, 2, 100, 4, 1.0, killed_memory=True)[0] == "capped"
+    assert g["gadnr_route"](30e9, 51e9) == "capped" and g["gadnr_route"](20e9, 51e9) == "full"
+    assert g["remaining_gb"]("D3.0") == pytest.approx(70.5) and g["remaining_gb"]("D3 L4") == pytest.approx(60.0)
+    assert g["remaining_gb"]("D3 CPU", n_cpu_left=2) == pytest.approx(11.0)
+    done = {"planted_sha256": "p", "scores_sha256": "s", "embeddings_sha256": "e"}
+    m = g["done_matches"]
+    assert m(done, "p", "s", "e")
+    assert not (m(done, "q", "s", "e") or m(done, "p", "t", "e") or m(done, "p", "s", "f") or m(None, "p", "s", "e"))
+
+
+def test_manifests_catch_a_changed_file(tmp_path):
+    g = _helpers(tmp_path)
+    a = g["put_text"](g["S45"] / "inj0" / "a.txt", "one")
+    b = g["put_text"](g["data_inj"](0) / "b.txt", "two")
+    m = g["write_manifest"](g["S45"] / "manifest_test.json", [a, b], step="test")
+    assert set(m["files"]) == {"eval/s45/inj0/a.txt", "tgn/data_inj0/b.txt"}
+    assert g["verify_manifest"](g["S45"] / "manifest_test.json")["step"] == "test"
+    b.write_text("changed")
+    g["verify_manifest"](g["S45"] / "manifest_test.json", prefix="eval/s45/")  # the other file only
+    with pytest.raises(RuntimeError, match="differ"):
+        g["verify_manifest"](g["S45"] / "manifest_test.json")
+
+
+def test_install_cell_has_the_pygod_route():
+    cell = [c for c in code_cells() if "pip install -q -e" in c][0]
+    tree = ast.parse(runnable(cell))
+    defs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("pyg_wheel_page", "pyg_wheels_missing")]
+    assert len(defs) == 2
+    g = {}
+    mod = ast.fix_missing_locations(ast.Module(body=[ast.Import(names=[ast.alias(name="re")])] + defs, type_ignores=[]))
+    exec(compile(mod, "50_eval install cell", "exec"), g)
+    page = g["pyg_wheel_page"]
+    assert page("2.11.0+cu128", "12.8") == "https://data.pyg.org/whl/torch-2.11.0+cu128.html"
+    assert page("2.11.1", "12.8") == "https://data.pyg.org/whl/torch-2.11.0+cu128.html"  # wheels per minor version
+    assert page("2.11.0", None) == "https://data.pyg.org/whl/torch-2.11.0+cpu.html"
+    html = ('<a href="torch-2.11.0%2Bcu128/torch_scatter-2.1.2%2Bpt211cu128-cp312-cp312-linux_x86_64.whl">a</a>'
+            '<a href="torch-2.11.0%2Bcu128/torch_sparse-0.6.18%2Bpt211cu128-cp312-cp312-linux_x86_64.whl">b</a>')
+    missing = g["pyg_wheels_missing"]
+    assert missing(html, "cp312") == []
+    assert missing(html, "cp313") == ["torch_scatter==2.1.2", "torch_sparse==0.6.18"]
+    assert missing(html.split("</a>")[0], "cp312") == ["torch_sparse==0.6.18"]
+    block = cell[cell.index('if os.environ.get("CITECURV_PYGOD")'):]
+    for pin in ('pygod==1.1.0 torch_geometric==2.6.1', "--no-deps torch_scatter==2.1.2 torch_sparse==0.6.18 -f {PYG_PAGE}",
+                'not os.environ.get("CITECURV_GPU_STEP")', 'got["pygod"] == "1.1.0"', 'got["torch_geometric"] == "2.6.1"',
+                'got["torch_scatter"].split("+")[0] == "2.1.2"', 'got["torch_sparse"].split("+")[0] == "0.6.18"'):
+        assert pin in block, pin
+    first_pip = block.index("!pip install")
+    assert block.count("raise RuntimeError", 0, first_pip) >= 2  # page missing, wheel missing: stop before installing
+
+
+def test_d0_must_pass_names_are_tests_of_this_suite():
+    src = d_cells()["D0"][1]
+    lists = [n.value for n in ast.walk(_tree(src)) if isinstance(n, ast.Assign)
+             and any(isinstance(t, ast.Name) and t.id == "MUST_PASS" for t in n.targets)]
+    names = ast.literal_eval(lists[0])
+    root = NB.parents[1]
+    for nodeid in names:
+        f, _, fn = nodeid.partition("::")
+        assert re.search(rf"^def {re.escape(fn)}\(", (root / f).read_text(encoding="utf-8"), re.M), nodeid
+    assert sum(n.startswith("tests/test_child.py::test_child_runner") or n.endswith(
+        ("test_child_sets_oom_score_adj", "test_release_kills_a_live_child", "test_run_orc_job_keeps_its_phase_limits"))
+        for n in names) == 7  # every Task 2 process test
+    for need in ("tests/test_run_s44.py::test_saved_booster_scores_like_a_fresh_fit",
+                 "tests/test_run_s44.py::test_child_entry_point_with_pygod",
+                 "tests/test_ablation.py::test_run_matrix_on_fixture_writes_runs_and_tables",
+                 "tests/test_inject_cells.py::test_full_learned_calibrates_like_the_base_run"):
+        assert need in names, need
+    assert "test_openalex.py" in src and "test_slice_query.py" in src  # the only failures C0 allowed
+
+
+def test_d30_stops_on_stop_reasons_before_writing_the_streams():
+    src = d_cells()["D3.0"][1]
+    tree = _tree(src)
+    names = {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+             and _callee(n.value) == "stop_reasons" for t in n.targets if isinstance(t, ast.Name)}
+    assert names
+    stops = [n for n in ast.walk(tree) if isinstance(n, ast.If)
+             and any(isinstance(x, ast.Name) and x.id in names for x in ast.walk(n.test))
+             and any(isinstance(x, ast.Raise) for x in ast.walk(n))]
+    assert stops, "no stop on a stop reason"
+    writes = [c.lineno for name in ("inject_dyglib_dataset", "save_capped", "curvgad_input") for c in _calls(tree, name)]
+    assert writes and max(s.lineno for s in stops) < min(writes)
+    report = [c.lineno for c in _calls(tree, "report_checks")] + [c.lineno for c in _calls(tree, "put_json")
+                                                                  if "checks.json" in ast.unparse(c.args[0])]
+    assert len(report) == 2 and max(report) < min(s.lineno for s in stops)  # Maor gets the report first
+    pg = _calls(tree, "plant_groups")
+    assert len(pg) == 1 and {"node_ids", "exclude_ids", "context_max_id"} <= {k.arg for k in pg[0].keywords}
+    assert "members_before" in ast.unparse(next(k.value for k in pg[0].keywords if k.arg == "exclude_ids"))
+    pc = _calls(tree, "planted_checks")
+    assert len(pc) == 1 and {"context", "coupling", "cited_dates", "cutoff"} <= {k.arg for k in pc[0].keywords}
+    assert _calls(tree, "save_planted") and _calls(tree, "capped_label_blind") and _calls(tree, "write_manifest")
+    assert "**INFER_KW" in ast.unparse(_calls(tree, "inject_dyglib_dataset")[0])
+
+
+def test_d3_l4_writes_done_json_and_checks_it_before_rescoring():
+    src = d_cells()["D3 L4"][1]
+    tree = _tree(src)
+    rescore = [c for c in _calls(tree, "infer_tgn") if len(c.args) > 1 and isinstance(c.args[1], ast.Call)
+               and _callee(c.args[1]) == "data_inj"]
+    assert len(rescore) == 1 and "**INFER_KW" in ast.unparse(rescore[0])
+    loop = next(n for n in ast.walk(tree) if isinstance(n, ast.For) and any(c is rescore[0] for c in ast.walk(n)))
+    reads = [c for c in _calls(loop, "done_matches")]
+    writes = [c for c in _calls(loop, "put_json") if "done.json" in ast.unparse(c.args[0])]
+    assert reads and writes and max(c.lineno for c in reads) < rescore[0].lineno < min(c.lineno for c in writes)
+    # after r = 0, before r = 1 starts: the pre-cutoff p_link check against the stored seed-0 scores; it stops on a
+    # drift above the tolerance, and done.json of r = 0 is written only after it
+    first = [n for n in ast.walk(loop) if isinstance(n, ast.If) and ast.unparse(n.test).replace(" ", "") == "r==0"]
+    assert first and "p_link" in ast.unparse(first[0]) and any(isinstance(x, ast.Raise) for x in ast.walk(first[0]))
+    assert rescore[0].lineno < first[0].lineno < min(c.lineno for c in writes)
+    assert 'meta["batch_size"] == INFER_KW["batch_size"]' in src and 'planted_sha256' in src
+    assert "save_embeddings=True" in src and "10 * CROSS[" in src  # another stack: the original re-scored first
+    assert _calls(tree, "verify_manifest") and "gpu_stack.json" in src
+
+
+def _model_calls_after_vmrss(stmts, names, found):
+    """Every statement calling one of `names` has a vmrss_check call in an earlier statement of its own block."""
+    for i, s in enumerate(stmts):
+        if isinstance(s, ast.FunctionDef):
+            continue
+        if isinstance(s, (ast.For, ast.While, ast.If, ast.With, ast.Try)):
+            for field in ("body", "orelse", "finalbody"):
+                _model_calls_after_vmrss(getattr(s, field, None) or [], names, found)
+            for h in getattr(s, "handlers", []):
+                _model_calls_after_vmrss(h.body, names, found)
+            continue
+        hits = [c for c in ast.walk(s) if isinstance(c, ast.Call) and _callee(c) in names]
+        if hits:
+            assert any(_calls(b, "vmrss_check") for b in stmts[:i]), ast.unparse(s)[:100]
+            found += hits
+
+
+def test_model_cells_and_rescores_check_vmrss_first():
+    cells = d_cells()
+    for step, names in (("D3 CPU", ("run_base_cells", "run_injected_cells")), ("D3 L4", ("infer_tgn",))):
+        tree = _tree(cells[step][1])
+        found = []
+        _model_calls_after_vmrss(tree.body, names, found)
+        every = [c for n in names for c in _calls(tree, n)]
+        assert every and len(found) == len(every), step
+    # one model cell per call, so the check runs before each of them
+    for c in [c for n in ("run_base_cells", "run_injected_cells") for c in _calls(_tree(cells["D3 CPU"][1]), n)]:
+        cells_kw = next(k.value for k in c.keywords if k.arg == "cells")
+        assert ast.unparse(cells_kw) == "(c,)"
+
+
+D3_CPU_ORDER = ("verify_manifest(", "load_inputs()", "coupling()", "orig = tgn_inputs(0)", "run_base_cells(",
+                "load_planted(", "load_injected_tgn(", "injected_tgn_outputs(", "orig = None", "reference_overlap(",
+                "run_injected_cells(", "injected_calibration(", "counting_controls(", "tier_scores(", "free_inputs()",
+                "run_pygod(", "cartel_delta(")
+
+
+def test_d3_cpu_follows_the_eight_step_order():
+    """Part 2: (1) shas and host, (2) inputs and the natural coupling, (3) base cells with seed 0's original set kept,
+    (4) the injected set loaded only then, the original freed right after injected_tgn_outputs, (5) the injected
+    coupling, cells and calibration, (6) controls and tier scores, (7) the frames freed before the PyGOD children,
+    (8) one cartel_delta timed."""
+    src = d_cells()["D3 CPU"][1]
+    at = [src.index(m) for m in D3_CPU_ORDER]
+    assert at == sorted(at), sorted(zip(at, D3_CPU_ORDER))
+    tree = _tree(src)
+    ts = _calls(tree, "tier_scores")
+    assert len(ts) == 1 and "xgboost.json" in ast.unparse(next(k.value for k in ts[0].keywords if k.arg == "booster"))
+    assert "for r in RS:" in src and "RS = [0]" in src
+    gates = [c for c in _calls(tree, "write_run") if "gates_inj" in ast.unparse(c.args[0])]
+    assert gates and "injected_calibration" in src and "tgn_drift" in src and "capped_label_blind" in src
+
+
+def test_d4_runs_the_report_child_then_the_tables():
+    src = d_cells()["D4"][1]
+    tree = _tree(src)
+    kids = [c for c in _calls(tree, "run_child") if c.args and isinstance(c.args[0], ast.Constant)
+            and c.args[0].value == "citecurv.eval.report_s45"]
+    assert kids and not re.search(r"^\s*!.*report_s45", src, re.M)
+    mains = [c for c in _calls(tree, "main") if isinstance(c.func, ast.Attribute)
+             and isinstance(c.func.value, ast.Name) and c.func.value.id == "A"]
+    assert len(mains) == 1 and isinstance(mains[0].args[0], ast.List)
+    items = [ast.unparse(e) for e in mains[0].args[0].elts]
+    i, o = items.index("'--tables'"), items.index("'--out'")
+    assert items[i + 1:o] == ["str(MATRIX_ROOT)", "str(S44)", "str(S45)"]
+    assert items[o + 1] == "str(W(S45 / 'tables'))" and "'--banner'" in items
+    assert max(k.lineno for k in kids) < mains[0].lineno
+    assert src.index("free_inputs()") < src.index("run_child(")  # the kernel frees its frames before the children
+    for pair in ('["full", "no_curvature"]', '["full", "dst_age"]', '["full", "coupling_share"]', '["full", "xgboost"]'):
+        assert pair in src, pair
+    assert _calls(tree, "curvgad_records") and _calls(tree, "curvgad_not_run_record")
+    assert src.index("curvgad_records(") < src.index("run_child(")
+
+
+def test_d1_writes_the_booster_and_features_and_the_real_capped_subset():
+    src = d_cells()["D1"][1]
+    tree = _tree(src)
+    ts = _calls(tree, "tier_scores")
+    kws = {k.arg: ast.unparse(k.value) for k in ts[0].keywords}
+    assert "tier1_features.parquet" in kws["features_path"] and "xgboost.json" in kws["booster_path"]
+    for name in ("capped_subset", "capped_label_blind", "save_capped", "curvgad_input", "cola_route", "gadnr_route",
+                 "evaluate_baseline", "baseline_record", "run_child", "write_manifest"):
+        assert _calls(tree, name), name
+    assert src.index("free_inputs()") < src.index("run_pygod(")  # the kernel frees its frames before PyGOD
+    assert "report_s45" in src and 'track="real"' in src

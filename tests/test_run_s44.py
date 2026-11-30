@@ -450,6 +450,49 @@ def test_capped_record_fills_the_capped_table(natural):
     assert rr["status"] == "ok" and "groups" not in rr and rr["base_rate"] == real.meta["base_rate_natural"]
 
 
+def test_saved_capped_subset_round_trips_and_checks_its_shas(natural, tmp_path):
+    # broken: a field is lost or comes back with another dtype (node ids as bytes, event ids as float, masks as
+    # int, the overlapping injection-track masks merged), the meta drifts, a later Colab step reads a subset whose
+    # files changed since D1 / D3.0 without noticing, or the rows file D4's report spec points at is missing or in
+    # another order than the subset's rows
+    works, ev = natural
+    scored = _scored(ev)
+    split = _split(ev)
+    rng = np.random.default_rng(12)
+    a = rng.choice(scored, size=30, replace=False)
+    b = rng.choice(np.setdiff1d(scored, a), size=12, replace=False)
+    lab = set(_eligible(ev, split)[:40])
+    sub = R.capped_subset(ev, {"plain/blatant": a, "plain/subtle": b}, scored, split, t_snap=int(ev["t"].max()),
+                          labelled_train=lab, track="inj1", **{**CAP, "pos_cap": 40})
+    assert (sub.masks["test"] & sub.masks["train"]).any()  # the injection track's overlapping masks (G26)
+    info = R.save_capped(sub, tmp_path / "capped")
+    got = R.load_capped(tmp_path / "capped")
+    for f in dataclasses.fields(R.CappedSubset):
+        x, y = getattr(sub, f.name), getattr(got, f.name)
+        if f.name == "meta":
+            assert y == x
+        elif f.name == "masks":
+            assert set(y) == set(x) == {"train", "val", "test"}
+            for k in x:
+                assert y[k].dtype == bool and np.array_equal(y[k], x[k]), k
+        else:
+            assert y.dtype == x.dtype and y.shape == x.shape and np.array_equal(y, x), f.name
+    assert got.node_index == sub.node_index
+    s = pd.Series(rng.random(len(sub.event_ids)), index=sub.event_ids)
+    same = [json.dumps(R.capped_record("m", "baseline", s, x), sort_keys=True, default=str) for x in (sub, got)]
+    assert same[0] == same[1]
+    rows = pd.read_parquet(info["rows"])
+    assert rows["event_id"].tolist() == sub.event_ids.tolist()
+    assert rows["event_class"].tolist() == sub.event_class.tolist()
+    assert set(info["files"]) == {"subset.npz", "rows.parquet"}
+    # a changed file is refused, not read
+    p = tmp_path / "capped" / "subset.npz"
+    data = p.read_bytes()
+    p.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    with pytest.raises(ValueError, match="sha256"):
+        R.load_capped(tmp_path / "capped")
+
+
 # ----------------------------------------------------------------------------- tier-1 rules and XGBoost
 
 

@@ -15,7 +15,8 @@ Pieces, in the order the notebook (Task 10) calls them:
   pre-cutoff features are identical on an injected stream (D3 reuses D1's).
 - snapshot_time: the snapshot of the static detectors (G19): the cutoff on the real track, the last test day on an
   injection track ("inj<r>").
-- capped_subset: the shared capped subgraph of G20 / G23 / G26 (next section).
+- capped_subset: the shared capped subgraph of G20 / G23 / G26 (next section); save_capped / load_capped carry it
+  between Colab steps (files with sha256 values, Task 10).
 - capped_label_blind: the shape gate (Review Focus 5).
 - pygod_memory_bound, pygod_scores: PyGOD on an explicit edge list (the capped subset's quota edges, or the full
   snapshot's edges from pygod_tier.snapshot_edges); `python -m citecurv.eval.baselines.run_s44 <job.json>` runs
@@ -491,6 +492,75 @@ def capped_subset(events, positives_by_group: dict, scored_rows, split, *, t_sna
     return CappedSubset(node_ids=node_ids, edge_index=edge_index, event_ids=rows, reserve_ids=reserve_ids,
                         masks=masks, meta=meta, event_class=cls, event_group=grp, weights=wts.astype(np.float64),
                         reserve_labelled=reserve_lab)
+
+
+# ----------------------------------------------------------------------------- the subset between Colab steps
+
+
+CAPPED_ARRAYS = {"node_ids": None, "edge_index": np.int64, "event_ids": np.int64, "reserve_ids": None,
+                 "event_class": np.int8, "event_group": None, "weights": np.float64, "reserve_labelled": bool}
+CAPPED_FILES = ("subset.npz", "rows.parquet")
+MASK_NAMES = ("train", "val", "test")
+
+
+def _file_sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 22), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _json_scalar(obj):
+    if isinstance(obj, np.generic):
+        return obj.item()
+    raise TypeError(f"{type(obj).__name__} in a capped subset's meta is not JSON serialisable")
+
+
+def save_capped(subset: CappedSubset, out_dir) -> dict:
+    """Write a capped subset for the later Colab steps (plan 2026-11-29 Task 10: D1 and D3.0 draw it; D2 reads its
+    CurvGAD npz; D3 CPU and D4 need its rows, classes, groups and weights again).
+
+    Files: subset.npz (every array field and the three masks; ids as unicode strings, so no pickle is needed to
+    read it), rows.parquet (event_id, event_class, event_group, weight in subset order: the `rows` file of
+    report_s45's real-track spec), and meta.json (the subset's meta and the sha256 of both files), written last.
+    Returns {"dir", "rows", "files": {name: sha256}}."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    arrays = {}
+    for name, dtype in CAPPED_ARRAYS.items():
+        v = np.asarray(getattr(subset, name))
+        arrays[name] = v.astype(str) if dtype is None else v.astype(dtype)
+    for k in MASK_NAMES:
+        arrays[f"mask_{k}"] = np.asarray(subset.masks[k], dtype=bool)
+    with open(out / "subset.npz", "wb") as f:
+        np.savez(f, **arrays)
+    pd.DataFrame({"event_id": arrays["event_ids"], "event_class": arrays["event_class"],
+                  "event_group": arrays["event_group"], "weight": arrays["weights"]}).to_parquet(
+        out / "rows.parquet", index=False)
+    files = {name: _file_sha256(out / name) for name in CAPPED_FILES}
+    (out / "meta.json").write_text(json.dumps({"format": "run_s44.save_capped v1", "meta": subset.meta,
+                                               "files": files}, indent=1, default=_json_scalar), encoding="utf-8")
+    return {"dir": str(out), "rows": str(out / "rows.parquet"), "files": files}
+
+
+def load_capped(in_dir) -> CappedSubset:
+    """The CappedSubset save_capped wrote, after checking both files' sha256 against meta.json (ValueError on a
+    mismatch, FileNotFoundError on a missing file); dtypes as capped_subset makes them (ids as Python str in object
+    arrays)."""
+    d = Path(in_dir)
+    info = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+    for name in CAPPED_FILES:
+        if _file_sha256(d / name) != info["files"][name]:
+            raise ValueError(f"{d / name}: sha256 differs from meta.json")
+    with np.load(d / "subset.npz", allow_pickle=False) as z:
+        a = {k: z[k] for k in z.files}
+    kw = {name: (a[name].astype(object) if dtype is None else a[name].astype(dtype))
+          for name, dtype in CAPPED_ARRAYS.items()}
+    rows = pd.read_parquet(d / "rows.parquet")
+    if not np.array_equal(rows["event_id"].to_numpy(dtype=np.int64), kw["event_ids"]):
+        raise ValueError(f"{d}: rows.parquet and subset.npz hold other rows")
+    return CappedSubset(masks={k: a[f"mask_{k}"].astype(bool) for k in MASK_NAMES}, meta=info["meta"], **kw)
 
 
 # ----------------------------------------------------------------------------- shapes and the gate

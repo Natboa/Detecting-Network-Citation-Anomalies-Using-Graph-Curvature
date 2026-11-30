@@ -378,3 +378,51 @@ previous step's report; every job cell has `MAX_HOURS`, flushes Drive and releas
   2.14.1+cu130); otherwise re-score the original dataset in the same GPU session and use 10 x the measured maximum.
 - **C6** `python -m citecurv.eval.report_s43 <spec.json>` (intervals, masked views, controls, ORC coverage), then the
   tables with the banner of the provisional settings, G11 and G3.
+
+## 12. Baselines and planted cartels (S4.4 / S4.5, `50_eval` and `55_curvgad`)
+
+Plan: `docs/superpowers/plans/2026-11-29-s44-s45-baselines-and-cartels.md`, Part 2; decisions G17 to G26 in
+`PROGRESS.md`. One step per session, each on Maor's word after the previous step's report. Every session runs cells 1
+to 5, then the D helpers cell, then the step's own cell. Every step cell starts a `MAX_HOURS` watchdog, checks the
+sha256 manifests the earlier steps wrote, writes only through the helpers' guard `W(...)` (under `eval/s44/`,
+`eval/s45/`, `tgn/data_inj<r>/`, `tgn/infer/TGN_full_seed0_inj<r>/` and `/content/local`; never `eval/matrix/`, which
+holds S4.3's records), and ends with the Drive flush and the runtime release.
+
+- **Order:** D0, D1, D1b (only when D1 sends CoLA there), D3.0, D2 in `55_curvgad` (a separate notebook gets its own
+  runtime), D3 L4, D3 CPU r = 0, D3 CPU r = 1 and 2 in one session, D4.
+- **Before cell 1:** `CITECURV_PYGOD=1` for D0, D1, D1b and D3 CPU (cell 2 then installs `pygod==1.1.0`,
+  `torch_geometric==2.6.1` and the PyG sampler wheels, and stops when the wheel page or a wheel is missing);
+  `CITECURV_GPU_STEP=1` for D3 L4. D3.0 and D4 need neither.
+- **Drive space:** before D3.0, D3 L4 and each D3 CPU session the cell reads the free space and stops below the
+  remaining budget plus 20 GB (budget per step: D3.0 5.5 GB, D2 5 GB, D3 L4 44 GB, D3 CPU 5 GB per realisation, D4
+  1 GB). The reading is the Drive mount's disk usage; compare it with the Drive storage page if it looks wrong.
+- **D0** the suite on CPU High-RAM 2026.07, `MAX_HOURS` 1. Allowed failures: only the pyalex tests C0 named
+  (`tests/test_openalex.py`, `tests/test_slice_query.py`). Every test in the cell's `MUST_PASS` list (the child-runner
+  tests, XGBoost, PyGOD, sklearn) must be among the PASSED; the laptop skips them.
+- **D1** real-label baselines, CPU, `MAX_HOURS` 4: tier-1 rules, their rank average and XGBoost (booster saved at
+  `eval/s44/xgboost.json` for D3); one record per method on `full_0`'s scored test rows; PyGOD in child processes.
+  GADNR runs at full size only when its memory bound is at most half the RAM. CoLA's two-epoch probe sets its route:
+  full size in D1 when the projection fits `MAX_HOURS` minus the elapsed time minus 0.75 h, else D1b up to 3 h, and
+  above 3 h the case goes to Maor. DOMINANT always runs on the capped subgraph. The real-track capped subset (cutoff
+  snapshot) is saved with its shape gate and CurvGAD input.
+- **D1b** CoLA at full size, CPU, `MAX_HOURS` 5, only when D1 sent it here; it writes its own files and leaves D1's
+  manifest valid.
+- **D3.0** plant, check and write, CPU, `MAX_HOURS` 2.5: three realisations with the G25 top-ups, the planted checks
+  and a report per group; any stop reason stops here for Maor. Then the truth files, the injected DyGLib datasets and
+  the injection track's capped subsets (end-of-test snapshot) with their CurvGAD inputs.
+- **D2** CurvGAD in `55_curvgad`, L4, `MAX_HOURS` 5: the sealed environment (cached on Drive), class counts per mask
+  first (a mask without both classes is a "not run" record, G26), then the repeat and permuted-label checks. The CPU
+  route is allowed only after a recorded CUDA check failure or Maor's override, and only with at least 40 GB of RAM.
+- **D3 L4** re-scores of the three injected streams with seed 0's TGN, L4 on the stack of the stored seed-0 scores,
+  `MAX_HOURS` 5. Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
+  r = 0 the pre-cutoff `p_link` is checked against the stored seed-0 scores before r = 1 starts.
+- **D3 CPU** injected cells, controls and baselines, CPU, in Part 2's eight-step order. `MAX_HOURS` is 1.5 x (CoLA fit
+  + 4 h) for r = 0 and 1.5 x (2 x CoLA fit + 6 h) for r = 1 and 2, with D1's (or D1b's) full-size CoLA fit in hours.
+  The drift, calibration and capped gates must PASS.
+- **D4** report and tables, CPU, `MAX_HOURS` 12: CurvGAD records from D2's node scores, `report_s45` as a child for
+  `eval/s44` and for `eval/s45` (records reused by name on a rerun), then
+  `python -m citecurv.eval.ablation --tables eval/matrix/real_orcdir eval/s44 eval/s45 --out eval/s45/tables` with the
+  banner. The cell checks that S4.3's main and ablation rows are unchanged and that every injection group has both
+  views or a "too few scored rows" mark. Folders moved aside as `.otherhost.<n>` are only warned about.
+- **On the laptop after D4:** copy `eval/s45/tables` into `results/s44_s45_2026-11/` and the numbers into
+  `PROGRESS.md`.

@@ -102,6 +102,10 @@ SPECTER2 vectors.
    and put in `train_mask` only snapshot nodes that are not an endpoint of any val or test event; `val_mask` =
    endpoints of val events not in train; `test_mask` = all remaining nodes. Every mask needs both classes (the
    repo's evaluation calls `roc_auc_score` on val and test; the detector divides by the number of train positives).
+   Superseded by G23 and G26 (`PROGRESS.md`, 2026-11-29), built in `run_s44.capped_subset` and
+   `curvgad_io.curvgad_input`: a label-blind capped subgraph; a reserve of labelled training-period papers split
+   80 / 20 into `train_mask` and `val_mask`; on the injection track the labelled reserve also enters `test_mask`; under
+   20 train positives, or a mask without both classes, is a "not run" record.
 
 ## 5. Driver and score export
 
