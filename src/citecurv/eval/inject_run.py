@@ -175,8 +175,36 @@ def _auroc_nan_last(score: np.ndarray, y: np.ndarray):
     return float(ranking_metrics(v, y)["auroc"])
 
 
+def clustered_auroc(score: np.ndarray, pos: np.ndarray, neg: np.ndarray, clusters, *, n_boot: int = 2000,
+                    seed: int = 0) -> tuple:
+    """AUROC of the pos rows against the neg rows (NaN last, ties 0.5) and its cartel-clustered bootstrap SE (G28).
+    clusters: one label per pos row, in row order (the planted row's cartel). With a negative set this large each
+    positive's share of lower-scored negatives is its contribution, so whole clusters are resampled with the
+    negatives held fixed. Returns (auroc, se); se is None with fewer than 2 clusters."""
+    m = np.asarray(pos, dtype=bool) | np.asarray(neg, dtype=bool)
+    s = np.asarray(score, dtype=float)[m]
+    fin = np.isfinite(s)
+    v = np.where(fin, s, (np.min(s[fin]) - 1.0) if fin.any() else 0.0)
+    p = np.asarray(pos, dtype=bool)[m]
+    nv = np.sort(v[~p])
+    if not len(nv) or not p.any():
+        return None, None
+    pv = v[p]
+    lo, hi = np.searchsorted(nv, pv, "left"), np.searchsorted(nv, pv, "right")
+    u = (lo + 0.5 * (hi - lo)) / len(nv)
+    auroc = float(u.mean())
+    labels, inv = np.unique(np.asarray(clusters), return_inverse=True)
+    if len(labels) < 2:
+        return auroc, None
+    sums, counts = np.bincount(inv, weights=u), np.bincount(inv).astype(float)
+    idx = np.random.default_rng(seed).integers(0, len(labels), size=(int(n_boot), len(labels)))
+    boots = sums[idx].sum(axis=1) / counts[idx].sum(axis=1)
+    return auroc, float(boots.std(ddof=1))
+
+
 def planted_checks(planted: PlantedStream, works, event_labels, *, context, coupling, cited_dates=None,
-                   cutoff: int, k: int = 3, val_frac: float = 0.10, age_band=(0.40, 0.60)) -> dict:
+                   cutoff: int, k: int = 3, val_frac: float = 0.10, age_band=(0.40, 0.60),
+                   age_backstop=(0.30, 0.70)) -> dict:
     """Per group, before any GPU step (plan D3.0): counts, the AUROC of every counting control (validation sign
     from the retraction labels, NaN last) on the primary view (natural test citations of slice works) and on the
     all-negatives view, the KS distance of planted vs primary-view cited ages, and the age diagnostics of G24.
@@ -208,6 +236,7 @@ def planted_checks(planted: PlantedStream, works, event_labels, *, context, coup
         directions[name] = int(sign)
     neg_all = (split == "test") & ~cold & ~is_planted & (y_ret == 0)
     neg_primary = neg_all & in_slice
+    cartel_of = planted.truth.set_index(planted.truth["event_id"].to_numpy(dtype=np.int64))["cartel_id"]
     out = {}
     cutoff_t = int(cutoff)
     for g in sorted(planted.truth["group"].unique()):
@@ -224,6 +253,11 @@ def planted_checks(planted: PlantedStream, works, event_labels, *, context, coup
         row["dst_age_auroc_primary"] = row["controls_primary"]["dst_age"]
         row["ks_age_primary"] = _ks(age[pos & np.isfinite(age)], age[neg_primary & np.isfinite(age)])
         if g.startswith("age_matched"):
+            # G28: the gate reads the point with its cartel-clustered SE (the planted rows of one cartel move together)
+            row["dst_age_se_primary"] = None
+            if row["dst_age_auroc_primary"] is not None:
+                cl = cartel_of.reindex(ids[pos]).to_numpy()
+                row["dst_age_se_primary"] = clustered_auroc(directed["dst_age"], pos, neg_primary, cl)[1]
             rec = cg[cg["role"] == "recipient"]["work_id"].astype(str)
             dates = works.set_index(works["work_id"].astype(str))["pub_date"].astype(str)
             dates = dates[~dates.index.duplicated()]
@@ -243,7 +277,7 @@ def planted_checks(planted: PlantedStream, works, event_labels, *, context, coup
             else:
                 row["share_of_draws_above_cap"] = None
         out[g] = row
-    return {"groups": out, "age_band": tuple(age_band), "directions": directions,
+    return {"groups": out, "age_band": tuple(age_band), "age_backstop": tuple(age_backstop), "directions": directions,
             "rows": "scored test rows (not cold at k); retraction-labelled rows dropped from the negatives"}
 
 
@@ -261,28 +295,32 @@ def stop_reasons(checks: dict) -> list[str]:
     return out
 
 
-def split_reasons(checks: dict, age_gap: dict | None = None) -> tuple[list[str], list[str]]:
-    """G27 (Maor, 2026-11-30, after the age-gap check of inj0): which of stop_reasons(checks) still stop D3.0 and
-    which are only noted. Noted: a cartel that planted 0 events (it plants nothing); an age-matched group whose dst_age
-    AUROC misses the band on the young side (above it under dst_age's sign +1, below it under -1) while age_gap
-    (eval.age_gap.age_gap_diagnostic of the same stream) puts it inside the band once the ring's own warm-up citations
-    no longer make its recipients scored. Every other reason stops, as before. Returns (stops, notes); each reason of
-    stop_reasons(checks) begins exactly one entry of the two lists."""
+def split_reasons(checks: dict) -> tuple[list[str], list[str]]:
+    """Which of stop_reasons(checks) still stop D3.0 and which are only noted.
+    G27 (Maor, 2026-11-30): a cartel that planted 0 events is noted (it plants nothing).
+    G28 (Maor, 2026-11-30, "Yes, do that" to the Fable 5.2 review; replaces G27's age clause): an age-matched group
+    whose dst_age AUROC lies outside the band is noted when the point stays inside the backstop and its interval,
+    point +- 2 cartel-clustered SE (planted_checks' dst_age_se_primary), still overlaps the band; it stops when the
+    interval lies wholly outside the band, the point is past the backstop, or no SE exists. Returns (stops, notes);
+    each reason of stop_reasons(checks) begins exactly one entry of the two lists."""
     lo, hi = checks.get("age_band", (0.40, 0.60))
-    sign = int((checks.get("directions") or {}).get("dst_age", 1))
+    blo, bhi = checks.get("age_backstop", (0.30, 0.70))
     stops, notes = [], []
     for reason in stop_reasons(checks):
         g = reason.split(":", 1)[0]
         if reason.endswith("cartels with 0 events"):
             notes.append(f"{reason} (noted, G27: an empty cartel plants nothing)")
             continue
-        a = checks["groups"][g].get("dst_age_auroc_primary")
-        ns = (((age_gap or {}).get("groups") or {}).get(g) or {}).get("auroc_no_selfwarm")
-        young_side = (a > hi) if sign >= 0 else (a < lo)
-        if young_side and ns is not None and lo <= ns <= hi:
-            notes.append(f"{reason}; {ns:.3f} without the ring's own warm-up citations (noted, G27)")
-        else:
+        row = checks["groups"][g]
+        a, se = row.get("dst_age_auroc_primary"), row.get("dst_age_se_primary")
+        if se is None or not blo <= a <= bhi:
             stops.append(reason)
+            continue
+        low, high = a - 2.0 * se, a + 2.0 * se
+        if high < lo or low > hi:
+            stops.append(f"{reason}; interval [{low:.3f}, {high:.3f}] lies outside the band")
+        else:
+            notes.append(f"{reason}; interval [{low:.3f}, {high:.3f}] overlaps the band (noted, G28)")
     return stops, notes
 
 

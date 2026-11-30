@@ -239,42 +239,57 @@ def test_stop_reasons_fire():
     assert IR.stop_reasons(short) == []
 
 
-def _g27_checks(a, direction=1, n0=0):
-    return {"groups": {"age_matched/blatant": {"cartels_with_0_events": 0, "dst_age_auroc_primary": a,
-                                               "n_scored": 460, "short": False},
+def _gate_checks(a, se=0.035, n0=0, group="age_matched/blatant"):
+    row = {"cartels_with_0_events": 0, "dst_age_auroc_primary": a, "n_scored": 460, "short": False}
+    if se is not None:
+        row["dst_age_se_primary"] = se
+    return {"groups": {group: row,
                        "plain/subtle": {"cartels_with_0_events": n0, "dst_age_auroc_primary": 0.99,
                                         "n_scored": 8, "short": True}},
-            "age_band": (0.40, 0.60), "directions": {"dst_age": direction}}
+            "age_band": (0.40, 0.60), "age_backstop": (0.30, 0.70), "directions": {"dst_age": 1}}
 
 
-def _gap(ns):
-    return {"groups": {"age_matched/blatant": {"auroc_no_selfwarm": ns}}}
-
-
-def test_split_reasons_notes_what_maor_accepted():
-    # G27 (Maor, 2026-11-30): inj0's two reasons are noted, not stopped, when the warm-up explains the age miss
-    chk = _g27_checks(0.629, n0=1)
-    stops, notes = IR.split_reasons(chk, _gap(0.525))
+def test_split_reasons_notes_a_miss_that_is_within_its_noise():
+    # G28 (Maor, 2026-11-30, "Yes, do that" to the Fable 5.2 review): a point outside the band whose cartel-clustered
+    # interval (point +- 2 SE) still overlaps it is noted, on either side; an empty cartel stays noted (G27)
+    stops, notes = IR.split_reasons(_gate_checks(0.629, se=0.035, n0=1))  # inj0 blatant: [0.559, 0.699]
     assert stops == []
-    assert any("0 events" in s for s in notes) and any("dst_age" in s and "0.525" in s for s in notes)
+    assert any("0 events" in s for s in notes) and any("dst_age" in s and "0.559" in s for s in notes)
+    assert IR.split_reasons(_gate_checks(0.386, se=0.05, group="age_matched/subtle"))[0] == []  # inj1 subtle
 
 
-def test_split_reasons_still_stops_an_unexplained_age_miss():
-    chk = _g27_checks(0.629)
-    assert any("dst_age" in s for s in IR.split_reasons(chk, None)[0])  # no diagnostic: stop
-    assert any("dst_age" in s for s in IR.split_reasons(chk, _gap(0.65))[0])  # still out without the warm-up
-    assert any("dst_age" in s for s in IR.split_reasons(chk, _gap(0.39))[0])  # out on the other side
-    # below the band: the warm-up only adds young scored rows, so it cannot explain a miss on the old side
-    assert any("dst_age" in s for s in IR.split_reasons(_g27_checks(0.35), _gap(0.45))[0])
-    # with the sign flipped the young side is below the band: there the warm-up explains a low value
-    assert IR.split_reasons(_g27_checks(0.35, direction=-1), _gap(0.45))[0] == []
+def test_split_reasons_still_stops_a_clear_age_miss():
+    assert IR.split_reasons(_gate_checks(0.629, se=None))[0]  # no interval: stop
+    assert IR.split_reasons(_gate_checks(0.70, se=0.02))[0]  # [0.66, 0.74] lies wholly above the band
+    assert IR.split_reasons(_gate_checks(0.33, se=0.01, group="age_matched/subtle"))[0]  # wholly below
+    assert IR.split_reasons(_gate_checks(0.72, se=0.10))[0]  # overlaps, but past the backstop 0.70
+    assert IR.split_reasons(_gate_checks(0.28, se=0.10, group="age_matched/subtle"))[0]  # past the backstop 0.30
 
 
 def test_split_reasons_keep_every_stop_reason():
-    chk = _g27_checks(0.70, n0=2)
-    stops, notes = IR.split_reasons(chk, _gap(0.66))
+    chk = _gate_checks(0.70, se=0.02, n0=2)
+    stops, notes = IR.split_reasons(chk)
     for reason in IR.stop_reasons(chk):
         assert any(s.startswith(reason) for s in stops + notes), reason
+
+
+def test_clustered_auroc_matches_the_plain_auroc_and_its_noise():
+    rng = np.random.default_rng(5)
+    score = rng.random(20400)
+    pos = np.zeros(len(score), dtype=bool)
+    pos[:400] = True
+    score[3] = np.nan  # NaN ranks last, as in planted_checks
+    neg = ~pos
+    clusters = np.arange(400)  # one cluster per positive row
+    a, se = IR.clustered_auroc(score, pos, neg, clusters)
+    assert a == pytest.approx(IR._auroc_nan_last(np.where(np.isfinite(score), score, np.nan)[pos | neg],
+                                                 pos[pos | neg].astype(np.int64)), abs=1e-12)
+    assert 0.010 < se < 0.020  # sqrt(1 / (12 * 400)) = 0.0144 for unclustered rows
+    # the same rows in 10 clusters of 40 identical scores: the interval widens (fewer independent values)
+    score2 = score.copy()
+    score2[:400] = np.repeat(rng.random(10), 40)
+    _, se10 = IR.clustered_auroc(score2, pos, neg, np.repeat(np.arange(10), 40))
+    assert se10 > 2 * se
 
 
 def test_planted_checks_report_every_group(stream, planted):
@@ -289,7 +304,12 @@ def test_planted_checks_report_every_group(stream, planted):
                                                 "ref_known"}
         assert row["ks_age_primary"] is None or 0.0 <= row["ks_age_primary"] <= 1.0
         assert row["n_scored"] <= row["n_planted"]
+        if g.startswith("age_matched") and row["dst_age_auroc_primary"] is not None:
+            # G28: the cartel-clustered SE travels with the point, and the point is the same AUROC as before
+            assert row["dst_age_se_primary"] is not None and row["dst_age_se_primary"] >= 0.0
+            assert row["controls_primary"]["dst_age"] == row["dst_age_auroc_primary"]
     assert isinstance(IR.stop_reasons(chk), list)
+    assert tuple(chk["age_backstop"]) == (0.30, 0.70)
 
 
 def test_load_planted_round_trips_and_checks_shas(stream, planted, tmp_path):

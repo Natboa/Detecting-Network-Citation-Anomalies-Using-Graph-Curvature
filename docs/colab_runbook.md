@@ -412,9 +412,10 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
 - **D1b** CoLA at full size, CPU, `MAX_HOURS` 5, only when D1 sent it here; it writes its own files and leaves D1's
   manifest valid.
 - **D3.0** plant, check and write, CPU, `MAX_HOURS` 2.5: three realisations with the G25 top-ups, the planted checks
-  and a report per group; a stop reason stops here for Maor, except the two kinds G27 notes (in `checks.json`
-  "noted"): a cartel with 0 events, and an age-matched `dst_age` miss on the young side that `eval.age_gap` puts back
-  inside the band once the ring's own warm-up citations no longer count. Then the truth files, the injected DyGLib datasets and
+  and a report per group; a stop reason stops here for Maor, except what G27 and G28 note (in `checks.json`
+  "noted"): a cartel with 0 events, and an age-matched `dst_age` miss whose interval (point +- 2 cartel-clustered SE)
+  still overlaps [0.40, 0.60] while the point stays inside the backstop [0.30, 0.70]; the age-gap diagnostic is saved
+  under "age_gap" whenever an age reason fires. Then the truth files, the injected DyGLib datasets and
   the injection track's capped subsets (end-of-test snapshot) with their CurvGAD inputs.
 - **D2** CurvGAD in `55_curvgad`, L4, `MAX_HOURS` 5: the sealed environment (cached on Drive), class counts per mask
   first (a mask without both classes is a "not run" record, G26), then the repeat and permuted-label checks. The CPU
