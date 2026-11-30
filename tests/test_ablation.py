@@ -149,7 +149,7 @@ def test_run_matrix_on_fixture_writes_runs_and_tables(tmp_path):
     metrics = A.run_matrix(list(A.VARIANTS), [0, 1], data, tmp_path, cfg=cfg_small(), orc_fn=orc,
                            tags={"level": "fixture", "synthetic": True}, callback=lambda r: seen.append(r.variant))
     assert len(metrics) == 2 * len(A.VARIANTS) == len(seen)
-    hashes = set()
+    hashes = {}
     for v in A.VARIANTS:
         for s in (0, 1):
             d = tmp_path / "runs" / f"{v}_{s}"
@@ -157,8 +157,14 @@ def test_run_matrix_on_fixture_writes_runs_and_tables(tmp_path):
             c = json.loads((d / "config.json").read_text())
             assert m["variant"] == v and m["seed"] == s and c["config_hash"] == m["config_hash"]
             assert (d / "scores.parquet").is_file()
-            hashes.add(c["config_hash"])
-    assert len(hashes) == 1  # one configuration, many cells
+            hashes.setdefault(v, set()).add(c["config_hash"])
+    shared = set().union(*(h for v, h in hashes.items() if v not in A.COLD2_CELLS))
+    assert len(shared) == 1  # one configuration, many cells (the S4.3 cells keep their hash)
+    # the cold2 cells (G25) score cold rows with other components, so each has a configuration of its own (D0 of
+    # 2026-11-30 caught this assertion still expecting one hash for every cell)
+    for v in A.COLD2_CELLS:
+        assert len(hashes[v]) == 1 and not hashes[v] & shared
+    assert len(set().union(*(hashes[v] for v in A.COLD2_CELLS))) == len(A.COLD2_CELLS)
     t = A.tables(tmp_path)
     # the cold2 cells (injection track, G25) stay out of the S4.3 tables even when run in the matrix group
     assert set(t["ablation"]["method"]) == set(A.VARIANTS) - set(A.COLD2_CELLS)
