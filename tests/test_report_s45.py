@@ -8,6 +8,7 @@ planted rows after them, cartels of three members, scores written as run folders
 """
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -595,3 +596,40 @@ def test_tables_with_three_injected_realisations(tmp_path):
     assert "Planted cartels" in md and "Baseline intervals" in md
     one = A.tables(tmp_path / "one")
     assert len(one["runs"]) + len(A.tables(tmp_path / "two")["runs"]) == len(t["runs"])
+
+
+def test_report_recomputes_a_record_whose_inputs_changed(tmp_path, monkeypatch):
+    # broken (final review I3): a record is reused by name although a file it read changed since (a realisation
+    # rerun on another host), so the tables mix the old run's record with the new run's
+    xs = [toy(r, n_cartels=10) for r in range(2)]
+    spec = report_spec(tmp_path, xs)
+    R45.run_report(spec)
+    full0 = Path(spec["realisations"][0]["runs"]) / "full_0" / "scores.parquet"
+    s = pd.read_parquet(full0)
+    s["total"] = s["total"] + 1e-6  # the same ranking, another file
+    s.to_parquet(full0, index=False)
+    seen = []
+    real = R45.injection_record
+
+    def spy(*a, **k):
+        seen.append(str(a[5]))  # run_dir
+        return real(*a, **k)
+
+    monkeypatch.setattr(R45, "injection_record", spy)
+    R45.run_report(spec)
+    r0, r1 = (str(Path(z["runs"])) for z in spec["realisations"])
+    assert seen and all(d.startswith(r0) for d in seen)
+    assert not any(d.startswith(r1) for d in seen)
+
+
+def test_report_child_beats_when_the_spec_names_a_heartbeat(tmp_path):
+    # broken (final review I2): the report child never calls child_setup, so it keeps the kernel's lowered
+    # oom_score_adj and gives the runner no heartbeat to judge
+    xs = [toy(0, n_cartels=10)]
+    spec = report_spec(tmp_path, xs)
+    spec["heartbeat"] = str(tmp_path / "hb_report.json")
+    sp = tmp_path / "spec.json"
+    sp.write_text(json.dumps(spec))
+    assert R45.main([str(sp)]) == 0
+    beat = json.loads((tmp_path / "hb_report.json").read_text())
+    assert beat["phase"] == "done"

@@ -246,6 +246,11 @@ def curvgad_input(subset, node_features, paper_labels, path, *, members=None,
             "n_members_in_subset": n_members}
 
 
+def _same_arrays(a: dict, b: dict) -> bool:
+    return a.keys() == b.keys() and all(np.asarray(a[k]).dtype == np.asarray(b[k]).dtype and
+                                        np.array_equal(a[k], b[k]) for k in a)
+
+
 def _load_input(path) -> dict:
     with np.load(path, allow_pickle=False) as z:
         d = {k: z[k] for k in z.files}
@@ -288,7 +293,12 @@ def permuted_input(path, out_path, *, seed: int = 0) -> dict:
     out = {k: v for k, v in d.items()}
     out["label"] = new
     out["meta"] = np.array(json.dumps(meta, sort_keys=True))
-    sha = _write_npz(out_path, out)
+    # a rerun keeps an identical file as it is: np.savez stamps the time into the zip, so rewriting it would change
+    # its sha256, and the permuted run (and label_check's input check) would no longer match it
+    if Path(out_path).is_file() and _same_arrays(_load_input(out_path), out):
+        sha = file_sha256(out_path)
+    else:
+        sha = _write_npz(out_path, out)
     return {"seed": int(seed), "n_test_only": int(len(only)), "n_pos_test_only": int(label[only].sum()),
             "n_changed": n_changed, "sha256": sha, "source_sha256": file_sha256(path)}
 
@@ -680,18 +690,30 @@ def curvgad_not_run_record(subset, result: dict, *, seed: int = 0, tags=None, re
     """The `capped` table's record when CurvGAD did not run on a subset (curvgad_input's "not run" result, G26):
     status "not run", the reason and the counts, no metrics. Written like curvgad_records when records_dir is
     given."""
-    from citecurv.eval.ablation import write_run
-
     if result.get("status") != "not run":
         raise ValueError("curvgad_not_run_record takes curvgad_input's 'not run' result")
+    return _empty_record(subset, "not run", result.get("reason"), result.get("counts"), seed=seed, tags=tags,
+                         records_dir=records_dir)
+
+
+def curvgad_failed_record(subset, error, *, seed: int = 0, tags=None, records_dir=None) -> dict:
+    """The `capped` table's record when D2's output for a subset could not be mapped (curvgad_records raised: a
+    non-finite node score, a missing seed, another node list): status "failed", the error as the reason, no
+    metrics. D4 writes it and carries on, so one bad CurvGAD file does not block the other records."""
+    return _empty_record(subset, "failed", f"{type(error).__name__}: {error}", None, seed=seed, tags=tags,
+                         records_dir=records_dir)
+
+
+def _empty_record(subset, status, reason, counts, *, seed, tags, records_dir) -> dict:
+    from citecurv.eval.ablation import write_run
+
     track = str(subset.meta["track"])
     snap = ("cutoff" if track == "real" else "t_end") + f":{subset.meta['t_snap']}"
     rec = {"kind": "baseline", "method": "curvgad", "seed": int(seed),
            "tags": {"group": "capped", "track": track, "level": track, "snapshot": snap,
                     "curvgad_commit": CURVGAD_COMMIT, **(tags or {})},
            "test": None, "reweighted": None, "base_rate": subset.meta.get("base_rate_natural"),
-           "status": "not run", "reason": result.get("reason"), "counts": result.get("counts"),
-           "n_rows": int(len(subset.event_ids))}
+           "status": status, "reason": reason, "counts": counts, "n_rows": int(len(subset.event_ids))}
     if records_dir is not None:
         write_run(_record_dir(records_dir) / f"curvgad_{track}_{seed}", rec)
     return rec

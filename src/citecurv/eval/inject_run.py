@@ -367,7 +367,9 @@ def injected_calibration(inj_run_dir, base_run_dir) -> dict:
         diffs.append("pre-cutoff rows")
     else:
         for col in COMPONENT_COLUMNS:
-            if col in pa and col in pb:
+            if (col in pa) != (col in pb):  # a column only one run wrote fails the gate; it is never skipped
+                diffs.append(f"{col} (only in the {'injected' if col in pa else 'base'} run)")
+            elif col in pa:
                 x, y = pa[col].to_numpy(), pb[col].to_numpy()
                 same = (x == y) | (pd.isna(x) & pd.isna(y)) if x.dtype != bool else (x == y)
                 if not np.asarray(same, dtype=bool).all():

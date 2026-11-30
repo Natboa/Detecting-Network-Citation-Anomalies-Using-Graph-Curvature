@@ -199,7 +199,7 @@ def test_run_tags_record_the_coupling_not_an_unused_orc_memo():
 
 D_ORDER = ("D helpers", "D0", "D1", "D1b", "D3.0", "D3 L4", "D3 CPU", "D4")
 D_MARK = re.compile(r"# (D helpers|D0|D1b|D1|D3\.0|D3 L4|D3 CPU|D4)\. ")
-D_MAX_HOURS = {"D0": "1", "D1": "4", "D1b": "5", "D3.0": "2.5", "D3 L4": "5", "D3 CPU": "d3_cpu_max_hours(",
+D_MAX_HOURS = {"D0": "1", "D1": "4", "D1b": "5", "D3.0": "2.5", "D3 L4": "3", "D3 CPU": "d3_cpu_max_hours(",
                "D4": "12"}
 # callee -> (positional index, keyword) of the path the call writes; the D cells route every such path through the
 # helper cell's write-root guard W(...) (or data_inj / infer_inj / inj_dir, which return W(...))
@@ -417,7 +417,7 @@ def test_d_helper_rules_follow_part_2(tmp_path):
         def rss_gb():
             return Mem.now
 
-    g = _helpers(tmp_path, MemLog=Mem)
+    g = _helpers(tmp_path, MemLog=Mem, release=lambda why: None)
     g["vmrss_check"](None, "the first cell")  # no baseline yet: printed only
     g["vmrss_check"](28.0, "a cell")          # 30 <= 28 + 2
     with pytest.raises(RuntimeError, match="smoke baseline"):
@@ -441,7 +441,7 @@ def test_d_helper_rules_follow_part_2(tmp_path):
 
 
 def test_manifests_catch_a_changed_file(tmp_path):
-    g = _helpers(tmp_path)
+    g = _helpers(tmp_path, release=lambda why: None)
     a = g["put_text"](g["S45"] / "inj0" / "a.txt", "one")
     b = g["put_text"](g["data_inj"](0) / "b.txt", "two")
     m = g["write_manifest"](g["S45"] / "manifest_test.json", [a, b], step="test")
@@ -629,3 +629,121 @@ def test_d1_writes_the_booster_and_features_and_the_real_capped_subset():
         assert _calls(tree, name), name
     assert src.index("free_inputs()") < src.index("run_pygod(")  # the kernel frees its frames before PyGOD
     assert "report_s45" in src and 'track="real"' in src
+
+
+# ----------------------------------------------------------------------------- final review fixes (2026-11-30)
+
+
+class _Shell:
+    """Stand-in for IPython's shell: records the custom exception handler and the tracebacks it shows."""
+
+    def __init__(self):
+        self.exc, self.handler, self.shown = None, None, []
+
+    def set_custom_exc(self, exc_tuple, handler):
+        self.exc, self.handler = exc_tuple, handler
+
+    def showtraceback(self, exc_tuple=None, tb_offset=None):
+        self.shown.append(exc_tuple[0].__name__)
+
+
+def test_step_cells_release_the_runtime_on_any_error(tmp_path):
+    # broken (final review I1): a bare assert, a library error or a manifest STOP in a step cell leaves a paid
+    # runtime (an L4 at about 1.94 units an hour) running until MAX_HOURS
+    cells = d_cells()
+    for step in D_MAX_HOURS:
+        lines = [x.strip() for x in cells[step][1].splitlines()]
+        w = next(i for i, x in enumerate(lines) if x.startswith("watchdog = start_watchdog(MAX_HOURS"))
+        assert lines[w + 1] == f'release_on_error("{step}")', f"{step}: {lines[w + 1]!r}"
+    shell, released = _Shell(), []
+    g = _helpers(tmp_path, get_ipython=lambda: shell, release=released.append)
+    g["release_on_error"]("D3 L4")
+    assert shell.exc == (Exception,)  # an operator's KeyboardInterrupt keeps the runtime
+    shell.handler(shell, ValueError, ValueError("no such column"), None)
+    assert shell.shown == ["ValueError"] and len(released) == 1 and "D3 L4" in released[0]
+    shell.handler(shell, KeyError, KeyError("again"), None)
+    assert len(released) == 1  # released once
+    shell2, released2 = _Shell(), []
+    g2 = _helpers(tmp_path, get_ipython=lambda: shell2, release=released2.append)
+    g2["release_on_error"]("D1")
+    with pytest.raises(RuntimeError, match="STOP"):
+        g2["stop"]("a manifest differs")
+    shell2.handler(shell2, RuntimeError, RuntimeError("STOP: a manifest differs"), None)
+    assert len(released2) == 1  # stop() released already; the handler does not release twice
+
+
+def test_helper_stops_release_the_runtime(tmp_path):
+    # broken (final review I1): vmrss_check, verify_manifest and drive_budget_check raised without the release
+    class Mem:
+        @staticmethod
+        def rss_gb():
+            return 40.0
+
+    class Usage:
+        free, total = 10e9, 100e9
+
+    class FakeShutil:
+        @staticmethod
+        def disk_usage(path):
+            return Usage
+
+    released = []
+    g = _helpers(tmp_path, MemLog=Mem, release=released.append)
+    with pytest.raises(RuntimeError, match="STOP"):
+        g["vmrss_check"](30.0, "a cell")
+    assert len(released) == 1
+    a = g["put_text"](g["S45"] / "inj0" / "a.txt", "one")
+    g["write_manifest"](g["S45"] / "manifest_t.json", [a], step="t")
+    a.write_text("changed")
+    with pytest.raises(RuntimeError, match="STOP"):
+        g["verify_manifest"](g["S45"] / "manifest_t.json")
+    assert len(released) == 2
+    g["shutil"] = FakeShutil
+    (tmp_path / "drive").mkdir(exist_ok=True)
+    with pytest.raises(RuntimeError, match="STOP"):
+        g["drive_budget_check"]("D3 L4")
+    assert len(released) == 3
+
+
+def test_stage_done_reuses_only_unchanged_parts(tmp_path):
+    # broken (final review I4): a step stopped by its watchdog repeats every finished part from zero
+    g = _helpers(tmp_path, release=lambda why: None)
+    a = g["put_text"](g["S44"] / "a.txt", "one")
+    b = g["put_text"](g["S44"] / "b.txt", "two")
+    stage = g["S44"] / "stage_test.json"
+    assert g["stage_done"](stage) is None  # nothing finished yet
+    g["write_manifest"](stage, [a, b], step="test")
+    assert set(g["stage_done"](stage)["files"]) == {"eval/s44/a.txt", "eval/s44/b.txt"}
+    b.write_text("changed")
+    assert g["stage_done"](stage) is None  # a changed file: the part is made again, no STOP
+    b.unlink()
+    assert g["stage_done"](stage) is None
+
+
+def test_d1_reuses_finished_parts_and_writes_its_manifest_before_the_report_child():
+    # broken (final review I4): D1 wrote manifest_D1.json last, after the report child, so a watchdog release there
+    # repeated the whole step and left D1b, D3 CPU and D4 nothing to verify
+    src = d_cells()["D1"][1]
+    assert src.count("stage_done(") >= 2 and "B.load_capped(" in src
+    assert src.index("tier_scores(") > src.index("stage_done(")
+    assert src.index('write_manifest(S44 / "manifest_D1.json"') < src.index('run_child("citecurv.eval.report_s45"')
+
+
+def test_report_children_beat_and_are_judged_stale():
+    # broken (final review I2): the report child ran with stale_s=None and without child_setup
+    cells = d_cells()
+    for step in ("D1", "D4"):
+        src = cells[step][1]
+        call = src[src.index('run_child("citecurv.eval.report_s45"'):]
+        call = call[:call.index(")\n")]
+        assert "stale_s=None" not in call and "stale_s=" in call, step
+        assert '["heartbeat"] = str(W(LOCAL' in src, step
+
+
+def test_d4_turns_a_bad_curvgad_file_into_a_failed_record():
+    # broken (final review I5): one CurvGAD file that cannot be mapped stopped D4 before either report child
+    tree = _tree(d_cells()["D4"][1])
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "curvgad_track")
+    tries = [n for n in ast.walk(fn) if isinstance(n, ast.Try)]
+    assert tries and any("curvgad_records" in ast.unparse(t.body[0]) for t in tries)
+    assert any("curvgad_failed_record" in ast.unparse(h) for t in tries for h in t.handlers)

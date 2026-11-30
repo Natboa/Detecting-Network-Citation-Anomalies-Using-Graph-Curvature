@@ -286,7 +286,9 @@ def load_records(source) -> list[dict]:
         return [json.loads(line) for line in src.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not src.is_dir():
         raise FileNotFoundError(f"no run folder or bundle at {src}")
-    paths = [p for p in sorted(src.rglob("metrics.json")) if p.parent.parent.name == "runs"]
+    # a cell run moved aside as <name>.otherhost.<n> (inject_run, rerun on another host) is kept on disk, not read
+    paths = [p for p in sorted(src.rglob("metrics.json"))
+             if p.parent.parent.name == "runs" and ".otherhost." not in p.parent.name]
     return [json.loads(p.read_text(encoding="utf-8")) for p in paths]
 
 

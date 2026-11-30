@@ -172,3 +172,17 @@ def test_full_learned_calibrates_like_the_base_run(setup, tmp_path):
                           cfg=cfg_small(), tags={"commit": "t", "host": host}, cells=("full_learned",))
     g = IR.injected_calibration(tmp_path / "inj0" / "runs" / "full_learned_0", base / "runs" / "full_learned_0")
     assert g["status"] == "PASS", g["value"]
+
+
+def test_injected_calibration_fails_on_a_missing_component_column(runs, tmp_path):
+    # broken (final review M3, graded up): the gate compares only the columns both runs have, so a component column
+    # missing on one side passes unchecked
+    import shutil
+
+    inj = tmp_path / "full_0"
+    shutil.copytree(runs["root"] / "inj0" / "runs" / "full_0", inj)
+    s = pd.read_parquet(inj / "scores.parquet")
+    col = next(c for c in IR.COMPONENT_COLUMNS if c in s.columns)
+    s.drop(columns=[col]).to_parquet(inj / "scores.parquet", index=False)
+    g = IR.injected_calibration(inj, runs["base"] / "runs" / "full_0")
+    assert g["status"] == "FAIL" and col in str(g["value"]["differs"])

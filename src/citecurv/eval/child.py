@@ -11,8 +11,8 @@ gives for free:
   shared by forked workers are not counted once per worker; the group is killed above `mem_budget` (default:
   MemAvailable at start minus 4 GB);
 - the child raises its own oom_score_adj to 1000 (child_setup) and the runner lowers the kernel's to -900 when
-  permitted (recorded either way), so an out-of-memory kill the 5-second poll cannot prevent picks the child, not
-  the kernel and its watchdog;
+  permitted (recorded either way) and puts the old value back when the child ends (kernel_oom_scope), so an
+  out-of-memory kill the 5-second poll cannot prevent picks the child, not the kernel and its watchdog;
 - a heartbeat file (phase, epoch counter, time) written by a thread in the child; the group is killed when the beat
   is older than `stale_s` (a number, or a dict per heartbeat phase) or past `wall_s`;
 - the group is killed in `finally` on any exit of the poll loop (an interrupted cell included), and the live group is
@@ -33,6 +33,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 DEFAULT_PID_FILE = Path("/content/local/child.pid")
@@ -123,6 +124,27 @@ def _set_oom_adj(value, pid="self"):
         return False
 
 
+def _get_oom_adj(pid="self"):
+    try:
+        return int(Path(f"/proc/{pid}/oom_score_adj").read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+@contextmanager
+def kernel_oom_scope(value=KERNEL_OOM_ADJ):
+    """Lower this process's oom_score_adj to `value` while a child runs and put the old value back on any exit
+    (yields whether lowering was permitted). Without the restore the kernel would keep -900 for the rest of the
+    session, and a later out-of-memory kill would pick another process (the Drive mount) instead."""
+    old = _get_oom_adj()
+    ok = _set_oom_adj(value)
+    try:
+        yield ok
+    finally:
+        if ok and old is not None:
+            _set_oom_adj(old)
+
+
 def _kill_group(pgid):
     try:
         os.killpg(pgid, signal.SIGKILL)
@@ -211,38 +233,38 @@ def run_child(module: str, job_path, *, heartbeat, poll_s=5.0, stale_s=300.0, wa
     kill_recorded_child(pid_file)
     if mem_budget is None:
         mem_budget = _mem_available_bytes() - 4 * 2**30
-    kernel_adj = _set_oom_adj(KERNEL_OOM_ADJ)
-    hb = Path(heartbeat)
-    t0 = time.time()
-    proc = subprocess.Popen([sys.executable, "-m", module, str(job_path)], start_new_session=True, env=env)
-    pgid = os.getpgid(proc.pid)
-    pid_file.parent.mkdir(parents=True, exist_ok=True)
-    pid_file.write_text(json.dumps({"pid": proc.pid, "pgid": pgid, "module": module, "started": t0}))
-    state = {"pid": proc.pid, "pgid": pgid, "status": None, "peak_mem_bytes": 0, "mem_source": "pss"}
-    try:
-        while proc.poll() is None:
-            time.sleep(poll_s)
-            mem, src = group_memory(pgid)
-            state["peak_mem_bytes"] = max(state["peak_mem_bytes"], mem)
-            if src != "pss":
-                state["mem_source"] = src
-            age, phase = _beat(hb, t0)
-            verdict = child_verdict(beat_age_s=age, phase=phase, mem_bytes=mem, elapsed_s=time.time() - t0,
-                                    stale_s=stale_s, wall_s=wall_s, mem_budget=mem_budget)
-            if verdict is not None:
-                print(f"child {module}: {verdict} (phase {phase}, beat {age:.0f} s old, "
-                      f"memory {mem / 2**30:.2f} GB of {mem_budget / 2**30:.2f})", flush=True)
-                state["status"] = verdict
+    with kernel_oom_scope() as kernel_adj:  # the kernel's old score is back on any exit
+        hb = Path(heartbeat)
+        t0 = time.time()
+        proc = subprocess.Popen([sys.executable, "-m", module, str(job_path)], start_new_session=True, env=env)
+        pgid = os.getpgid(proc.pid)
+        pid_file.parent.mkdir(parents=True, exist_ok=True)
+        pid_file.write_text(json.dumps({"pid": proc.pid, "pgid": pgid, "module": module, "started": t0}))
+        state = {"pid": proc.pid, "pgid": pgid, "status": None, "peak_mem_bytes": 0, "mem_source": "pss"}
+        try:
+            while proc.poll() is None:
+                time.sleep(poll_s)
+                mem, src = group_memory(pgid)
+                state["peak_mem_bytes"] = max(state["peak_mem_bytes"], mem)
+                if src != "pss":
+                    state["mem_source"] = src
+                age, phase = _beat(hb, t0)
+                verdict = child_verdict(beat_age_s=age, phase=phase, mem_bytes=mem, elapsed_s=time.time() - t0,
+                                        stale_s=stale_s, wall_s=wall_s, mem_budget=mem_budget)
+                if verdict is not None:
+                    print(f"child {module}: {verdict} (phase {phase}, beat {age:.0f} s old, "
+                          f"memory {mem / 2**30:.2f} GB of {mem_budget / 2**30:.2f})", flush=True)
+                    state["status"] = verdict
+                    _kill_group(pgid)
+                    proc.wait()
+                    break
+                if on_poll is not None:
+                    on_poll(state)
+        finally:
+            if proc.poll() is None or _group_pids(pgid):
                 _kill_group(pgid)
                 proc.wait()
-                break
-            if on_poll is not None:
-                on_poll(state)
-    finally:
-        if proc.poll() is None or _group_pids(pgid):
-            _kill_group(pgid)
-            proc.wait()
-        pid_file.unlink(missing_ok=True)
+            pid_file.unlink(missing_ok=True)
     rc = proc.returncode
     status = state["status"] or ("ok" if rc == 0 else "failed")
     return {"status": status, "returncode": rc, "pid": proc.pid, "peak_mem_bytes": state["peak_mem_bytes"],

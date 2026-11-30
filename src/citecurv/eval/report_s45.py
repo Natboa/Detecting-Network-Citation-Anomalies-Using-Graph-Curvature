@@ -102,6 +102,12 @@ def _inputs(paths) -> dict:
     return {str(p): sha256(p) for p in paths}
 
 
+def _changed_inputs(rec) -> list:
+    """The input files of a stored record that are missing or no longer have the sha256 it recorded."""
+    return [p for p, digest in (rec.get("inputs") or {}).items()
+            if not Path(p).is_file() or sha256(p) != digest]
+
+
 # ----------------------------------------------------------------------------- families: sign and NaN rule
 
 
@@ -896,9 +902,9 @@ def _check_planted(pdir: Path):
 def run_report(spec: dict) -> list[dict]:
     """Regenerate every S4.5 record (and the S4.4 real-track records) from run folders and score frames. Each
     record is written as soon as it is made under <out>/runs/<stable name>/metrics.json, and an existing one is
-    reused (spec["force"] recomputes). Spec keys:
+    reused unless a file it read is missing or changed since (spec["force"] recomputes everything). Spec keys:
 
-    out, labels (retraction labels: event_id, label[, via_src, via_dst]), slice_works (parquet work_id: adds the
+    heartbeat (optional, read by main: the child's heartbeat file for eval.child.run_child), out, labels (retraction labels: event_id, label[, via_src, via_dst]), slice_works (parquet work_id: adds the
     primary views), works (work_id, pub_date, field: cross-group share and null pairs), context (the S4.3 context
     rows, for the null pairs' overlap), n_draws, n_perm, seed, force;
     realisations: [{r, planted (folder with truth.parquet and cartels.parquet, checked against meta.json when
@@ -926,7 +932,12 @@ def run_report(spec: dict) -> list[dict]:
         p = runs_out / _safe(name) / "metrics.json"
         if force or not p.exists():
             return None
-        return json.loads(p.read_text(encoding="utf-8"))
+        rec = json.loads(p.read_text(encoding="utf-8"))
+        changed = _changed_inputs(rec)
+        if changed:  # a file it read was rewritten since (a rerun on another host): made again, never mixed
+            print(f"{name}: recomputed, {len(changed)} input files changed (e.g. {changed[0]})", flush=True)
+            return None
+        return rec
 
     def emit(rec, name):
         # written as soon as it is made; the in-memory list then holds the stored (JSON) form, as on a rerun
@@ -1058,7 +1069,21 @@ def main(argv=None) -> int:
     if len(argv) != 1:
         print("usage: python -m citecurv.eval.report_s45 <spec.json>", file=sys.stderr)
         return 2
-    recs = run_report(json.loads(Path(argv[0]).read_text(encoding="utf-8")))
+    spec = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    hb = None
+    if spec.get("heartbeat"):  # a run_child child (D1, D4): oom_score_adj 1000 and a heartbeat (eval.child)
+        from citecurv.eval.child import child_setup
+
+        hb = child_setup(spec["heartbeat"])
+        hb.phase = "report"
+    try:
+        recs = run_report(spec)
+    finally:
+        if hb is not None:
+            hb.stop()
+            hb._thread.join(timeout=2 * hb.every_s)  # no beat races the last one below
+            hb.phase = "done"
+            hb.beat()
     print(f"{len(recs)} records written or reused")
     return 0
 

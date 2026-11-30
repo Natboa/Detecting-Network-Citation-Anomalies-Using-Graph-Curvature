@@ -334,3 +334,14 @@ def test_plan_full_keeps_the_old_path(tmp_path):
     m = A.run_matrix(["plan_full"], [0], data, tmp_path, cfg=cfg_small(), orc_fn=FakeORC())[0]
     assert m["curvature"]["mode"] == "screen+orc" and m["curvature"]["n_orc_computed"] > 0
     assert "plan_full" not in A.ABLATION_VARIANTS
+
+
+def test_load_records_skips_runs_moved_aside_from_another_host(tmp_path):
+    # broken (final review M1, graded up): a cell run moved to <name>.otherhost.<n> (inject_run) still reaches the
+    # tables, so runs.csv and the gates table mix a superseded run with its replacement
+    for name, ap in (("full_0", 0.5), ("full_0.otherhost.1", 0.1)):
+        d = tmp_path / "runs" / name
+        d.mkdir(parents=True)
+        (d / "metrics.json").write_text(json.dumps({"kind": "model", "method": "full", "seed": 0, "test": {"ap": ap}}))
+    recs = A.load_records(tmp_path)
+    assert [r["test"]["ap"] for r in recs] == [0.5]

@@ -204,3 +204,40 @@ def test_run_orc_job_keeps_its_phase_limits(tmp_path):
     with pytest.raises(RuntimeError, match="failed"):
         child.run_orc_job(job, setup_limit_s=30, batch_limit_s=0.5, poll_s=0.1, module=mod, env=_env(tmp_path),
                           job_dir=tmp_path, pid_file=tmp_path / "child.pid")
+
+
+def test_kernel_oom_scope_restores_the_kernel_score(monkeypatch):
+    # broken (final review I2): the kernel's score stays at -900 after a child, so a later out-of-memory kill in the
+    # same session picks some other process (the Drive mount) instead of the kernel or the next child
+    calls, score = [], {"v": 0}
+
+    def fake_set(value, pid="self"):
+        calls.append(int(value))
+        score["v"] = int(value)
+        return True
+
+    monkeypatch.setattr(child, "_get_oom_adj", lambda pid="self": score["v"])
+    monkeypatch.setattr(child, "_set_oom_adj", fake_set)
+    with child.kernel_oom_scope() as ok:
+        assert ok and score["v"] == child.KERNEL_OOM_ADJ
+    assert calls == [child.KERNEL_OOM_ADJ, 0] and score["v"] == 0
+    calls.clear()
+    with pytest.raises(KeyError):
+        with child.kernel_oom_scope():
+            raise KeyError("the child run failed")
+    assert calls == [child.KERNEL_OOM_ADJ, 0]
+    calls.clear()
+    monkeypatch.setattr(child, "_set_oom_adj", lambda value, pid="self": calls.append(int(value)) or False)
+    with child.kernel_oom_scope() as ok:  # not permitted: nothing was lowered, nothing to restore
+        assert ok is False
+    assert calls == [child.KERNEL_OOM_ADJ]
+
+
+@POSIX
+def test_child_runner_leaves_the_kernel_score_as_it_found_it(tmp_path):
+    before = open("/proc/self/oom_score_adj").read().strip()
+    mod = _module(tmp_path, "quick", BEATING.format(body="pass"))
+    jp, job = _job(tmp_path)
+    child.run_child(mod, jp, heartbeat=job["heartbeat"], poll_s=0.1, env=_env(tmp_path),
+                    pid_file=tmp_path / "child.pid")
+    assert open("/proc/self/oom_score_adj").read().strip() == before

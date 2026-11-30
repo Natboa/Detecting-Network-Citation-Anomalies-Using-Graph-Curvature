@@ -383,8 +383,10 @@ previous step's report; every job cell has `MAX_HOURS`, flushes Drive and releas
 
 Plan: `docs/superpowers/plans/2026-11-29-s44-s45-baselines-and-cartels.md`, Part 2; decisions G17 to G26 in
 `PROGRESS.md`. One step per session, each on Maor's word after the previous step's report. Every session runs cells 1
-to 5, then the D helpers cell, then the step's own cell. Every step cell starts a `MAX_HOURS` watchdog, checks the
-sha256 manifests the earlier steps wrote, writes only through the helpers' guard `W(...)` (under `eval/s44/`,
+to 5, then the D helpers cell, then the step's own cell. Every step cell starts a `MAX_HOURS` watchdog and then
+`release_on_error(<step>)`: from there on any error (an assert, a library error, a STOP) shows its traceback and
+releases the runtime, while an operator's interrupt keeps it (`55_curvgad` does the same from its cell 3). It checks
+the sha256 manifests the earlier steps wrote, writes only through the helpers' guard `W(...)` (under `eval/s44/`,
 `eval/s45/`, `tgn/data_inj<r>/`, `tgn/infer/TGN_full_seed0_inj<r>/` and `/content/local`; never `eval/matrix/`, which
 holds S4.3's records), and ends with the Drive flush and the runtime release.
 
@@ -404,7 +406,9 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
   GADNR runs at full size only when its memory bound is at most half the RAM. CoLA's two-epoch probe sets its route:
   full size in D1 when the projection fits `MAX_HOURS` minus the elapsed time minus 0.75 h, else D1b up to 3 h, and
   above 3 h the case goes to Maor. DOMINANT always runs on the capped subgraph. The real-track capped subset (cutoff
-  snapshot) is saved with its shape gate and CurvGAD input.
+  snapshot) is saved with its shape gate and CurvGAD input. A rerun reuses the tier-1 part and the capped part when
+  their stage manifests (`stage_D1_tier.json`, `stage_D1_capped.json`) still hold; `manifest_D1.json` is written
+  before the report child.
 - **D1b** CoLA at full size, CPU, `MAX_HOURS` 5, only when D1 sent it here; it writes its own files and leaves D1's
   manifest valid.
 - **D3.0** plant, check and write, CPU, `MAX_HOURS` 2.5: three realisations with the G25 top-ups, the planted checks
@@ -414,7 +418,7 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
   first (a mask without both classes is a "not run" record, G26), then the repeat and permuted-label checks. The CPU
   route is allowed only after a recorded CUDA check failure or Maor's override, and only with at least 40 GB of RAM.
 - **D3 L4** re-scores of the three injected streams with seed 0's TGN, L4 on the stack of the stored seed-0 scores,
-  `MAX_HOURS` 5. Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
+  `MAX_HOURS` 3 (the plan's 5 covered D2 too, which now runs in its own session). Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
   r = 0 the pre-cutoff `p_link` is checked against the stored seed-0 scores before r = 1 starts.
 - **D3 CPU** injected cells, controls and baselines, CPU, in Part 2's eight-step order. `MAX_HOURS` is 1.5 x (CoLA fit
   + 4 h) for r = 0 and 1.5 x (2 x CoLA fit + 6 h) for r = 1 and 2, with D1's (or D1b's) full-size CoLA fit in hours.

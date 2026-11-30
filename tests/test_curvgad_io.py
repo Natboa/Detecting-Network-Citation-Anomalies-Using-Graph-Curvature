@@ -488,3 +488,41 @@ def test_curvgad_notebook_cells_parse_and_name_the_pieces():
     assert (loop.index('f"{track}_seed0"') < loop.index('f"{track}_seed0_repeat"')
             < loop.index('f"{track}_seed0_permuted"') < loop.index("CI.label_check(") < loop.index("for s in SEEDS[1:]"))
     assert text.rstrip().endswith('release("55_curvgad finished")')
+
+
+def test_failed_record_reaches_the_capped_table(real, tmp_path):
+    # broken (final review I5): a CurvGAD output that cannot be mapped (NaN node scores, a missing seed) raises in D4
+    # and blocks every report, instead of becoming one "failed" row of the capped table
+    sub = real["sub"]
+    rec = CI.curvgad_failed_record(sub, ValueError("seed 0: non-finite node scores"), records_dir=tmp_path / "runs")
+    assert rec["status"] == "failed" and rec["test"] is None and "non-finite" in rec["reason"]
+    from citecurv.eval.ablation import tables
+
+    cap = tables(tmp_path / "runs")["capped"]
+    assert list(cap["status"]) == ["failed"] and cap["AUROC"].isna().all()
+
+
+def test_permuted_input_is_not_rewritten_on_a_rerun(real, tmp_path, monkeypatch):
+    # broken (final review M4, graded up): every D2 run rewrites input_permuted.npz with new zip timestamps, so its
+    # sha changes, the permuted run is never resumed, and a skipped run then fails label_check mid-loop on the L4
+    src = tmp_path / "real.npz"
+    CI.curvgad_input(real["sub"], real["emb"], real["labels"], src)
+    first = CI.permuted_input(src, tmp_path / "perm.npz", seed=0)
+    writes = []
+    real_write = CI._write_npz
+    monkeypatch.setattr(CI, "_write_npz", lambda p, a: writes.append(p) or real_write(p, a))
+    again = CI.permuted_input(src, tmp_path / "perm.npz", seed=0)
+    assert writes == [] and again == first
+    other = CI.permuted_input(src, tmp_path / "perm.npz", seed=1)  # another permutation is written
+    assert len(writes) == 1 and (other["sha256"] != first["sha256"] or other["n_changed"] == 0)
+
+
+def test_curvgad_notebook_releases_the_runtime_on_any_error():
+    # broken (final review I1): an error in input_summary, permuted_input or label_check left the L4 running until
+    # MAX_HOURS; from the watchdog on, any Exception (not an operator's interrupt) shows its traceback and releases
+    text = "\n".join(_code_cells())
+    reg = "get_ipython().set_custom_exc((Exception,), _release_on_error)"
+    assert reg in text
+    assert text.index("WATCHDOG = start_watchdog(MAX_HOURS") < text.index(reg) < text.index("uv venv")
+    handler = text[text.index("def _release_on_error("):text.index(reg)]
+    assert "showtraceback" in handler and "release(" in handler and '_RELEASED["done"]' in handler
