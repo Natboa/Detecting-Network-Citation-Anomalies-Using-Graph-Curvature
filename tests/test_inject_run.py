@@ -239,6 +239,44 @@ def test_stop_reasons_fire():
     assert IR.stop_reasons(short) == []
 
 
+def _g27_checks(a, direction=1, n0=0):
+    return {"groups": {"age_matched/blatant": {"cartels_with_0_events": 0, "dst_age_auroc_primary": a,
+                                               "n_scored": 460, "short": False},
+                       "plain/subtle": {"cartels_with_0_events": n0, "dst_age_auroc_primary": 0.99,
+                                        "n_scored": 8, "short": True}},
+            "age_band": (0.40, 0.60), "directions": {"dst_age": direction}}
+
+
+def _gap(ns):
+    return {"groups": {"age_matched/blatant": {"auroc_no_selfwarm": ns}}}
+
+
+def test_split_reasons_notes_what_maor_accepted():
+    # G27 (Maor, 2026-11-30): inj0's two reasons are noted, not stopped, when the warm-up explains the age miss
+    chk = _g27_checks(0.629, n0=1)
+    stops, notes = IR.split_reasons(chk, _gap(0.525))
+    assert stops == []
+    assert any("0 events" in s for s in notes) and any("dst_age" in s and "0.525" in s for s in notes)
+
+
+def test_split_reasons_still_stops_an_unexplained_age_miss():
+    chk = _g27_checks(0.629)
+    assert any("dst_age" in s for s in IR.split_reasons(chk, None)[0])  # no diagnostic: stop
+    assert any("dst_age" in s for s in IR.split_reasons(chk, _gap(0.65))[0])  # still out without the warm-up
+    assert any("dst_age" in s for s in IR.split_reasons(chk, _gap(0.39))[0])  # out on the other side
+    # below the band: the warm-up only adds young scored rows, so it cannot explain a miss on the old side
+    assert any("dst_age" in s for s in IR.split_reasons(_g27_checks(0.35), _gap(0.45))[0])
+    # with the sign flipped the young side is below the band: there the warm-up explains a low value
+    assert IR.split_reasons(_g27_checks(0.35, direction=-1), _gap(0.45))[0] == []
+
+
+def test_split_reasons_keep_every_stop_reason():
+    chk = _g27_checks(0.70, n0=2)
+    stops, notes = IR.split_reasons(chk, _gap(0.66))
+    for reason in IR.stop_reasons(chk):
+        assert any(s.startswith(reason) for s in stops + notes), reason
+
+
 def test_planted_checks_report_every_group(stream, planted):
     ctx = stream["context"]
     ov = reference_overlap(planted.events, context=ctx)

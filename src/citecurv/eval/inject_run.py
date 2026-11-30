@@ -261,6 +261,31 @@ def stop_reasons(checks: dict) -> list[str]:
     return out
 
 
+def split_reasons(checks: dict, age_gap: dict | None = None) -> tuple[list[str], list[str]]:
+    """G27 (Maor, 2026-11-30, after the age-gap check of inj0): which of stop_reasons(checks) still stop D3.0 and
+    which are only noted. Noted: a cartel that planted 0 events (it plants nothing); an age-matched group whose dst_age
+    AUROC misses the band on the young side (above it under dst_age's sign +1, below it under -1) while age_gap
+    (eval.age_gap.age_gap_diagnostic of the same stream) puts it inside the band once the ring's own warm-up citations
+    no longer make its recipients scored. Every other reason stops, as before. Returns (stops, notes); each reason of
+    stop_reasons(checks) begins exactly one entry of the two lists."""
+    lo, hi = checks.get("age_band", (0.40, 0.60))
+    sign = int((checks.get("directions") or {}).get("dst_age", 1))
+    stops, notes = [], []
+    for reason in stop_reasons(checks):
+        g = reason.split(":", 1)[0]
+        if reason.endswith("cartels with 0 events"):
+            notes.append(f"{reason} (noted, G27: an empty cartel plants nothing)")
+            continue
+        a = checks["groups"][g].get("dst_age_auroc_primary")
+        ns = (((age_gap or {}).get("groups") or {}).get(g) or {}).get("auroc_no_selfwarm")
+        young_side = (a > hi) if sign >= 0 else (a < lo)
+        if young_side and ns is not None and lo <= ns <= hi:
+            notes.append(f"{reason}; {ns:.3f} without the ring's own warm-up citations (noted, G27)")
+        else:
+            stops.append(reason)
+    return stops, notes
+
+
 # ----------------------------------------------------------------------------- model cells (Task 6)
 
 
