@@ -390,6 +390,11 @@ the sha256 manifests the earlier steps wrote, writes only through the helpers' g
 `eval/s45/`, `tgn/data_inj<r>/`, `tgn/infer/TGN_full_seed0_inj<r>/` and `/content/local`; never `eval/matrix/`, which
 holds S4.3's records), and ends with the Drive flush and the runtime release.
 
+- **Before asking for a paid runtime (Maor kept this lesson, 2026-12-01):** from the laptop, check that every outside
+  download the step depends on still answers (wheel indexes, package files, git repositories), and read the notebook's
+  own `VERIFY` notes. A source the laptop cannot reach is checked from a CPU runtime before a GPU is booked. Why: D2's
+  first try booked a GPU and failed at once because DGL's download site had died (the dgl.ai domain expired about
+  2026-11-05); the notebook had noted on 2026-11-29 that the site did not answer, and nobody checked again.
 - **Order:** D0, D1, D1b (only when D1 sends CoLA there), D3.0, D2 in `55_curvgad` (a separate notebook gets its own
   runtime), D3 L4, D3 CPU r = 0, D3 CPU r = 1 and 2 in one session, D4.
 - **Before cell 1:** `CITECURV_PYGOD=1` for D0, D1, D1b and D3 CPU (cell 2 then installs `pygod==1.1.0`,
