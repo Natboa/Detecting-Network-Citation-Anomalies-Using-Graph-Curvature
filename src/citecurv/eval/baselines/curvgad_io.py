@@ -47,6 +47,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 import numpy as np
@@ -73,6 +74,118 @@ def file_sha256(path) -> str:
         for block in iter(lambda: f.read(1 << 22), b""):
             h.update(block)
     return h.hexdigest()
+
+
+# ----------------------------------------------------------------------------- DGL's CUDA build (D2 GPU route)
+
+# DGL's own conda package of dgl 2.1.0 for CUDA 12.1 and Python 3.12, as listed in the repodata.json of
+# https://conda.anaconda.org/dglteam/label/cu121/linux-64/ (read 2026-12-01; uploaded 2024-03-05, has_prefix false).
+# DGL's old wheel site died when its domain expired (D2 attempt 1, 2026-12-01), so the GPU route of
+# notebooks/55_curvgad.ipynb installs this package into the sealed venv: fetch_checked, then install_conda_package.
+# Its dependencies are all among the sealed environment's pins; torch is not one of them (DGL loads torch's own).
+DGL_CONDA = {
+    "url": "https://conda.anaconda.org/dglteam/label/cu121/linux-64/dgl-2.1.0.cu121-py312_0.tar.bz2",
+    "size": 377_740_752,
+    "sha256": "3b3db7b3b81c412b53c6d027381a01309c2831e491b183844db8782fb377ce16",
+    "name": "dgl", "version": "2.1.0.cu121", "build": "py312_0", "python": "3.12",
+    "depends": ["networkx", "numpy", "psutil", "python >=3.12,<3.13.0a0", "requests", "scipy", "tqdm"],
+}
+
+
+def fetch_checked(url, dest, size: int, sha256: str, *, timeout: int = 120, attempts: int = 1,
+                  wait_s: float = 20.0) -> dict:
+    """Download url to dest and keep it only when its byte count and sha256 equal the listed ones; otherwise the file
+    is removed and ValueError is raised. A network error (OSError, which includes URLError and timeouts) or a
+    mismatch is retried up to `attempts` times in all, `wait_s` apart; the last error is raised. Returns
+    {"path", "bytes", "sha256", "attempts"}."""
+    import urllib.request
+
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    for attempt in range(1, attempts + 1):
+        h, n = hashlib.sha256(), 0
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as r, open(part, "wb") as f:
+                for block in iter(lambda: r.read(1 << 22), b""):
+                    h.update(block)
+                    f.write(block)
+                    n += len(block)
+            if n != size or h.hexdigest() != sha256:
+                raise ValueError(f"{url}: {n} bytes, sha256 {h.hexdigest()}; expected {size} bytes, sha256 {sha256}")
+            os.replace(part, dest)
+            return {"path": str(dest), "bytes": n, "sha256": h.hexdigest(), "attempts": attempt}
+        except (OSError, ValueError) as e:
+            print(f"download attempt {attempt} of {attempts} failed: {e!r}", flush=True)
+            if attempt == attempts:
+                raise
+            time.sleep(wait_s)
+        finally:
+            part.unlink(missing_ok=True)
+
+
+class CondaPackageError(ValueError):
+    """install_conda_package refused the package; `layout` says where its files sit (for the run record)."""
+
+    def __init__(self, message, layout=None):
+        super().__init__(message)
+        self.layout = layout
+
+
+def _layout(files: list[str]) -> dict:
+    """Where a package's files sit, at any depth: the top-level package __init__.py files (those whose folder's
+    parent holds none), the shared libraries and the metadata folders (*.egg-info, *.dist-info)."""
+    pkg_dirs = {f.rsplit("/", 1)[0] for f in files if f.endswith("/__init__.py")}
+    return {"n_files": len(files), "top": sorted({f.split("/")[0] for f in files}),
+            "inits": sorted(d + "/__init__.py" for d in pkg_dirs if d.rsplit("/", 1)[0] not in pkg_dirs),
+            "libs": [f for f in files if re.search(r"\.so(\.|$)", f)],
+            "meta": sorted({m.group(1) for f in files if (m := re.match(r"(.*?\.(?:egg-info|dist-info))(/|$)", f))})}
+
+
+def install_conda_package(pkg, prefix, expect: dict, *, scratch) -> dict:
+    """Unpack a conda package (.tar.bz2) and copy its prefix tree (everything but info/) into `prefix`, here the
+    sealed venv, whose lib/python<X.Y>/site-packages matches a conda prefix's. Every check runs before anything is
+    copied: info/index.json must name expect's name, version, build and depends; the package must need no prefix
+    rewriting (no info/has_prefix); lib/python<X.Y>/site-packages/<name>/__init__.py must exist; no file may already
+    exist in `prefix`. Raises CondaPackageError (a ValueError) otherwise, carrying the package's layout (_layout) so
+    the run record shows where its files sit. The unpacked copy in `scratch` is removed. Returns the index and the
+    layout of what was installed (file count, top-level folders, package __init__ files, shared libraries, metadata
+    folders)."""
+    import shutil
+    import tarfile
+
+    scratch = Path(scratch)
+    prefix = Path(prefix)
+    shutil.rmtree(scratch, ignore_errors=True)
+    try:
+        with tarfile.open(pkg, "r:bz2") as t:
+            t.extractall(scratch, filter="data")
+        files = sorted(p.relative_to(scratch).as_posix() for p in scratch.rglob("*")
+                       if p.is_file() and p.relative_to(scratch).parts[0] != "info")
+        layout = _layout(files)
+
+        def refuse(why):
+            raise CondaPackageError(f"{why}; package layout {layout}", layout)
+
+        index = json.loads((scratch / "info" / "index.json").read_text(encoding="utf-8"))
+        got = {k: index.get(k) for k in ("name", "version", "build", "depends")}
+        want = {k: expect[k] for k in ("name", "version", "build", "depends")}
+        if got != want:
+            refuse(f"conda package index {got} differs from the listing {want}")
+        if (scratch / "info" / "has_prefix").exists():
+            refuse("the package needs conda's prefix rewriting (info/has_prefix); not installable by copy")
+        init = f"lib/python{expect['python']}/site-packages/{expect['name']}/__init__.py"
+        if init not in files:
+            refuse(f"no {init} in the package")
+        clash = [f for f in files if (prefix / f).exists()]
+        if clash:
+            refuse(f"{len(clash)} package files already exist in {prefix}, e.g. {clash[:3]}")
+        for f in files:
+            (prefix / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(scratch / f, prefix / f)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return {"index": index, **layout}
 
 
 def _gate(passed, value, rule) -> dict:

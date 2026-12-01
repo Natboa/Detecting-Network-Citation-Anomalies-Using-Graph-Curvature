@@ -12,7 +12,7 @@ our cutoff snapshot and read back one score per node. Its code is not vendored i
 | License | MIT, copyright 2025 Karish Grover, Geoffrey J. Gordon, Christos Faloutsos. Using and citing it is fine; keep it out of our repo anyway (sealed artifact, plan S4.4). |
 | Dependency stack | Installed into a throwaway venv on CPU (Linux, Python 3.12.3) and imported together: torch 2.2.1+cu121, dgl 2.1.0, torchdata 0.7.1, geoopt 0.5.1, torch_geometric 2.6.1, GraphRicciCurvature 0.5.3.2, numpy 1.26.4, scipy 1.13.1, scikit-learn 1.9.1, catboost 1.2.10, networkx 3.7. A DGL graph was built and `dgl.data.utils` loaded. |
 | CurvGAD code itself | **Not executed here** (running the cloned code was not permitted in this session). Everything about its behaviour below comes from reading the source. The first Colab run is the real test. |
-| GPU path | Not testable here (no GPU; `data.dgl.ai` is unreachable from this container). Marked "verify on Colab" where it matters. |
+| GPU path | Not testable here (no GPU; DGL's wheel site was unreachable from this container). Marked "verify on Colab" where it matters. |
 
 ## 2. Sealed environment recipe (Colab)
 
@@ -41,9 +41,14 @@ git -C /content/curvgad checkout 81a9d94a0bc023ebc1eb551e2b515819f46ba0d2
 
 GPU recipe (verify on Colab): the PyPI `torch==2.2.1` wheel is already the CUDA 12.1 build (`2.2.1+cu121`), but
 the PyPI `dgl==2.1.0` wheel is a CPU build (its library carries the message "is not enabled. Please install the
-cuda version of dgl", and no CUDA symbols). For a GPU run, replace the dgl pin with DGL's own CUDA wheel for torch
-2.2 / cu121 from the DGL wheel index (`https://data.dgl.ai/wheels/...`, see the DGL install page; not reachable
-from the container these notes were written in). Then check `dgl.graph(([0],[1])).to("cuda")` before anything else.
+cuda version of dgl", and no CUDA symbols). For a GPU run, replace the dgl pin with DGL's own CUDA build for torch
+2.2 / cu121. DGL's wheel site died when its domain expired (D2 attempt 1, 2026-12-01; dmlc/dgl issue 7935), and its
+torch-2.2 index never listed 2.1.0, so the build comes from DGL's conda channel instead:
+`dglteam/label/cu121/linux-64/dgl-2.1.0.cu121-py312_0.tar.bz2` (`curvgad_io.DGL_CONDA`: size and sha256 from the
+channel's repodata; it depends only on networkx, numpy, psutil, python 3.12, requests, scipy and tqdm, all pinned
+above, and needs no prefix rewriting). `curvgad_io.fetch_checked` downloads it and checks size and sha256;
+`curvgad_io.install_conda_package` copies its prefix tree into the venv. Then check `dgl.graph(([0],[1])).to("cuda")`
+and one message-passing step on the GPU before anything else.
 If no matching CUDA wheel exists any more, run on a CPU high-RAM runtime with the CPU recipe and the node cap from
 section 4 (dense N x N work, see R3).
 

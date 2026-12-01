@@ -10,6 +10,7 @@ reserve's labelled pool) and, on the real track, some test-period citing papers 
 """
 
 import ast
+import hashlib
 import dataclasses
 import json
 import re
@@ -526,3 +527,231 @@ def test_curvgad_notebook_releases_the_runtime_on_any_error():
     assert text.index("WATCHDOG = start_watchdog(MAX_HOURS") < text.index(reg) < text.index("uv venv")
     handler = text[text.index("def _release_on_error("):text.index(reg)]
     assert "showtraceback" in handler and "release(" in handler and '_RELEASED["done"]' in handler
+
+
+# ----------------------------------------------------------------------------- D2 GPU fix (2026-12-01): DGL's CUDA
+# build from DGL's own conda package. data.dgl.ai died when the dgl.ai domain expired (D2 attempt 1); the dglteam conda
+# channel still serves dgl 2.1.0 cu121 py312 (repodata of dglteam/label/cu121/linux-64, read 2026-12-01).
+
+DGL_URL = "https://conda.anaconda.org/dglteam/label/cu121/linux-64/dgl-2.1.0.cu121-py312_0.tar.bz2"
+DGL_SHA = "3b3db7b3b81c412b53c6d027381a01309c2831e491b183844db8782fb377ce16"
+
+
+def test_dgl_conda_source_matches_the_channel_listing():
+    # broken: a size, hash, name or dependency list that differs from the channel's repodata, or an address on the
+    # dead dgl.ai domain (a parked domain must never be an install source)
+    d = CI.DGL_CONDA
+    assert d["url"] == DGL_URL and d["size"] == 377_740_752 and d["sha256"] == DGL_SHA
+    assert (d["name"], d["version"], d["build"], d["python"]) == ("dgl", "2.1.0.cu121", "py312_0", "3.12")
+    assert d["depends"] == ["networkx", "numpy", "psutil", "python >=3.12,<3.13.0a0", "requests", "scipy", "tqdm"]
+    root = Path(__file__).resolve().parents[1]
+    for p in (root / "src" / "citecurv" / "eval" / "baselines").glob("curvgad*"):
+        assert "dgl.ai" not in p.read_text(encoding="utf-8"), p
+
+
+def _blob(tmp_path, data=b"package bytes " * 1000):
+    src = tmp_path / "src.bin"
+    src.write_bytes(data)
+    return src, len(data), hashlib.sha256(data).hexdigest()
+
+
+def test_fetch_checked_keeps_only_a_file_of_the_listed_size_and_hash(tmp_path):
+    # broken: a truncated download, a changed file or a wrong hash is kept and unpacked into the sealed venv
+    src, size, sha = _blob(tmp_path)
+    got = CI.fetch_checked(src.as_uri(), tmp_path / "a" / "pkg.tar.bz2", size, sha)
+    assert got["bytes"] == size and got["sha256"] == sha and Path(got["path"]).read_bytes() == src.read_bytes()
+    for bad_size, bad_sha in ((size + 1, sha), (size, "0" * 64)):
+        dest = tmp_path / "b" / "pkg.tar.bz2"
+        with pytest.raises(ValueError, match="expected"):
+            CI.fetch_checked(src.as_uri(), dest, bad_size, bad_sha)
+        assert not dest.exists() and not list(dest.parent.glob("*"))
+
+
+def test_fetch_checked_retries_a_dropped_download(tmp_path, monkeypatch):
+    # broken (review M2): one timeout or reset from the channel fails the paid GPU run, which then needs a second one
+    import urllib.error
+    import urllib.request
+
+    src, size, sha = _blob(tmp_path)
+    real_open = urllib.request.urlopen
+    calls = []
+
+    def flaky(url, timeout=None):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.URLError("connection reset")
+        return real_open(url, timeout=timeout)
+
+    monkeypatch.setattr(urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(CI.time, "sleep", lambda s: None)
+    got = CI.fetch_checked(src.as_uri(), tmp_path / "a" / "pkg", size, sha, attempts=3)
+    assert got["attempts"] == 3 and got["sha256"] == sha
+    calls.clear()
+    with pytest.raises(urllib.error.URLError):
+        CI.fetch_checked(src.as_uri(), tmp_path / "b" / "pkg", size, sha, attempts=2)
+    assert len(calls) == 2 and not (tmp_path / "b" / "pkg").exists()
+
+
+def _conda_pkg(tmp_path, *, index=None, files=None, name="pkg.tar.bz2"):
+    import io
+    import tarfile
+
+    index = {"name": "dgl", "version": "2.1.0.cu121", "build": "py312_0", "depends": CI.DGL_CONDA["depends"],
+             **(index or {})}
+    if files is None:
+        files = {"lib/python3.12/site-packages/dgl/__init__.py": b"__version__ = '2.1.0'\n",
+                 "lib/python3.12/site-packages/dgl/libdgl.so": b"\x7fELF fake",
+                 "lib/python3.12/site-packages/dgl/graphbolt/libgraphbolt_pytorch_2.2.1.so": b"\x7fELF fake",
+                 "lib/python3.12/site-packages/dgl-2.1.0-py3.12.egg-info/PKG-INFO": b"Name: dgl\n"}
+    files = {"info/index.json": json.dumps(index).encode(), "info/files": "\n".join(files).encode(), **files}
+    path = tmp_path / name
+    with tarfile.open(path, "w:bz2") as t:
+        for arc, data in files.items():
+            ti = tarfile.TarInfo(arc)
+            ti.size = len(data)
+            t.addfile(ti, io.BytesIO(data))
+    return path
+
+
+def _venv(tmp_path):
+    prefix = tmp_path / "venv"
+    sp = prefix / "lib" / "python3.12" / "site-packages"
+    sp.mkdir(parents=True)
+    (sp / "numpy").mkdir()
+    (sp / "numpy" / "__init__.py").write_text("")
+    return prefix, sp
+
+
+def test_install_conda_package_lays_its_prefix_into_the_venv(tmp_path):
+    # broken: the package's site-packages land outside the venv's site-packages (so `import dgl` fails), its info/
+    # folder is copied, the venv's own packages are touched, or the unpacked copy stays on the runtime's disk
+    pkg = _conda_pkg(tmp_path)
+    prefix, sp = _venv(tmp_path)
+    info = CI.install_conda_package(pkg, prefix, CI.DGL_CONDA, scratch=tmp_path / "unpack")
+    assert (sp / "dgl" / "__init__.py").read_text() == "__version__ = '2.1.0'\n"
+    assert (sp / "dgl" / "graphbolt" / "libgraphbolt_pytorch_2.2.1.so").exists()
+    assert (sp / "numpy" / "__init__.py").exists() and not (prefix / "info").exists()
+    assert info["n_files"] == 4 and info["index"]["version"] == "2.1.0.cu121"
+    assert "lib/python3.12/site-packages/dgl/libdgl.so" in info["libs"]
+    assert not (tmp_path / "unpack").exists()
+
+
+@pytest.mark.parametrize("case", ["name", "version", "build", "depends", "no_init", "has_prefix", "conflict_first",
+                                  "conflict_last"])
+def test_install_conda_package_refuses_a_wrong_package_before_copying_anything(tmp_path, case):
+    # broken: another package or build (name, version, build string, dependencies), a layout without dgl/__init__.py,
+    # a package conda would have rewritten (info/has_prefix), or a file already in the venv is installed anyway, or
+    # some files are copied before the refusal (review T1: a clash checked file by file inside the copy loop is caught
+    # only by a clash on the file copied last)
+    files = None
+    index = {"name": {"name": "dgl-cpu"}, "version": {"version": "2.1.0"}, "build": {"build": "py312_1"},
+             "depends": {"depends": CI.DGL_CONDA["depends"] + ["pytorch"]}}.get(case, {})
+    if case == "no_init":
+        files = {"lib/python3.12/site-packages/dgl/libdgl.so": b"x"}
+    elif case == "has_prefix":
+        files = {"lib/python3.12/site-packages/dgl/__init__.py": b"", "info/has_prefix": b"/opt/x text a.py"}
+    pkg = _conda_pkg(tmp_path, index=index, files=files)
+    prefix, sp = _venv(tmp_path)
+    if case == "conflict_first":  # "dgl-2.1.0-..." sorts before "dgl/..."
+        (sp / "dgl-2.1.0-py3.12.egg-info").mkdir()
+        (sp / "dgl-2.1.0-py3.12.egg-info" / "PKG-INFO").write_text("old")
+    elif case == "conflict_last":
+        (sp / "dgl").mkdir()
+        (sp / "dgl" / "libdgl.so").write_text("old")
+
+    def state():
+        return {p.relative_to(prefix).as_posix(): (p.read_bytes() if p.is_file() else None) for p in prefix.rglob("*")}
+
+    before = state()
+    with pytest.raises(ValueError):
+        CI.install_conda_package(pkg, prefix, CI.DGL_CONDA, scratch=tmp_path / "unpack")
+    assert state() == before and not (tmp_path / "unpack").exists()
+
+
+def test_install_refusal_carries_the_package_layout(tmp_path):
+    # broken (review I1): a package laid out another way is refused with only its top folder ("lib"), so learning
+    # where its dgl, its libraries and its metadata sit costs another paid GPU run
+    files = {"lib/python3.12/site-packages/dgl_cu121/__init__.py": b"",
+             "lib/python3.12/site-packages/dgl_cu121/libdgl.so": b"x",
+             "lib/python3.12/site-packages/dgl_cu121/tensoradapter/pytorch/libtensoradapter_pytorch_2.2.1.so": b"x",
+             "lib/python3.12/site-packages/dgl-2.1.0.dist-info/METADATA": b"Name: dgl\n"}
+    pkg = _conda_pkg(tmp_path, files=files)
+    prefix, _ = _venv(tmp_path)
+    with pytest.raises(ValueError) as e:
+        CI.install_conda_package(pkg, prefix, CI.DGL_CONDA, scratch=tmp_path / "unpack")
+    lay = e.value.layout
+    assert lay["n_files"] == 4 and lay["inits"] == ["lib/python3.12/site-packages/dgl_cu121/__init__.py"]
+    assert "lib/python3.12/site-packages/dgl_cu121/libdgl.so" in lay["libs"] and len(lay["libs"]) == 2
+    assert lay["meta"] == ["lib/python3.12/site-packages/dgl-2.1.0.dist-info"]
+    assert "dgl_cu121/libdgl.so" in str(e.value)
+
+
+def _cell_with(text_piece):
+    return next(c for c in _code_cells() if text_piece in c)
+
+
+def test_curvgad_notebook_installs_cuda_dgl_from_the_checked_conda_package():
+    # broken: the GPU route still reads the dead data.dgl.ai index, installs DGL without the size and hash check, puts
+    # DGL in before the pins (torch 2.2.1), keys the cached env without the package, drops the CPU route's PyPI
+    # wheel, or checks only a copy to the GPU (no CUDA kernel runs)
+    text = "\n".join(_code_cells())
+    assert "dgl.ai" not in NB.read_text(encoding="utf-8")
+    c4 = _cell_with("def build_env(")
+    build = c4[c4.index("def build_env("):c4.index('sh("pip install -q uv")')]
+    cpu, gpu = build.split('if ROUTE == "cpu":  # the CPU recipe')[1].split("return", 1)
+    assert 'DGL_SPEC = "dgl==2.1.0"' in c4 and "{shlex.quote(DGL_SPEC)}" in cpu
+    assert (gpu.index('uv pip install -p {SEALED_PY} {pins}")') < gpu.index("CI.fetch_checked(")
+            < gpu.index("CI.install_conda_package("))
+    assert 'CI.DGL_CONDA["url"]' in gpu and 'CI.DGL_CONDA["sha256"]' in gpu and 'CI.DGL_CONDA["size"]' in gpu
+    assert "attempts=3" in gpu  # review M2: one dropped connection must not fail the paid run
+    assert '"dgl_conda": CI.DGL_CONDA if ROUTE == "gpu" else None' in c4
+    # review T4: the fetch and the install sit inside the try whose except records the failure (else cell 4 crashes
+    # with no record); a download failure is told apart from an install failure (review M2)
+    tried = gpu[gpu.index("try:"):gpu.index("except Exception as e:")]
+    assert "CI.fetch_checked(" in tried and "CI.install_conda_package(" in tried
+    assert tried.index('DGL_INSTALL_STAGE = "download"') < tried.index("CI.fetch_checked(")
+    assert tried.index('DGL_INSTALL_STAGE = "install"') < tried.index("CI.install_conda_package(")
+    handler = gpu[gpu.index("except Exception as e:"):]
+    assert "DGL_INSTALL_ERROR = repr(e)" in handler and 'DGL_LAYOUT = getattr(e, "layout", None)' in handler
+    # the check: a copy to the GPU, one message-passing step whose sum is checked, and the modules the driver imports
+    c5 = _cell_with("CUDA DGL check first")
+    assert "update_all(" in c5 and "dgl.graph(([0], [1])).to('cuda')" in c5 and "dgl.data.utils" in c5
+    ok_line = next(line for line in c5.splitlines() if line.lstrip().startswith("CUDA_OK = _r.returncode"))
+    assert '"device": "cuda' in ok_line and '"h_sum": 3.0' in ok_line  # review T3
+    assert '"stage": DGL_INSTALL_STAGE' in c5 and "dgl_layout=DGL_LAYOUT" in c5
+    assert "'optional_imports'" in c5 and "libs_torch_2_2_1=" in c5  # review M4: recorded, not gated
+
+
+def test_curvgad_notebook_records_failures_outside_the_dgl_install():
+    # broken (review M2, M3): a failed download opens the CPU route as if DGL's CUDA build were broken, or a failed
+    # pins install, uv python install or freeze in cell 4 releases the runtime with no record on Drive
+    c3 = _cell_with("def _release_on_error(")
+    assert '_prior.get("stage") != "download"' in c3
+    c4 = _cell_with("def build_env(")
+    guard = c4[c4.index("try:  # any failure building or restoring"):]
+    body, handler = guard.rsplit("except Exception as e:", 1)  # the guard's own handler is the cell's last one
+    assert "env_failure_" in handler and "raise" in handler
+    assert 'sh("pip install -q uv")' in body and "build_env()" in body and "FREEZE = freeze()" in body
+
+
+def test_curvgad_notebook_check_only_mode_stops_after_the_cuda_check():
+    # broken: the short paid GPU check runs CurvGAD, keeps the GPU after the check, saves a cached env on the paid
+    # runtime, runs on a CPU runtime (no CUDA to check), keeps the 5-hour watchdog, or leaves no record on Drive
+    cells = _code_cells()
+    c1 = cells[0]
+    assert "CHECK_ONLY = False" in c1
+    assert c1.index('MAX_HOURS = 5 if ROUTE == "gpu" else 8') < c1.index("if CHECK_ONLY:")
+    tail = c1[c1.index("if CHECK_ONLY:"):]
+    assert "MAX_HOURS = 1" in tail and 'ROUTE != "gpu"' in tail and "raise RuntimeError" in tail
+    assert "SAVE_ENV_TAR = not CHECK_ONLY" in _cell_with("def build_env(")
+    c5 = _cell_with("CUDA DGL check first")
+    assert 'mode="check_only" if CHECK_ONLY else "full"' in c5
+    assert c5.index("CUDA_CHECK.write_text") < c5.index("if CHECK_ONLY:")
+    stop = c5[c5.index("if CHECK_ONLY:"):]
+    assert "WATCHDOG.cancel()" in stop and 'release("check only:' in stop and '_RELEASED["done"] = True' in stop
+    # review M1: release first, so a failed release still reaches the error handler's release and the watchdog
+    assert stop.index('release("check only:') < stop.index('_RELEASED["done"] = True')
+    assert stop.index('release("check only:') < stop.index("WATCHDOG.cancel()")
+    assert stop.index('_RELEASED["done"] = True') < stop.index('raise SystemExit("check only:')  # review T4
+    c6 = _cell_with("CURVGAD_DIR = Path(")
+    assert c6.split("\n")[2].startswith("assert not CHECK_ONLY")

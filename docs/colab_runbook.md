@@ -425,6 +425,21 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
 - **D2** CurvGAD in `55_curvgad`, L4, `MAX_HOURS` 5: the sealed environment (cached on Drive), class counts per mask
   first (a mask without both classes is a "not run" record, G26), then the repeat and permuted-label checks. The CPU
   route is allowed only after a recorded CUDA check failure or Maor's override, and only with at least 40 GB of RAM.
+  DGL's CUDA build comes from DGL's own conda package, not from DGL's old wheel site (dead since its domain expired):
+  `dgl-2.1.0.cu121-py312_0.tar.bz2` on the `dglteam/label/cu121` channel (`curvgad_io.DGL_CONDA`: 377,740,752
+  bytes, sha256 `3b3db7b3...ce16`), downloaded on the runtime (up to three tries), kept only when size and sha256
+  match, and copied into the sealed venv; the CPU route keeps PyPI's `dgl==2.1.0`. Before booking the GPU, from the
+  laptop: the package URL answers 200 with that Content-Length, and the channel's `repodata.json` still lists the same
+  size and sha256.
+- **D2 check only** (Maor, 2026-12-01: "GPU fix, short check first"): `CHECK_ONLY = True` in cell 1, L4 if offered,
+  else T4, `MAX_HOURS` 1. Cells 1 to 5 only: the sealed environment is built (no tar saved on Drive), the CUDA DGL
+  check imports `dgl` and `dgl.data.utils`, moves a graph to the GPU and runs one message-passing step (whether
+  `dgl.nn` and `dgl.sparse` import, and which torch 2.2.1 libraries the package holds, are recorded, not gated). The
+  record goes to `eval/curvgad_env/cuda_check.json` plus a time-stamped copy (`mode` "check_only"), the runtime is
+  released and the run stops. A FAIL record names its stage: "download" (does not open the CPU route; retry later),
+  "install" (with the package's file layout in `dgl_layout`) or "check" (stdout and stderr). A failure building the
+  environment itself goes to `eval/curvgad_env/env_failure_<time>.json`. The full D2 run (`CHECK_ONLY = False`)
+  follows only on Maor's word; an "install" or "check" FAIL makes the CPU route allowed.
 - **D3 L4** re-scores of the three injected streams with seed 0's TGN, L4 on the stack of the stored seed-0 scores,
   `MAX_HOURS` 3 (the plan's 5 covered D2 too, which now runs in its own session). Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
   r = 0 the pre-cutoff `p_link` is checked against the stored seed-0 scores before r = 1 starts.
