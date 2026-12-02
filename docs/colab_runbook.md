@@ -440,6 +440,13 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
   "install" (with the package's file layout in `dgl_layout`) or "check" (stdout and stderr). A failure building the
   environment itself goes to `eval/curvgad_env/env_failure_<time>.json`. The full D2 run (`CHECK_ONLY = False`)
   follows only on Maor's word; an "install" or "check" FAIL makes the CPU route allowed.
+  Loader path (2026-12-02): the check of 2026-12-01 17:38 on an L4 failed at `import dgl` with "libnvrtc.so.12:
+  cannot open shared object file" (DGL's graphbolt library for torch 2.2.1 needs it; torch's nvidia-cuda-nvrtc-cu12
+  wheel holds it in `site-packages/nvidia/cuda_nvrtc/lib`, which the loader did not search). `sealed_env()` now puts
+  the venv's `nvidia/*/lib` folders and `torch/lib` first on `LD_LIBRARY_PATH` (`curvgad_io.sealed_ld_library_path`,
+  the runtime's own entries kept after them), for the check and every driver run. The check record also holds
+  `missing_cuda_libs`, `ld_library_path` and `ldd_not_found` (ldd of `libdgl.so` and the 2.2.1 libraries), so a
+  further missing library (for example `libcuda.so.1`) is named in the record.
 - **D3 L4** re-scores of the three injected streams with seed 0's TGN, L4 on the stack of the stored seed-0 scores,
   `MAX_HOURS` 3 (the plan's 5 covered D2 too, which now runs in its own session). Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
   r = 0 the pre-cutoff `p_link` is checked against the stored seed-0 scores before r = 1 starts.

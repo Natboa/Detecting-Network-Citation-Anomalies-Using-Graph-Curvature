@@ -188,6 +188,42 @@ def install_conda_package(pkg, prefix, expect: dict, *, scratch) -> dict:
     return {"index": index, **layout}
 
 
+# The CUDA libraries DGL's package links to (readelf NEEDED, CPU listing of 2026-12-01): libdgl.so needs libcudart,
+# libcublas and libcusparse 12; the graphbolt, dgl_sparse and tensoradapter libraries for torch 2.2.1 need libcudart,
+# libnvrtc and libnvToolsExt, besides torch's own libraries and libcuda.so.1. torch 2.2.1's PyPI wheel brings them
+# as nvidia-*-cu12 wheels under site-packages/nvidia/<pkg>/lib, but the loader does not search those folders and
+# importing torch does not load nvrtc or nvToolsExt, so `import dgl` failed (GPU check of 2026-12-01 17:38:
+# "libnvrtc.so.12: cannot open shared object file"). libcuda.so.1 is the host driver's (Colab's own loader path).
+DGL_CUDA_LIBS = ("libnvToolsExt.so.1", "libnvrtc.so.12", "libcudart.so.12", "libcublas.so.12", "libcusparse.so.12")
+
+
+def sealed_lib_dirs(prefix) -> list[str]:
+    """The folders of the sealed venv `prefix` that hold CUDA and torch libraries: every
+    lib/python3.12/site-packages/nvidia/<pkg>/lib that exists (sorted by package), then torch/lib. POSIX strings."""
+    sp = Path(prefix) / "lib" / "python3.12" / "site-packages"
+    dirs = sorted(p for p in (sp / "nvidia").glob("*/lib") if p.is_dir())
+    if (sp / "torch" / "lib").is_dir():
+        dirs.append(sp / "torch" / "lib")
+    return [p.as_posix() for p in dirs]
+
+
+def sealed_ld_library_path(prefix, current=None) -> str:
+    """LD_LIBRARY_PATH for a sealed run: sealed_lib_dirs(prefix) first, then the entries of `current` (the runtime's
+    own value, where Colab keeps the driver's libcuda.so.1) not already listed. Linux only, so ':' joins. Empty
+    entries of `current` are dropped (glibc reads one as the working directory, which no sealed run should search)."""
+    out = sealed_lib_dirs(prefix)
+    for entry in (current or "").split(":"):
+        if entry and entry not in out:
+            out.append(entry)
+    return ":".join(out)
+
+
+def missing_cuda_libs(prefix) -> list[str]:
+    """The DGL_CUDA_LIBS that none of sealed_lib_dirs(prefix) holds, in DGL_CUDA_LIBS order (recorded by the check)."""
+    dirs = [Path(d) for d in sealed_lib_dirs(prefix)]
+    return [so for so in DGL_CUDA_LIBS if not any((d / so).exists() for d in dirs)]
+
+
 def _gate(passed, value, rule) -> dict:
     from citecurv.pipeline import gate
 

@@ -12,6 +12,7 @@ reserve's labelled pool) and, on the real track, some test-period citing papers 
 import ast
 import hashlib
 import dataclasses
+import itertools
 import json
 import re
 from pathlib import Path
@@ -755,3 +756,120 @@ def test_curvgad_notebook_check_only_mode_stops_after_the_cuda_check():
     assert stop.index('_RELEASED["done"] = True') < stop.index('raise SystemExit("check only:')  # review T4
     c6 = _cell_with("CURVGAD_DIR = Path(")
     assert c6.split("\n")[2].startswith("assert not CHECK_ONLY")
+
+
+# ----------------------------------------------------------------------------- D2 loader fix (2026-12-01): the GPU
+# check of 17:38 on an L4 failed at `import dgl`: dgl/graphbolt/libgraphbolt_pytorch_2.2.1.so needs libnvrtc.so.12,
+# which torch 2.2.1's nvidia-cuda-nvrtc-cu12 wheel puts in site-packages/nvidia/cuda_nvrtc/lib, a folder the dynamic
+# loader does not search and torch does not preload. The sealed runs now get those folders on LD_LIBRARY_PATH.
+
+def _cuda_venv(tmp_path, *, drop=()):
+    prefix, sp = _venv(tmp_path)
+    libs = {"cuda_nvrtc": "libnvrtc.so.12", "nvtx": "libnvToolsExt.so.1", "cuda_runtime": "libcudart.so.12",
+            "cublas": "libcublas.so.12", "cusparse": "libcusparse.so.12"}
+    for pkg, so in libs.items():
+        if so in drop:
+            continue
+        (sp / "nvidia" / pkg / "lib").mkdir(parents=True)
+        (sp / "nvidia" / pkg / "lib" / so).write_bytes(b"\x7fELF fake")
+        (sp / "nvidia" / pkg / "__init__.py").write_text("")
+    (sp / "nvidia" / "cudnn" / "include").mkdir(parents=True)  # a wheel folder without lib/ is not listed
+    (sp / "torch" / "lib").mkdir(parents=True)
+    (sp / "torch" / "lib" / "libtorch_cuda.so").write_bytes(b"\x7fELF fake")
+    return prefix, sp
+
+
+def test_sealed_ld_library_path_lists_the_cuda_wheel_folders_first(tmp_path, monkeypatch):
+    # broken: libnvrtc.so.12 (or libnvToolsExt.so.1) stays off the loader path, so `import dgl` fails in the sealed
+    # run; the runtime's own LD_LIBRARY_PATH (where Colab keeps libcuda.so.1) is dropped; a folder without lib/ or a
+    # missing venv adds a dead entry. Relative paths: a Windows drive letter's ':' is not a Linux path's.
+    monkeypatch.chdir(tmp_path)
+    prefix, sp = (p.relative_to(tmp_path) for p in _cuda_venv(tmp_path))
+    want = [(sp / "nvidia" / p / "lib").as_posix() for p in ("cublas", "cuda_nvrtc", "cuda_runtime", "cusparse", "nvtx")]
+    want.append((sp / "torch" / "lib").as_posix())
+    assert CI.sealed_lib_dirs(prefix) == want
+    assert CI.sealed_ld_library_path(prefix, None) == ":".join(want)
+    assert CI.sealed_ld_library_path(prefix, "") == ":".join(want)
+    assert CI.sealed_ld_library_path(prefix, "/usr/lib64-nvidia:/usr/local/nvidia/lib64") == ":".join(
+        want + ["/usr/lib64-nvidia", "/usr/local/nvidia/lib64"])
+    again = CI.sealed_ld_library_path(prefix, CI.sealed_ld_library_path(prefix, "/usr/lib64-nvidia"))
+    assert again == ":".join(want + ["/usr/lib64-nvidia"])  # a second call adds nothing twice
+    assert CI.sealed_lib_dirs("no_venv") == []
+    assert CI.sealed_ld_library_path("no_venv", "/usr/lib64-nvidia") == "/usr/lib64-nvidia"
+
+
+def test_missing_cuda_libs_names_what_the_venv_lacks(tmp_path):
+    # broken: the recheck fails on the next missing library (the 13:21 listing: graphbolt, sparse and tensoradapter
+    # 2.2.1 also need libnvToolsExt.so.1; libdgl.so needs libcudart, libcublas, libcusparse 12) with no record of it
+    assert {"libnvrtc.so.12", "libnvToolsExt.so.1", "libcudart.so.12", "libcublas.so.12",
+            "libcusparse.so.12"} <= set(CI.DGL_CUDA_LIBS)
+    assert "libcuda.so.1" not in CI.DGL_CUDA_LIBS  # the host driver's, not a wheel's
+    prefix, _ = _cuda_venv(tmp_path / "full")
+    assert CI.missing_cuda_libs(prefix) == []
+    prefix, _ = _cuda_venv(tmp_path / "part", drop=("libnvToolsExt.so.1", "libnvrtc.so.12"))
+    assert CI.missing_cuda_libs(prefix) == ["libnvToolsExt.so.1", "libnvrtc.so.12"]
+
+
+def test_notebook_sealed_env_puts_the_cuda_wheels_on_the_loader_path(tmp_path, monkeypatch):
+    # broken: the CUDA check and the driver runs (both started with env=sealed_env()) still see no nvidia/*/lib
+    # folder, or the sealed env loses its PYTHONPATH guard while gaining the loader path
+    import os
+
+    c3 = _cell_with("def sealed_env(")
+    fn = c3[c3.index("def sealed_env("):c3.index("def kill_live_driver(")]
+    monkeypatch.chdir(tmp_path)
+    prefix, sp = (p.relative_to(tmp_path) for p in _cuda_venv(tmp_path))
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/usr/lib64-nvidia")
+    monkeypatch.setenv("PYTHONPATH", "/content/citecurv/src")
+    ns = {"os": os, "CI": CI, "ENV_DIR": prefix}
+    exec(fn, ns)
+    env = ns["sealed_env"]()
+    assert env["LD_LIBRARY_PATH"] == CI.sealed_ld_library_path(prefix, "/usr/lib64-nvidia")
+    assert (sp / "nvidia" / "cuda_nvrtc" / "lib").as_posix() in env["LD_LIBRARY_PATH"].split(":")
+    assert "PYTHONPATH" not in env and env["PYTHONNOUSERSITE"] == "1"
+    # review: both sealed launches use it, each pinned on its own line (a count over the cells no longer tells them
+    # apart, since cell 5's ldd diagnostic uses it too)
+    c5 = _cell_with("CUDA DGL check first")
+    check_line = next(l for l in c5.splitlines() if 'subprocess.run([str(SEALED_PY), "-c", code]' in l)
+    assert "env=sealed_env()" in check_line
+    run = _cell_with("def run_driver(")
+    popen = run[run.index("subprocess.Popen([str(SEALED_PY), str(DRIVER)"):]
+    assert "env=sealed_env()" in popen[:popen.index("\n", popen.index("cwd=")) + 1]
+
+
+def test_notebook_cuda_check_records_the_loader_path_and_missing_libraries():
+    # broken: a failed check again shows only the import traceback, not which CUDA libraries the venv lacks or which
+    # ones the 2.2.1 libraries still cannot resolve (ldd), so the next recheck fails blind
+    c5 = _cell_with("CUDA DGL check first")
+    assert "missing_cuda_libs=CI.missing_cuda_libs(ENV_DIR)" in c5
+    assert 'ld_library_path=sealed_env().get("LD_LIBRARY_PATH")' in c5
+    assert "ldd_not_found=" in c5 and '["ldd",' in c5
+    lines = c5[c5.index("def _ldd_not_found("):].splitlines()
+    body = "\n".join([lines[0]] + list(itertools.takewhile(lambda s: not s or s[0] in " #", lines[1:])))
+    assert "env=sealed_env()" in body and '"not found"' in body  # ldd sees the same loader path as the check
+    assert c5.index("def _ldd_not_found(") < c5.index("CUDA_CHECK.write_text")
+
+
+def test_notebook_ldd_diagnostic_never_raises(tmp_path):
+    # broken (review): an error inside _ldd_not_found (ldd missing, a glob or path error) aborts _rec.update, so the
+    # error handler releases the runtime with no cuda_check.json on Drive and the failure is lost
+    import types
+
+    c5 = _cell_with("CUDA DGL check first")
+    fn = c5[c5.index("def _ldd_not_found("):c5.index('if ROUTE == "gpu":')]
+    dgl_dir = tmp_path / "lib" / "python3.12" / "site-packages" / "dgl"
+    (dgl_dir / "graphbolt").mkdir(parents=True)
+    (dgl_dir / "libdgl.so").write_bytes(b"x")
+    (dgl_dir / "graphbolt" / "libgraphbolt_pytorch_2.2.1.so").write_bytes(b"x")
+
+    def boom(*a, **k):
+        raise FileNotFoundError("ldd")
+
+    ns = {"ENV_DIR": tmp_path, "subprocess": types.SimpleNamespace(run=boom), "sealed_env": dict}
+    exec(fn, ns)
+    out = ns["_ldd_not_found"]()
+    assert set(out) == {"libdgl.so", "graphbolt/libgraphbolt_pytorch_2.2.1.so"}
+    assert all("FileNotFoundError" in v[0] for v in out.values())
+    ns["ENV_DIR"] = 42  # not a path at all: the diagnostic still returns a dict
+    bad = ns["_ldd_not_found"]()
+    assert isinstance(bad, dict) and "error" in bad
