@@ -911,3 +911,256 @@ def test_notebook_ldd_diagnostic_never_raises(tmp_path):
     ns["ENV_DIR"] = 42  # not a path at all: the diagnostic still returns a dict
     bad = ns["_ldd_not_found"]()
     assert isinstance(bad, dict) and "error" in bad
+
+
+# ----------------------------------------------------------------------------- D2 plots (2026-12-02): the next full
+# run trained in every driver run, then failed inside det.train() at CurvGAD's generate_plots
+# (models/curvgad_detector.py line 588, `fig.legend([l1, ..., l5], labels=[...])`): matplotlib 3.11 raises "When
+# passing handles and labels, they must both be passed positionally or both as keywords" (3.10 only warns), and the
+# bare "matplotlib" pin had installed 3.11.2. No node scores were saved. The plots never enter the scores (the
+# driver's score step is its own forward pass in eval mode), so a failing plot is recorded, not fatal, and a short
+# smoke run proves the whole driver run before the full run starts.
+
+
+def _pins():
+    tree = ast.parse(_runnable(_cell_with("def build_env(")))
+    node = next(n for n in tree.body if isinstance(n, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == "PINS" for t in n.targets))
+    return ast.literal_eval(node.value)
+
+
+def test_curvgad_notebook_pins_matplotlib_below_3_11():
+    # broken: a bare "matplotlib" (or any 3.11+) reaches the sealed venv again, where line 588's legend call is a
+    # TypeError inside det.train(); a pin outside CurvGAD's own range (requirements.txt: matplotlib>=3.5.0); or the
+    # recipe of curvgad_notes.md section 2 names another matplotlib than the notebook installs
+    mpl = [p for p in _pins() if re.match(r"matplotlib($|[=<>!~ ;\[])", p)]
+    assert len(mpl) == 1, mpl
+    m = re.fullmatch(r"matplotlib==(\d+)\.(\d+)\.(\d+)", mpl[0])
+    assert m, mpl[0]
+    ver = tuple(int(g) for g in m.groups())
+    assert ver[:2] == (3, 10) and (3, 5, 0) <= ver < (3, 11, 0), ver
+    notes = (Path(__file__).resolve().parents[1] / "src" / "citecurv" / "eval" / "baselines" /
+             "curvgad_notes.md").read_text(encoding="utf-8")
+    recipe = notes[notes.index("CPU recipe"):notes.index("GPU recipe")]
+    assert f'"{mpl[0]}"' in recipe
+
+
+def _driver_function(name):
+    tree = ast.parse(CI.DRIVER_SOURCE)
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
+    return ast.get_source_segment(CI.DRIVER_SOURCE, fn)
+
+
+def test_driver_records_a_failing_plot_and_carries_on(capsys):
+    # broken: a plot error (the 3.11 legend TypeError) still ends det.train(), so no node scores are written; the
+    # failure is not recorded (or not in log["plots"]); its traceback is lost or unbounded; a clean plot is not
+    # recorded as "ok" or loses its arguments or return value; or an operator's interrupt (KeyboardInterrupt) or a
+    # SystemExit is swallowed like an error
+    import traceback
+
+    ns = {"log": {}, "traceback": traceback}
+    exec(_driver_function("nonfatal"), ns)
+    log, nonfatal = ns["log"], ns["nonfatal"]
+
+    def legend_call(*args, **kwargs):
+        raise TypeError("When passing handles and labels, they must both be passed positionally or both as keywords"
+                        + "." * 5000)
+
+    assert nonfatal(legend_call, "plots")([1, 2], labels=["a", "b"]) is None
+    assert log["plots"].startswith("failed: TypeError('When passing handles and labels")
+    tb = log["plots_traceback"]
+    assert len(tb) == 3000 and tb.rstrip().endswith("....")  # the last 3000 characters
+    assert len(capsys.readouterr().out.strip().splitlines()) == 1
+    calls = []
+    out = nonfatal(lambda *a, **k: calls.append((a, k)) or "drawn", "plots")(1, x=2)
+    assert out == "drawn" and calls == [((1,), {"x": 2})]
+    assert log["plots"] == "ok" and "plots_traceback" not in log
+    assert len(capsys.readouterr().out.strip().splitlines()) == 1
+    for stop in (KeyboardInterrupt, SystemExit):
+        def halt():
+            raise stop()
+
+        with pytest.raises(stop):
+            nonfatal(halt, "plots")()
+
+
+def test_driver_wraps_curvgad_plots_between_the_detector_and_training():
+    # broken: the wrapper is set before the detector exists, after det.train() (too late: the error is inside
+    # train()), on the class instead of this run's detector, in a way `self.generate_plots(...)` inside train() does
+    # not go through, or the run log no longer says which matplotlib drew. Review M4: the driver's own statements
+    # from the detector to det.train() run against a detector whose train() plots last, as CurvGAD's does.
+    import time
+    import traceback
+
+    src = CI.DRIVER_SOURCE
+    tree = ast.parse(src)
+    body = next(n for n in tree.body if isinstance(n, ast.Try)).body
+    first = next(i for i, n in enumerate(body) if "CurvGADDetector(" in ast.unparse(n) and isinstance(n, ast.Assign))
+    last = next(i for i, n in enumerate(body) if ast.unparse(n) == "out = det.train()")
+    assert first < last
+
+    class Detector:  # CurvGAD's shape: train() ends with self.generate_plots(...) before `return test_score`
+        def __init__(self, train_config, model_config, data):
+            self.trained = False
+
+        def train(self):
+            self.trained = True
+            self.generate_plots([0.1], [0.2], [0.3], [0], [True])
+            return {"AUPRC": 0.25}
+
+        def generate_plots(self, *arrays):
+            raise TypeError("When passing handles and labels, they must both be passed positionally or both as "
+                            "keywords.")
+
+    original = Detector.generate_plots
+    ns = {"log": {}, "traceback": traceback, "time": time, "CurvGADDetector": Detector, "train_config": {},
+          "model_config": {}, "data": None}
+    exec(_driver_function("nonfatal"), ns)
+    exec(compile(ast.Module(body=body[first:last + 1], type_ignores=[]), "driver train step", "exec"), ns)
+    assert ns["out"] == {"AUPRC": 0.25} and ns["det"].trained
+    assert ns["log"]["plots"].startswith("failed: TypeError('When passing handles and labels")
+    assert Detector.generate_plots is original  # the class is left as it is; only this run's detector is wrapped
+    assert "matplotlib" in {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert "matplotlib=matplotlib.__version__" in src
+    assert src.index("matplotlib=matplotlib.__version__") < src.index('phase("graph")')  # recorded with the others
+
+
+def _run_cell_ns(tmp_path, popen):
+    import os
+    import shutil
+    import signal
+    import subprocess
+    import time
+    import types
+
+    local = tmp_path / "local"
+    local.mkdir()
+    repo = tmp_path / "curvgad"
+    (repo / "models").mkdir(parents=True)
+    ns = {"CI": CI, "json": json, "os": os, "signal": signal, "shutil": shutil, "time": time,
+          "subprocess": types.SimpleNamespace(Popen=popen, TimeoutExpired=subprocess.TimeoutExpired,
+                                              STDOUT=subprocess.STDOUT),
+          "LOCAL": local, "CURVGAD_DIR": repo, "SEALED_PY": tmp_path / "python", "DRIVER": tmp_path / "driver.py",
+          "sealed_env": dict, "LIVE": {"pgid": None}, "DEADLINE": time.time() + 5 * 3600, "ROUTE": "gpu",
+          "TRAIN_CONFIG": dict(CI.TRAIN_CONFIG), "MODEL_CONFIG": dict(CI.MODEL_CONFIG), "HEAD": CI.CURVGAD_COMMIT,
+          "GPU_NAME": "NVIDIA L4", "FREEZE": "pkg==1\n", "COMMIT": "abc1234"}
+    exec(_runnable(_cell_with("def run_driver(")), ns)
+    return ns
+
+
+def _fake_driver(jobs, *, status="ok", plots="ok", write_scores=True):
+    """A Popen stand-in for the sealed driver: records the job, writes the run log (and node scores) it is told to."""
+
+    class FakePopen:
+        def __init__(self, args, **kwargs):
+            job = json.loads(Path(args[2]).read_text(encoding="utf-8"))
+            jobs.append(job)
+            if write_scores:
+                np.savez(job["out"], node_ids=np.array(["w1"]), score=np.array([0.5]), seed=np.int64(job["seed"]),
+                         input_sha256=np.array(job["input_sha256"]), curvgad_commit=np.array(job["curvgad_commit"]))
+            kwargs["stdout"].write("phase train\nEpoch 0, Loss 0.7\n" + ("" if status == "ok" else "driver boom\n"))
+            failed_plot = bool(plots) and plots.startswith("failed")
+            Path(job["log"]).write_text(json.dumps({
+                "status": status, "plots": plots, "matplotlib": "3.10.9", "wall_s": 1.0,
+                "error": None if status == "ok" else "boom",
+                "traceback": None if status == "ok" else "Traceback (most recent call last): driver boom",
+                "plots_traceback": "Traceback: fig.legend handles and labels" if failed_plot else None,
+                "n_nonfinite_scores": 0 if write_scores else None}), encoding="utf-8")
+            self.pid, self.returncode = 4242, 0 if status == "ok" else 1
+
+        def wait(self, timeout=None):
+            return self.returncode
+
+        def poll(self):
+            return self.returncode
+
+    return FakePopen
+
+
+def test_run_driver_overrides_the_epochs_of_one_run_only(tmp_path):
+    # broken: the smoke run's 2 epochs leak into TRAIN_CONFIG (every real run would train 2 epochs), the override is
+    # ignored (the smoke run trains 200 epochs), or a run without the override does not get TRAIN_CONFIG as it is
+    jobs = []
+    ns = _run_cell_ns(tmp_path, _fake_driver(jobs))
+    inp = tmp_path / "in.npz"
+    inp.write_bytes(b"input")
+    out = tmp_path / "out"
+    out.mkdir()
+    assert ns["run_driver"](inp, out / "a.npz", 0, "t_a", out, epochs=2)["status"] == "ok"
+    ns["run_driver"](inp, out / "b.npz", 1, "t_b", out)
+    assert jobs[0]["train_config"] == {**CI.TRAIN_CONFIG, "epochs": 2}
+    assert jobs[1]["train_config"] == CI.TRAIN_CONFIG and ns["TRAIN_CONFIG"] == CI.TRAIN_CONFIG
+
+
+@pytest.mark.parametrize("case", ["ok", "driver_failed", "plots_failed", "no_scores"])
+def test_smoke_run_passes_only_with_scores_and_drawn_plots(tmp_path, case):
+    # broken: a smoke run passes although the driver failed, its plots failed (the 3.11 legend error) or it wrote
+    # no node scores (a leftover file from an earlier smoke run counted instead); its 2-epoch outputs land beside
+    # the inputs on Drive (where the resume check and D4 would take them for real scores); it trains more than a few
+    # epochs or another seed; or its short wall clock is left as the time check of the real runs
+    jobs = []
+    fake = _fake_driver(jobs, status="failed" if case == "driver_failed" else "ok",
+                        plots={"ok": "ok", "driver_failed": None, "no_scores": "ok",
+                               "plots_failed": "failed: TypeError('When passing handles and labels ...')"}[case],
+                        write_scores=case in ("ok", "plots_failed"))
+    ns = _run_cell_ns(tmp_path, fake)
+    smoke = ns["SMOKE_DIR"]
+    assert smoke.is_relative_to(ns["LOCAL"])
+    smoke.mkdir(parents=True)
+    np.savez(smoke / "node_scores_smoke.npz", input_sha256=np.array("old input"),  # an earlier smoke run's file
+             curvgad_commit=np.array(CI.CURVGAD_COMMIT))
+    inp = tmp_path / "eval" / "s44" / "curvgad" / "real.npz"
+    inp.parent.mkdir(parents=True)
+    inp.write_bytes(b"input")
+    entry = ns["smoke_run"](inp)
+    (job,) = jobs
+    assert job["train_config"] == {**CI.TRAIN_CONFIG, "epochs": ns["SMOKE_EPOCHS"]} and ns["SMOKE_EPOCHS"] <= 3
+    assert job["seed"] == 0 and job["input"] == str(inp)
+    assert Path(job["out"]).parent == smoke and Path(job["log"]).parent == smoke
+    assert not list(inp.parent.glob("*_out")) and sorted(p.name for p in inp.parent.iterdir()) == ["real.npz"]
+    assert ns["LAST_WALL"]["s"] is None
+    assert (entry["problems"] == []) == (case == "ok"), entry
+    assert entry["status"] == ("failed" if case == "driver_failed" else "ok")
+    assert entry["scores_written"] == (case in ("ok", "plots_failed")) and entry["matplotlib"] == "3.10.9"
+    assert entry["n_nonfinite_scores"] == (0 if case in ("ok", "plots_failed") else None)
+    # review I1: the smoke run's run log and stdout stay on local disk, which the release erases; a failed smoke run
+    # carries their tails in its entry (written to the summary on Drive), so finding where it broke costs no rerun
+    if case == "ok":
+        assert not {"traceback", "plots_traceback", "stdout_tail"} & set(entry)
+    else:
+        assert "Epoch 0, Loss 0.7" in entry["stdout_tail"] and len(entry["stdout_tail"]) <= 3000
+        assert ("driver boom" in (entry["traceback"] or "")) == (case == "driver_failed")
+        assert ("fig.legend" in (entry["plots_traceback"] or "")) == (case == "plots_failed")
+
+
+def _smoke_block():
+    c8 = _cell_with("for inp in INPUTS:")
+    tree = ast.parse(_runnable(c8))
+    block = next(n for n in tree.body if isinstance(n, ast.If) and ast.unparse(n.test) == "not CHECK_ONLY")
+    return tree, block
+
+
+def test_full_run_starts_with_the_smoke_run_and_stops_on_its_failure(tmp_path):
+    # broken: the full run starts before (or without) the smoke run, starts although the smoke run failed, keeps no
+    # record of the smoke run on Drive, smokes another input than the first one, or runs it in a check-only session
+    tree, block = _smoke_block()
+    body = tree.body
+    empty = next(i for i, n in enumerate(body) if isinstance(n, ast.If) and ast.unparse(n.test) == "not INPUTS")
+    loop = next(i for i, n in enumerate(body) if isinstance(n, ast.For) and ast.unparse(n.target) == "inp")
+    assert empty < body.index(block) < loop
+    code = compile(ast.Module(body=[block], type_ignores=[]), "55_curvgad cell 8 smoke", "exec")
+    inputs = [tmp_path / "a.npz", tmp_path / "b.npz"]
+    for problems in ([], ["plots failed: TypeError('When passing handles ...')"]):
+        calls = []
+        ns = {"CHECK_ONLY": False, "INPUTS": inputs, "SUMMARY": {"subsets": {}}, "json": json,
+              "SUMMARY_PATH": tmp_path / f"summary_{len(problems)}.json",
+              "smoke_run": lambda inp: calls.append(inp) or {"status": "ok", "problems": problems}}
+        if problems:
+            with pytest.raises(RuntimeError, match="smoke"):
+                exec(code, ns)
+        else:
+            exec(code, ns)
+        assert calls == [inputs[0]]
+        assert json.loads(ns["SUMMARY_PATH"].read_text(encoding="utf-8"))["smoke"]["problems"] == problems
+    ns = {"CHECK_ONLY": True, "smoke_run": lambda inp: pytest.fail("a check-only session runs no smoke run")}
+    exec(code, ns)

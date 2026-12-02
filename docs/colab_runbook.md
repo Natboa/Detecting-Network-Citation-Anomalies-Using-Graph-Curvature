@@ -455,6 +455,20 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
   `VIRTUAL_ENV`, `PYTHONSTARTUP`, `PYTHONUSERBASE`, `IPYTHONDIR`, `MPLCONFIGDIR`, `JPY_*`, `JUPYTER_*`); CUDA, loader
   and shell variables are kept. The environment recipe and its key (`ENV_KEY`) did not change, so a tar saved under
   that key is restored.
+  Plots (2026-12-02): the next full run trained in every driver run, then failed inside `det.train()` at CurvGAD's
+  plot (`models/curvgad_detector.py` line 588, `fig.legend(handles, labels=...)`): matplotlib 3.11 raises "When
+  passing handles and labels, they must both be passed positionally or both as keywords" (3.10 only warns), and the
+  bare `matplotlib` pin had installed 3.11.2; no node scores were written. `PINS` now holds `matplotlib==3.10.9`
+  (inside CurvGAD's `>=3.5.0`), so `ENV_KEY` changes: the first run after this builds the environment once (about
+  10 minutes) and saves a tar under the new key; the tar and freeze file under the old key (80eac8239f25) are no
+  longer read (delete them on Maor's word). The rebuild also takes the current versions of the unpinned packages
+  (pandas, scikit-learn, seaborn and others); the new freeze file beside the new tar records them. The driver records
+  a failing plot in the run log (`plots`, `plots_traceback`) and carries on; the plots never enter the node scores.
+  The full run begins with a smoke run: 2 epochs, seed 0, on the first input, outputs in
+  `/content/local/curvgad/smoke` (never on Drive beside the inputs); the full run starts only when it ended ok, wrote
+  node scores and its `plots` is "ok", otherwise cell 8 raises and the runtime is released. Its entry (`smoke`) is
+  written to `d2_summary_<route>.json` either way; a failed one carries the tails of the driver's traceback, the
+  plot's traceback and stdout, since the local folder is gone after the release.
 - **D3 L4** re-scores of the three injected streams with seed 0's TGN, L4 on the stack of the stored seed-0 scores,
   `MAX_HOURS` 3 (the plan's 5 covered D2 too, which now runs in its own session). Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
   r = 0 the pre-cutoff `p_link` is checked against the stored seed-0 scores before r = 1 starts.

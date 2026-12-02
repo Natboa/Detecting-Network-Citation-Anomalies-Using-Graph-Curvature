@@ -529,10 +529,12 @@ section 5). Run it with the sealed environment's python: python curvgad_driver.p
 
 The job names a fresh copy of the CurvGAD repository at commit 81a9d94 (the working directory: datasets/,
 curvature_data/ and plots/ are relative to it), one input npz (notes section 4.1), the seed, the configs and the
-output paths. This file imports CurvGAD, numpy, torch and dgl only, never citecurv. It writes the node scores
-(node_ids, score, seed, input_sha256, curvgad_commit) and a run log: versions, device and GPU, per-epoch wall clock
-(torch's optimizer step post-hook: one step per epoch in full-batch training), peak memory, curvature and training
-time, and whether a Ricci-flow weight file existed (R4: without it the run is "CurvGAD as released").
+output paths. This file imports CurvGAD, numpy, torch, dgl and matplotlib (for its version) only, never citecurv. It
+writes the node scores (node_ids, score, seed, input_sha256, curvgad_commit) and a run log: versions, device and GPU,
+per-epoch wall clock (torch's optimizer step post-hook: one step per epoch in full-batch training), peak memory,
+curvature and training time, whether a Ricci-flow weight file existed (R4: without it the run is "CurvGAD as
+released") and whether CurvGAD's plots drew ("plots": a failing plot is recorded and the run carries on; the plots
+are drawn at the end of train() and never enter the scores, which come from the score step's own forward pass).
 """
 import json
 import os
@@ -565,16 +567,38 @@ def phase(name):
     print("phase", name, flush=True)
 
 
+def nonfatal(fn, key):
+    """fn wrapped so that an Exception it raises is recorded, not raised: log[key] = "failed: " + repr(error) and the
+    last 3000 characters of its traceback in log[key + "_traceback"]; log[key] = "ok" when it returns (its value is
+    passed on). One line is printed either way. KeyboardInterrupt and SystemExit are not Exceptions: they pass."""
+
+    def wrapped(*args, **kwargs):
+        try:
+            out = fn(*args, **kwargs)
+        except Exception as e:
+            log[key] = "failed: " + repr(e)
+            log[key + "_traceback"] = traceback.format_exc()[-3000:]
+            print(key, "failed (recorded, the run carries on):", repr(e)[:300], flush=True)
+            return None
+        log[key] = "ok"
+        log.pop(key + "_traceback", None)
+        print(key, "ok", flush=True)
+        return out
+
+    return wrapped
+
+
 try:
     phase("import")
     import numpy as np
     import torch
     import dgl
+    import matplotlib
     from dgl.data.utils import save_graphs
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     log.update(torch=torch.__version__, dgl=dgl.__version__, numpy=np.__version__, device=device,
-               gpu=torch.cuda.get_device_name(0) if device == "cuda" else None)
+               gpu=torch.cuda.get_device_name(0) if device == "cuda" else None, matplotlib=matplotlib.__version__)
     if job.get("device") and job["device"] != device:
         raise RuntimeError("the job asks for " + job["device"] + ", this process has " + device)
 
@@ -633,6 +657,9 @@ try:
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
     det = CurvGADDetector(train_config, model_config, data)
+    # CurvGAD's plot at the end of train() (models/curvgad_detector.py line 588) reads five numpy arrays and changes
+    # nothing; a matplotlib error there would end train() before any score is written, so it is recorded instead
+    det.generate_plots = nonfatal(det.generate_plots, "plots")
     t_train = time.time()
     out = det.train()
     log["train_s"] = time.time() - t_train

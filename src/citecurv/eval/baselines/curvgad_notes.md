@@ -34,7 +34,7 @@ uv venv -p 3.12 /content/curvgad_env              # separate from Colab's preins
 uv pip install -p /content/curvgad_env/bin/python \
   "torch==2.2.1" "numpy==1.26.4" "dgl==2.1.0" "torchdata==0.7.1" pyyaml pydantic \
   "geoopt==0.5.1" "torch_geometric==2.6.1" "GraphRicciCurvature==0.5.3.2" "scipy<=1.13.1" \
-  scikit-learn pandas networkx matplotlib seaborn psutil sympy catboost openpyxl
+  scikit-learn pandas networkx "matplotlib==3.10.9" seaborn psutil sympy catboost openpyxl
 git clone https://github.com/karish-grover/curvgad /content/curvgad
 git -C /content/curvgad checkout 81a9d94a0bc023ebc1eb551e2b515819f46ba0d2
 ```
@@ -53,6 +53,12 @@ If no matching CUDA wheel exists any more, run on a CPU high-RAM runtime with th
 section 4 (dense N x N work, see R3).
 
 Record in the run log: `pip freeze`, the CurvGAD commit, GPU type, wall-clock per epoch, peak memory.
+
+matplotlib is pinned to 3.10.9 (inside CurvGAD's `matplotlib>=3.5.0`; a cp312 wheel that needs numpy>=1.23): from
+3.11 on, CurvGAD's legend call at the end of `train()` is an error (R9). The driver records a failing plot in the
+run log (`plots`, with the traceback's tail) and carries on, so a plot never costs a run's scores; the plots do not
+enter the scores. `notebooks/55_curvgad.ipynb` starts the full run with a smoke run (2 epochs on the first input,
+outputs on local disk) and starts the full run only when that run ended ok, wrote node scores and drew the plots.
 
 ## 3. Input format the code expects
 
@@ -162,7 +168,8 @@ np.savez(f"/content/drive/.../curvgad_node_scores_seed{seed}.npz", node_ids=z["n
 ```
 
 Hyperparameters are those of the README example (`K 7`, `H32S32E32`, `lr 0.01`, `--use_autoencoder`,
-`--optimizer riemannian_adam`); they belong in `configs` (`baselines.curvgad`).
+`--optimizer riemannian_adam`); they belong in `configs` (`baselines.curvgad`). The `drop_rate` key is ignored by
+CurvGAD's model (R10): training runs with dropout 0.5, as the released code does.
 
 Back in a citecurv env, map node scores to events with the same rule as the PyGOD tier:
 
@@ -211,6 +218,18 @@ loudly instead of silently dropping events.
   anything else builds `geoopt.optim.RiemannianAdam`); `train()` returns the test metrics of the last completed
   epoch, not of the best validation epoch; `train()` saves `plots/<name>_anomaly_scores_vs_curvature.png` and
   fails if `plots/` is missing; `benchmark.py` seeds with 3407 + 10 t, our runs use configs `seed_list`.
+- **R9 matplotlib 3.11 breaks the plot.** `generate_plots` (`curvgad_detector.py` line 588) calls
+  `fig.legend([l1, l2, l3, l4, l5], labels=[...])`, handles by position and labels by keyword; matplotlib 3.10 only
+  warns, 3.11 raises "When passing handles and labels, they must both be passed positionally or both as keywords".
+  The plot is the last step of `train()` before `return test_score`, so the error ends `train()` and no scores are
+  written. Found in the D2 run of 2026-12-02, where the unpinned `matplotlib` resolved to 3.11.2. Fix: the 3.10.9
+  pin (section 2) and the driver's non-fatal plot record (`plots` in the run log). The plot reads five numpy arrays
+  and `dataset_name` and changes no model state; the driver's scores come from its own forward pass in eval mode.
+- **R10 `drop_rate` is ignored.** `CurvGADDetector` builds both models with `CurvGAD(**model_config)`; class
+  `CurvGAD` (`models/curvgad_gnn.py`) takes `dropout_rate` (default 0.5) and swallows other keys in `**kwargs`, so
+  our `model_config` key `drop_rate` (0.0, as in the README example) never reaches it. `benchmark.py` passes
+  `drop_rate` too, so the released code also trains with dropout 0.5; our runs match it. Dropout is off in the eval
+  mode of the score step.
 
 ## 7. Open decisions (PROVISIONAL until Maor decides)
 
