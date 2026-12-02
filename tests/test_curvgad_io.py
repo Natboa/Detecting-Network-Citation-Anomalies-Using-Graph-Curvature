@@ -837,6 +837,44 @@ def test_notebook_sealed_env_puts_the_cuda_wheels_on_the_loader_path(tmp_path, m
     assert "env=sealed_env()" in popen[:popen.index("\n", popen.index("cwd=")) + 1]
 
 
+# ----------------------------------------------------------------------------- D2 kernel variables (2026-12-02): the
+# full run of 10:51 on an L4 failed in every driver run at CurvGAD's `import matplotlib.pyplot` ("Key backend:
+# 'module://matplotlib_inline.backend_inline' is not a valid value for backend"): sealed_env() copied the Colab
+# kernel's MPLBACKEND, a backend that exists only in the kernel's Python, into the sealed venv.
+
+def test_notebook_sealed_env_keeps_the_kernels_matplotlib_and_jupyter_variables_out(tmp_path, monkeypatch):
+    # broken: the kernel's MPLBACKEND (matplotlib_inline) reaches the sealed runs again, the sealed runs get no
+    # headless backend when the kernel sets none, another variable only the kernel's Python, IPython or Jupyter reads
+    # (its startup file, user base, IPython folder, matplotlib config folder, JPY_* and JUPYTER_*) reaches the sealed
+    # venv, or the cleanup drops the runtime's CUDA, loader or shell variables
+    import os
+
+    c3 = _cell_with("def sealed_env(")
+    fn = c3[c3.index("def sealed_env("):c3.index("def kill_live_driver(")]
+    monkeypatch.chdir(tmp_path)
+    prefix, _ = (p.relative_to(tmp_path) for p in _cuda_venv(tmp_path))
+    kernel_only = {"MPLCONFIGDIR": "/root/.config/kernel-matplotlib", "PYTHONSTARTUP": "/etc/kernel_startup.py",
+                   "PYTHONUSERBASE": "/root/.local", "IPYTHONDIR": "/root/.ipython", "JPY_PARENT_PID": "77",
+                   "JPY_SESSION_NAME": "/content/55_curvgad.ipynb", "JUPYTER_PLATFORM_DIRS": "1"}
+    kept = {"CUDA_VERSION": "12.2.140", "NVIDIA_VISIBLE_DEVICES": "all", "CUDA_VISIBLE_DEVICES": "0",
+            "CLICOLOR": "1", "TF_CPP_MIN_LOG_LEVEL": "1", "UV_CACHE_DIR": "/content/uv_cache"}
+    monkeypatch.setenv("MPLBACKEND", "module://matplotlib_inline.backend_inline")
+    for k, v in {**kernel_only, **kept}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/usr/lib64-nvidia")
+    ns = {"os": os, "CI": CI, "ENV_DIR": prefix}
+    exec(fn, ns)
+    env = ns["sealed_env"]()
+    assert env["MPLBACKEND"] == "Agg"  # headless; CurvGAD's train() saves its plots with savefig
+    assert sorted(set(kernel_only) & set(env)) == []  # names only: a failure never prints the whole environment
+    assert {k: env.get(k) for k in kept} == kept
+    assert env["PATH"] == os.environ["PATH"]
+    assert env["LD_LIBRARY_PATH"] == CI.sealed_ld_library_path(prefix, "/usr/lib64-nvidia")
+    assert "PYTHONPATH" not in env and env["PYTHONNOUSERSITE"] == "1"
+    monkeypatch.delenv("MPLBACKEND")  # a kernel without MPLBACKEND: the sealed runs still draw with Agg
+    assert ns["sealed_env"]()["MPLBACKEND"] == "Agg"
+
+
 def test_notebook_cuda_check_records_the_loader_path_and_missing_libraries():
     # broken: a failed check again shows only the import traceback, not which CUDA libraries the venv lacks or which
     # ones the 2.2.1 libraries still cannot resolve (ldd), so the next recheck fails blind

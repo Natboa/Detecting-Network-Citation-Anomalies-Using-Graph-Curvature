@@ -447,6 +447,14 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
   the runtime's own entries kept after them), for the check and every driver run. The check record also holds
   `missing_cuda_libs`, `ld_library_path` and `ldd_not_found` (ldd of `libdgl.so` and the 2.2.1 libraries), so a
   further missing library (for example `libcuda.so.1`) is named in the record.
+  Kernel variables (2026-12-02): the full D2 run of 10:51 on an L4 passed the build and the CUDA DGL check, then every
+  driver run failed in about 4 s at CurvGAD's `import matplotlib.pyplot` ("Key backend:
+  'module://matplotlib_inline.backend_inline' is not a valid value for backend"): `sealed_env()` had copied the Colab
+  kernel's `MPLBACKEND`, a backend that exists only in the kernel's Python. `sealed_env()` now sets `MPLBACKEND=Agg`
+  and leaves out what only the kernel's Python, IPython, Jupyter or matplotlib read (`PYTHONPATH`, `PYTHONHOME`,
+  `VIRTUAL_ENV`, `PYTHONSTARTUP`, `PYTHONUSERBASE`, `IPYTHONDIR`, `MPLCONFIGDIR`, `JPY_*`, `JUPYTER_*`); CUDA, loader
+  and shell variables are kept. The environment recipe and its key (`ENV_KEY`) did not change, so a tar saved under
+  that key is restored.
 - **D3 L4** re-scores of the three injected streams with seed 0's TGN, L4 on the stack of the stored seed-0 scores,
   `MAX_HOURS` 3 (the plan's 5 covered D2 too, which now runs in its own session). Each re-score writes `done.json`; a rerun skips a realisation whose `done.json` still matches. After
   r = 0 the pre-cutoff `p_link` is checked against the stored seed-0 scores before r = 1 starts.
