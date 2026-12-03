@@ -672,6 +672,68 @@ def test_step_cells_release_the_runtime_on_any_error(tmp_path):
     assert len(released2) == 1  # stop() released already; the handler does not release twice
 
 
+def _raise_in_calibration():
+    raise KeyError("scores.parquet has no column 'total'")
+
+
+def _error_files(root):
+    return sorted((root / "errors").glob("error_*.txt")) if (root / "errors").exists() else []
+
+
+def test_step_error_is_written_to_drive_before_the_release(tmp_path):
+    # broken (D3 CPU r = 0, 2026-12-03): the handler released the runtime while the Colab page was disconnected after
+    # a laptop sleep, so the traceback was shown to nobody and was lost; it now goes to a file on Drive first
+    shell, seen = _Shell(), []
+    g = _helpers(tmp_path, get_ipython=lambda: shell,
+                 release=lambda why: seen.append((why, _error_files(g["S45"]))))
+    g["release_on_error"]("D3 CPU")
+    try:
+        _raise_in_calibration()
+    except KeyError as e:
+        shell.handler(shell, KeyError, e, e.__traceback__)
+    assert len(seen) == 1 and "D3 CPU" in seen[0][0]
+    files = seen[0][1]
+    assert len(files) == 1, "the error file exists when release() is called"
+    assert re.fullmatch(r"error_D3-CPU_\d{8}-\d{6}\.txt", files[0].name), files[0].name
+    text = files[0].read_text(encoding="utf-8")
+    assert "step: D3 CPU" in text and "time:" in text
+    assert "Traceback" in text and "_raise_in_calibration" in text  # the full traceback, with its frames
+    assert "KeyError" in text and "has no column 'total'" in text
+    shell.handler(shell, KeyError, KeyError("again"), None)
+    assert len(seen) == 1 and len(_error_files(g["S45"])) == 1  # one release, one file
+
+
+def test_step_error_goes_under_its_own_track(tmp_path):
+    for step, root in (("D0", "S44"), ("D1", "S44"), ("D1b", "S44"), ("D3.0", "S45"), ("D3 L4", "S45"), ("D4", "S45")):
+        shell, released = _Shell(), []
+        g = _helpers(tmp_path / step.replace(" ", "_"), get_ipython=lambda: shell, release=released.append)
+        g["release_on_error"](step)
+        shell.handler(shell, ValueError, ValueError("boom"), None)
+        assert len(_error_files(g[root])) == 1, step
+        assert len(released) == 1, step
+
+
+def test_stop_writes_its_reason_to_drive_before_the_release(tmp_path):
+    seen = []
+    g = _helpers(tmp_path, get_ipython=lambda: _Shell(), release=lambda why: seen.append(_error_files(g["S45"])))
+    g["release_on_error"]("D3 CPU")
+    with pytest.raises(RuntimeError, match="STOP"):
+        g["stop"]("inj0: an injected cell fitted other objects")
+    assert len(seen) == 1 and len(seen[0]) == 1
+    text = seen[0][0].read_text(encoding="utf-8")
+    assert "step: D3 CPU" in text and "STOP: inj0: an injected cell fitted other objects" in text
+
+
+def test_a_failed_error_write_still_releases(tmp_path):
+    shell, released = _Shell(), []
+    g = _helpers(tmp_path, get_ipython=lambda: shell, release=released.append)
+    g["S45"].parent.mkdir(parents=True, exist_ok=True)
+    g["S45"].write_text("a file where the folder should be")  # the error file cannot be written
+    g["release_on_error"]("D3 CPU")
+    shell.handler(shell, ValueError, ValueError("boom"), None)
+    assert len(released) == 1
+
+
 def test_helper_stops_release_the_runtime(tmp_path):
     # broken (final review I1): vmrss_check, verify_manifest and drive_budget_check raised without the release
     class Mem:
