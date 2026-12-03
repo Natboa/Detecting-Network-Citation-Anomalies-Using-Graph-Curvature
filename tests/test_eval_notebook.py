@@ -809,3 +809,65 @@ def test_d4_turns_a_bad_curvgad_file_into_a_failed_record():
     tries = [n for n in ast.walk(fn) if isinstance(n, ast.Try)]
     assert tries and any("curvgad_records" in ast.unparse(t.body[0]) for t in tries)
     assert any("curvgad_failed_record" in ast.unparse(h) for t in tries for h in t.handlers)
+
+
+def _host_cell():
+    """(index, source) of the helpers cell that defines host_fingerprint (cell 3)."""
+    found = [(i, src) for i, src in indexed_code_cells() if re.search(r"^def host_fingerprint\(", src, re.M)]
+    assert len(found) == 1, [i for i, _ in found]
+    return found[0]
+
+
+def _host_fingerprint_fn(monkeypatch, runtime_text):
+    """host_fingerprint() of cell 3, with its module-level names, run against a stand-in numpy whose
+    show_runtime() prints runtime_text[0] (a test changes it between calls, as a library loaded mid-run does)."""
+    import sys
+    import types
+
+    _, src = _host_cell()
+    tree = _tree(src)
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "host_fingerprint")
+    used = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)}
+    def names(n):
+        return {t.id for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)}
+
+    keep = [n for n in tree.body if isinstance(n, (ast.Assign, ast.AnnAssign)) and names(n) & used]
+    fake = types.ModuleType("numpy")
+    fake.__version__ = "2.0.2"
+    fake.show_runtime = lambda: print(runtime_text[0])
+    monkeypatch.setitem(sys.modules, "numpy", fake)
+    import io
+
+    g = {"os": os, "open": lambda *a, **k: io.StringIO("model name\t: Intel(R) Xeon(R) CPU @ 2.20GHz\n")}
+    exec(compile(ast.Module(body=keep + [fn], type_ignores=[]), "50_eval cell 3", "exec"), g)
+    return g["host_fingerprint"]
+
+
+def test_host_fingerprint_is_one_per_session(monkeypatch):
+    # broken (D3 CPU r = 0 twice on 2026-12-03): np.show_runtime() lists the thread-pool libraries loaded so far, so
+    # a fingerprint taken again after the first model cell differs; run_base_cells named the base folder after each
+    # cell's tags["host"], so full_0 went to one host_ folder and the other four base cells to another, and the
+    # calibration gate (BASE_DIR, fixed once) found no base no_curvature_0
+    from citecurv.eval.inject_run import host_key
+
+    runtime_text = ["SIMD AVX2 | openblas 0.3.27 pthreads"]
+    fp = _host_fingerprint_fn(monkeypatch, runtime_text)
+    first = fp()
+    runtime_text[0] += " | libgomp 1.0 openmp (loaded by the first model cell)"
+    later = fp()
+    assert later == first and host_key(later) == host_key(first)
+    later["cpu"] = "changed by a caller"
+    assert fp() == first  # a caller cannot change the session's fingerprint
+
+
+def test_host_fingerprint_is_taken_in_cell_3_before_any_model_library():
+    # the session's one fingerprint is taken where cell 3 runs (after the BLAS pin and the install, before any model
+    # cell imports torch, xgboost or PyGOD), so a later session on the same machine type gets the same base folder
+    i, src = _host_cell()
+    tree = _tree(src)
+    top_calls = [n for n in tree.body if isinstance(n, (ast.Expr, ast.Assign)) and isinstance(n.value, ast.Call)
+                 and _callee(n.value) == "host_fingerprint"]
+    assert top_calls, "cell 3 never calls host_fingerprint() at its top level"
+    for j, other in indexed_code_cells():
+        if j != i:
+            assert "show_runtime" not in other, f"cell {j} reads np.show_runtime() itself"
