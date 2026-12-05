@@ -1,0 +1,6 @@
+group,level,method,kind,n_seeds,n_pos,n,AUROC,AP,P@100,R@1000,seed varies,ΔAP vs full,ΔAUROC vs full,ΔP@100 vs full
+matrix,real,full,model,5,2255.0,835072.0,0.618 ± 0.002,0.004 ± 0.000,0.000 ± 0.000,0.002 ± 0.000,"TGN checkpoint, s_curvdyn subsample",,,
+matrix,real,no_curvature,model,5,2255.0,835072.0,0.580 ± 0.007,0.004 ± 0.000,0.000 ± 0.000,0.002 ± 0.000,TGN checkpoint,-0.000 ± 0.000,-0.038 ± 0.005,0.000 ± 0.000
+matrix,real,forman_only,model,5,2255.0,835072.0,0.580 ± 0.007,0.004 ± 0.000,0.000 ± 0.000,0.002 ± 0.000,"TGN checkpoint, s_curvdyn subsample",-0.000 ± 0.000,-0.038 ± 0.005,0.000 ± 0.000
+matrix,real,no_temporal,model,5,2255.0,835072.0,0.604 ± 0.000,0.003 ± 0.000,0.000 ± 0.000,0.000 ± 0.000,s_curvdyn subsample only,-0.001 ± 0.000,-0.014 ± 0.002,0.000 ± 0.000
+matrix,real,full_learned,model,5,2255.0,835072.0,0.646 ± 0.007,0.004 ± 0.000,0.006 ± 0.005,0.002 ± 0.001,"TGN checkpoint, s_curvdyn subsample",0.000 ± 0.000,0.028 ± 0.008,0.006 ± 0.005

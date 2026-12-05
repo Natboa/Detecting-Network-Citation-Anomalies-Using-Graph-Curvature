@@ -1,0 +1,15 @@
+group,level,method,kind,n_seeds,n_pos,n,AUROC,AP,P@100,R@1000
+matrix,real,full,model,5,2255.0,835072.0,0.618 ± 0.002,0.004 ± 0.000,0.000 ± 0.000,0.002 ± 0.000
+matrix,real,full_learned,model,5,2255.0,835072.0,0.646 ± 0.007,0.004 ± 0.000,0.006 ± 0.005,0.002 ± 0.001
+matrix,real,no_curvature,model,5,2255.0,835072.0,0.580 ± 0.007,0.004 ± 0.000,0.000 ± 0.000,0.002 ± 0.000
+matrix,real,xgboost,baseline,1,2255.0,835072.0,0.675,0.005,0.010,0.004
+matrix,real,dst_age,control,5,2255.0,835072.0,0.671 ± 0.000,0.005 ± 0.000,0.000 ± 0.000,0.000 ± 0.000
+matrix,real,tier1_rank_avg,baseline,1,2255.0,835072.0,0.629,0.005,0.000,0.003
+matrix,real,citing_ref_count,control,5,2255.0,835072.0,0.590 ± 0.000,0.004 ± 0.000,0.140 ± 0.000,0.010 ± 0.000
+matrix,real,tier1_venue_gini,baseline,1,2255.0,835072.0,0.586,0.004,0.000,0.010
+matrix,real,coupling_share,control,5,2255.0,835072.0,0.627 ± 0.000,0.004 ± 0.000,0.000 ± 0.000,0.000 ± 0.000
+matrix,real,tier1_ref_overlap,baseline,1,2255.0,835072.0,0.589,0.004,0.010,0.002
+matrix,real,cola,baseline,1,2255.0,835072.0,0.543,0.003,0.000,0.000
+matrix,real,tier1_burst_z,baseline,1,2255.0,835072.0,0.536,0.003,0.000,0.001
+matrix,real,ref_known,control,5,2255.0,835072.0,0.524 ± 0.000,0.003 ± 0.000,0.000 ± 0.000,0.000 ± 0.000
+matrix,real,cited_ref_count,control,5,2255.0,835072.0,0.533 ± 0.000,0.003 ± 0.000,0.010 ± 0.000,0.002 ± 0.000

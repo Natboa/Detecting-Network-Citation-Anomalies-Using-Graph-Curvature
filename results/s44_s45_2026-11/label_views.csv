@@ -1,0 +1,76 @@
+group,level,method,kind,rows,view,n_seeds,n,n_pos,AUROC,AP,P@100
+matrix,real,full,model,scored,all,5,835072.0,2255.0,0.618 ± 0.002,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,scored,citing_side,5,834353.0,1536.0,0.616 ± 0.002,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,scored,cited_side,5,833536.0,719.0,0.624 ± 0.004,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,scored,per_citing_paper,5,38829.0,84.0,0.657 ± 0.004,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,scored,per_cited_paper,5,217209.0,198.0,0.618 ± 0.003,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,cold-start,all,5,364375.0,1525.0,0.620 ± 0.000,0.005 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,cold-start,citing_side,5,363679.0,829.0,0.587 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,cold-start,cited_side,5,363546.0,696.0,0.658 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,cold-start,per_citing_paper,5,37613.0,84.0,0.671 ± 0.000,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,full,model,cold-start,per_cited_paper,5,314696.0,563.0,0.654 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,no_curvature,model,scored,all,5,835072.0,2255.0,0.580 ± 0.007,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,no_curvature,model,scored,citing_side,5,834353.0,1536.0,0.573 ± 0.005,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,no_curvature,model,scored,cited_side,5,833536.0,719.0,0.595 ± 0.014,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,no_curvature,model,scored,per_citing_paper,5,38829.0,84.0,0.607 ± 0.006,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,no_curvature,model,scored,per_cited_paper,5,217209.0,198.0,0.539 ± 0.015,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,scored,all,5,835072.0,2255.0,0.580 ± 0.007,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,scored,citing_side,5,834353.0,1536.0,0.573 ± 0.005,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,scored,cited_side,5,833536.0,719.0,0.595 ± 0.014,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,scored,per_citing_paper,5,38829.0,84.0,0.607 ± 0.006,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,scored,per_cited_paper,5,217209.0,198.0,0.539 ± 0.015,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,cold-start,all,5,364375.0,1525.0,0.453 ± 0.000,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,cold-start,citing_side,5,363679.0,829.0,0.440 ± 0.000,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,cold-start,cited_side,5,363546.0,696.0,0.469 ± 0.000,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,cold-start,per_citing_paper,5,37613.0,84.0,0.407 ± 0.000,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,forman_only,model,cold-start,per_cited_paper,5,314696.0,563.0,0.466 ± 0.000,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,scored,all,5,835072.0,2255.0,0.604 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,scored,citing_side,5,834353.0,1536.0,0.601 ± 0.000,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,scored,cited_side,5,833536.0,719.0,0.609 ± 0.000,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,scored,per_citing_paper,5,38829.0,84.0,0.643 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,scored,per_cited_paper,5,217209.0,198.0,0.627 ± 0.000,0.001 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,cold-start,all,5,364375.0,1525.0,0.620 ± 0.000,0.005 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,cold-start,citing_side,5,363679.0,829.0,0.587 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,cold-start,cited_side,5,363546.0,696.0,0.658 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,cold-start,per_citing_paper,5,37613.0,84.0,0.671 ± 0.000,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,no_temporal,model,cold-start,per_cited_paper,5,314696.0,563.0,0.654 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,scored,all,5,835072.0,2255.0,0.646 ± 0.007,0.004 ± 0.000,0.006 ± 0.005
+matrix,real,full_learned,model,scored,citing_side,5,834353.0,1536.0,0.662 ± 0.009,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,scored,cited_side,5,833536.0,719.0,0.612 ± 0.009,0.001 ± 0.000,0.006 ± 0.005
+matrix,real,full_learned,model,scored,per_citing_paper,5,38829.0,84.0,0.704 ± 0.010,0.005 ± 0.000,0.004 ± 0.005
+matrix,real,full_learned,model,scored,per_cited_paper,5,217209.0,198.0,0.676 ± 0.008,0.002 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,cold-start,all,5,364375.0,1525.0,0.620 ± 0.000,0.005 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,cold-start,citing_side,5,363679.0,829.0,0.587 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,cold-start,cited_side,5,363546.0,696.0,0.658 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,cold-start,per_citing_paper,5,37613.0,84.0,0.671 ± 0.000,0.004 ± 0.000,0.000 ± 0.000
+matrix,real,full_learned,model,cold-start,per_cited_paper,5,314696.0,563.0,0.654 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,cola,baseline,scored,all,1,835072.0,2255.0,0.543,0.003,0.000
+matrix,real,cola,baseline,scored,citing_side,1,834353.0,1536.0,0.528,0.002,0.000
+matrix,real,cola,baseline,scored,cited_side,1,833536.0,719.0,0.575,0.001,0.000
+matrix,real,cola,baseline,scored,per_citing_paper,1,38829.0,84.0,0.554,0.003,0.000
+matrix,real,cola,baseline,scored,per_cited_paper,1,217209.0,198.0,0.528,0.001,0.000
+matrix,real,tier1_burst_z,baseline,scored,all,1,835072.0,2255.0,0.536,0.003,0.000
+matrix,real,tier1_burst_z,baseline,scored,citing_side,1,834353.0,1536.0,0.511,0.002,0.000
+matrix,real,tier1_burst_z,baseline,scored,cited_side,1,833536.0,719.0,0.588,0.001,0.000
+matrix,real,tier1_burst_z,baseline,scored,per_citing_paper,1,38829.0,84.0,0.488,0.002,0.000
+matrix,real,tier1_burst_z,baseline,scored,per_cited_paper,1,217209.0,198.0,0.653,0.002,0.000
+matrix,real,tier1_rank_avg,baseline,scored,all,1,835072.0,2255.0,0.629,0.005,0.000
+matrix,real,tier1_rank_avg,baseline,scored,citing_side,1,834353.0,1536.0,0.562,0.002,0.000
+matrix,real,tier1_rank_avg,baseline,scored,cited_side,1,833536.0,719.0,0.774,0.003,0.000
+matrix,real,tier1_rank_avg,baseline,scored,per_citing_paper,1,38829.0,84.0,0.608,0.003,0.000
+matrix,real,tier1_rank_avg,baseline,scored,per_cited_paper,1,217209.0,198.0,0.746,0.002,0.000
+matrix,real,tier1_ref_overlap,baseline,scored,all,1,835072.0,2255.0,0.589,0.004,0.010
+matrix,real,tier1_ref_overlap,baseline,scored,citing_side,1,834353.0,1536.0,0.568,0.002,0.000
+matrix,real,tier1_ref_overlap,baseline,scored,cited_side,1,833536.0,719.0,0.633,0.002,0.010
+matrix,real,tier1_ref_overlap,baseline,scored,per_citing_paper,1,38829.0,84.0,0.581,0.003,0.000
+matrix,real,tier1_ref_overlap,baseline,scored,per_cited_paper,1,217209.0,198.0,0.618,0.001,0.000
+matrix,real,tier1_venue_gini,baseline,scored,all,1,835072.0,2255.0,0.586,0.004,0.000
+matrix,real,tier1_venue_gini,baseline,scored,citing_side,1,834353.0,1536.0,0.521,0.002,0.000
+matrix,real,tier1_venue_gini,baseline,scored,cited_side,1,833536.0,719.0,0.725,0.002,0.000
+matrix,real,tier1_venue_gini,baseline,scored,per_citing_paper,1,38829.0,84.0,0.577,0.003,0.010
+matrix,real,tier1_venue_gini,baseline,scored,per_cited_paper,1,217209.0,198.0,0.639,0.002,0.000
+matrix,real,xgboost,baseline,scored,all,1,835072.0,2255.0,0.675,0.005,0.010
+matrix,real,xgboost,baseline,scored,citing_side,1,834353.0,1536.0,0.690,0.003,0.000
+matrix,real,xgboost,baseline,scored,cited_side,1,833536.0,719.0,0.643,0.002,0.010
+matrix,real,xgboost,baseline,scored,per_citing_paper,1,38829.0,84.0,0.682,0.005,0.010
+matrix,real,xgboost,baseline,scored,per_cited_paper,1,217209.0,198.0,0.666,0.002,0.020

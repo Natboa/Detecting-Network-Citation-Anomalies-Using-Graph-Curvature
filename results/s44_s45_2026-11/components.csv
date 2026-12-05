@@ -1,0 +1,5 @@
+group,level,component,n_seeds,weight,AUROC alone,AP alone,mean w*z on top-100
+matrix,real,s_embed,5,0.300 ± 0.071,0.580 ± 0.007,0.004 ± 0.000,6.453 ± 1.667
+matrix,real,s_geom,5,0.700 ± 0.071,0.604 ± 0.000,0.003 ± 0.000,0.342 ± 0.058
+matrix,real,s_temp,5,0.000 ± 0.000,0.494 ± 0.000,0.003 ± 0.000,0.000 ± 0.000
+matrix,real,s_curvdyn,5,0.000 ± 0.000,0.510 ± 0.008,0.003 ± 0.000,0.000 ± 0.000

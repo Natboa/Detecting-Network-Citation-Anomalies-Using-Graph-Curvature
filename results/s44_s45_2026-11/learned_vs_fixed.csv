@@ -1,0 +1,2 @@
+group,level,cell,AP fixed (full),AP learned,ΔAP learned - fixed,AUROC fixed (full),AUROC learned,ΔAUROC learned - fixed
+matrix,real,full_learned,0.004 ± 0.000,0.004 ± 0.000,0.000 ± 0.000,0.618 ± 0.002,0.646 ± 0.007,0.028 ± 0.008

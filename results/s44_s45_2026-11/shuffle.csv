@@ -1,0 +1,2 @@
+group,level,seeds,AP full,AP shuffled,AUROC full,AUROC shuffled,P@100 full,P@100 shuffled,chance AP (prevalence),chance AUROC
+matrix,real,0,0.004,0.004,0.620,0.595,0.000,0.000,0.0027,0.500

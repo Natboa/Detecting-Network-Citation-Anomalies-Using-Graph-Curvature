@@ -1,0 +1,4 @@
+group,level,metric,full,no_curvature,delta (full - no_curv),per-seed deltas,n_seeds,chance level,verdict,interval verdict
+matrix,real,AP,0.004 ± 0.000,0.004 ± 0.000,0.000 ± 0.000,"s0: +0.0002, s1: +0.0003, s2: +0.0003, s3: +0.0003, s4: +0.0003",5,0.0027,outside seed noise,"interval spans 0 [-0.0000, +0.0006]"
+matrix,real,AUROC,0.618 ± 0.002,0.580 ± 0.007,0.038 ± 0.005,"s0: +0.0331, s1: +0.0394, s2: +0.0416, s3: +0.0320, s4: +0.0429",5,0.500,outside seed noise,"interval excludes 0 [+0.0050, +0.0621]"
+matrix,real,P@100,0.000 ± 0.000,0.000 ± 0.000,0.000 ± 0.000,"s0: +0.0000, s1: +0.0000, s2: +0.0000, s3: +0.0000, s4: +0.0000",5,0.0027,within seed noise,no interval
