@@ -169,10 +169,13 @@ def validation_sign(full_scores, frame, event_labels) -> int:
     return int(sign)
 
 
-def _family_scores(method_kind, scores, run, event_labels, neutral=None):
-    """(filled total, raw directed score, cold total or None, direction or None), each keyed by event_id."""
+def _family_scores(method_kind, scores, run, event_labels, neutral=None, sign=None):
+    """(filled total, raw directed score, cold total or None, direction or None), each keyed by event_id. sign: a
+    direction fixed before the run (+1 or -1) in place of the family's rule (validation sign or +1); None keeps it."""
     if method_kind not in METHOD_KINDS:
         raise ValueError(f"method_kind must be one of {METHOD_KINDS}, not {method_kind!r}")
+    if sign is not None and sign not in (1, -1):
+        raise ValueError(f"sign must be None, 1 or -1, not {sign!r}")
     if method_kind == "model":
         src = run if scores is None else scores
         tot = _frame_series(src, "total")
@@ -181,7 +184,8 @@ def _family_scores(method_kind, scores, run, event_labels, neutral=None):
         return tot, tot, cold, None
     if scores is None:
         raise ValueError(f"a {method_kind} method needs its (event_id, score) frame")
-    sign = validation_sign(run, scores, event_labels) if method_kind in ("control", "tier1") else 1
+    if sign is None:
+        sign = validation_sign(run, scores, event_labels) if method_kind in ("control", "tier1") else 1
     filled = as_scores_frame(run, scores, sign=sign, nan_rule=FAMILY_RULES[method_kind], neutral=neutral)
     ids = filled["event_id"].to_numpy(dtype=np.int64)
     raw = (sign * _frame_series(scores)).reindex(ids)
@@ -309,20 +313,21 @@ def cross_group_reference_share(events, truth, works, field_col="field") -> dict
 
 def injection_record(method, method_kind, scores, truth, event_labels, run_dir, *, injection_seed, snapshot,
                      ks=(100, 1000), slice_ids=None, neutral=None, cross_group=None, min_scored=40,
-                     inputs=()) -> dict:
+                     inputs=(), sign=None) -> dict:
     """Kind "injection" record of one method on one realisation (module docstring).
 
     method_kind: "model" (scores None: the run folder's own total and total_cold), "control", "tier1" or
     "baseline" (scores: the method's (event_id, score) frame, scored on the rows of run_dir, the realisation's
     `full` run). slice_ids: slice work ids (adds the primary view); cross_group: cross_group_reference_share's
-    result; min_scored: a group with fewer scored planted rows carries short = True ("too few scored rows")."""
+    result; min_scored: a group with fewer scored planted rows carries short = True ("too few scored rows");
+    sign: a direction fixed before the run (+1 or -1) instead of the family's rule (C0-a's text cosine)."""
     run_dir = Path(run_dir)
     run = _read_run(run_dir)
     ids = run["event_id"].to_numpy(dtype=np.int64)
     t_ids = truth["event_id"].to_numpy(dtype=np.int64)
     if not np.isin(t_ids, ids).all():
         raise ValueError(f"{int((~np.isin(t_ids, ids)).sum())} planted rows are not rows of {run_dir}")
-    filled, raw, cold_tot, direction = _family_scores(method_kind, scores, run, event_labels, neutral)
+    filled, raw, cold_tot, direction = _family_scores(method_kind, scores, run, event_labels, neutral, sign)
     test = run["split"].to_numpy() == "test"
     coldf = run["cold_start"].to_numpy(dtype=bool)
     part_s, part_c = ids[test & ~coldf], ids[test & coldf]
@@ -430,7 +435,7 @@ def _cartel_boot(prepared, C, n_draws, seed, min_cartels):
 
 
 def cartel_delta(pairs_by_r, truth_by_r, members_by_r, event_labels, *, events_by_r, slice_ids=None, cold=False,
-                 n_draws=1000, seed=0, min_cartels=5) -> dict:
+                 n_draws=1000, seed=0, min_cartels=5, groups=None) -> dict:
     """metric(a) - metric(b) per planted group and view, pooled over realisations, with a cartel-clustered
     bootstrap (Design notes, "Bootstrap").
 
@@ -445,13 +450,19 @@ def cartel_delta(pairs_by_r, truth_by_r, members_by_r, event_labels, *, events_b
     replacement, computes the delta per realisation with the drawn weights, and averages the realisation deltas
     weighted by their drawn cartel counts (the point estimate weights each realisation by its cartel count). The
     group's cartels without a scored planted row are counted (n_left_out) and stay at weight 1; with fewer than
-    min_cartels clusters there is no interval. Returns {group: {view: {"ap": {...}, "auroc": {...}, n_clusters,
-    n_left_out, n_pos, n_rows, n_draws, note}}}."""
+    min_cartels clusters there is no interval. groups: compute only these planted groups (the truth keeps every
+    group, so the other groups' planted rows still leave each view); None computes all. Returns {group: {view:
+    {"ap": {...}, "auroc": {...}, n_clusters, n_left_out, n_pos, n_rows, n_draws, note}}}."""
     col = "total_cold" if cold else "total"
     rs = sorted(pairs_by_r)
     all_truth = pd.concat([truth_by_r[r] for r in rs], ignore_index=True)
+    todo = _groups(all_truth)
+    if groups is not None:
+        todo = [g for g in todo if g in {str(x) for x in groups}]
+        if not todo:
+            raise ValueError(f"no planted group of {list(groups)} in the truth")
     out = {}
-    for g in _groups(all_truth):
+    for g in todo:
         out[g] = {}
         for vname in (VIEWS if slice_ids is not None else ("all",)):
             prepared, n_clusters, left_out, n_pos, n_rows = [], 0, 0, 0, 0
@@ -882,7 +893,9 @@ class _Realisation:
             return _read_run(self.cells[method]), self.cells[method] / "scores.parquet"
         fsp = self.frames[method]
         run, fam = self.full_run(), fsp["family"]
-        sign = validation_sign(run, self.frame(method), labels) if fam in ("control", "tier1") else 1
+        sign = fsp.get("sign")  # a direction fixed before the run (C0-a's text cosine), else the family's rule
+        if sign is None:
+            sign = validation_sign(run, self.frame(method), labels) if fam in ("control", "tier1") else 1
         return (as_scores_frame(run, self.frame(method), sign=sign, nan_rule=FAMILY_RULES[fam],
                                 neutral=fsp.get("neutral")), fsp["path"])
 
@@ -945,6 +958,9 @@ def run_report(spec: dict) -> list[dict]:
 
     realis, all_members = [], set()
     for rz in spec.get("realisations") or []:
+        fixed = sorted(m for m, f in (rz.get("frames") or {}).items() if f.get("sign") is not None)
+        if fixed:  # _Realisation.side would honour it while the records below take the family's sign
+            raise ValueError(f"run_report takes no frame with a fixed sign ({fixed}); c0_checks.run_c0 does")
         pdir = Path(rz["planted"])
         _check_planted(pdir)
         truth = pd.read_parquet(pdir / "truth.parquet")

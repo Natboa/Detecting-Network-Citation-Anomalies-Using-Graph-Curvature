@@ -485,3 +485,37 @@ holds S4.3's records), and ends with the Drive flush and the runtime release.
   views or a "too few scored rows" mark. Folders moved aside as `.otherhost.<n>` are only warned about.
 - **On the laptop after D4:** copy `eval/s45/tables` into `results/s44_s45_2026-11/` and the numbers into
   `PROGRESS.md`.
+
+## 13. Idea 1 preparation: the C0 checks (`50_eval`, cell "C0 idea 1")
+
+Three cheap checks before the combined learner (idea 1) is built, chosen by Maor on 2026-12-14. No TGN is trained or
+re-scored. Code: `citecurv.eval.c0_checks` (C0-a, C0-b), `citecurv.eval.source_check` (C0-d); tests:
+`tests/test_c0_checks.py`, `tests/test_source_check.py`, the C0 tests at the end of `tests/test_eval_notebook.py`,
+and `tests/test_c0_cell_dry_run.py`, which runs the cell's own text end to end on the mini fixture.
+
+- **What it answers.** C0-a: do the static text cosine alone, and the model without the TGN (`no_temporal`), find
+  the planted rings as well as the full model? C0-b: is the full model's lead over `tier1_venue_gini` and
+  `tier1_rank_avg` on the age-matched rings outside the noise (paired cartel-clustered intervals, 1000 draws, the
+  clusters and views of `injection_delta.csv`)? C0-d: on samples, do our reference lists and retraction labels agree
+  with a second source?
+- **Session.** One session on CPU High-RAM 2026.07, after D4: cells 1 to 5, the D helpers cell, then the last cell.
+  No `CITECURV_PYGOD`, no `CITECURV_GPU_STEP`. `MAX_HOURS` 6; the error handler and the release work as in section 12,
+  with the error file under `eval/c0_idea1/errors/`.
+- **Order inside the cell.** (1) the manifests of D3.0 and D3 CPU, the three `full_0` run folders, 25 GB free on
+  Drive; (2) the text cosine frames and the three intervals that need only stored scores, tables printed; (3) C0-d,
+  at most 30 minutes; (4) `no_temporal`: one base cell on the natural stream, then one cell per injected stream, each
+  with three gates (the coupling equals D3 CPU's, the cell calibrates like its base cell, its scored and cold test
+  rows equal `full`'s); a failed gate stops at once; (5) the `no_temporal` records and the fourth interval; (6) the
+  tables and C0-d's summary printed in full between `=== FILE <name> sha256 <hash>` and `=== END <name>` lines.
+- **Where it writes.** Only under `eval/c0_idea1/` on Drive (`C0_ROOT`; the write guard `W` allows it). `eval/s45/` is
+  read, never written, so a later D4 table run does not pick these records up. A rerun reuses a record while its input
+  files and settings are unchanged.
+- **C0-d and the outside world.** Only public DOIs leave the runtime, to `api.opencitations.net` (reference lists;
+  its entries carry OpenAlex ids, which is why it was chosen over Crossref's DOI lists) and `api.crossref.org`
+  (`updated-by` entries; only source "publisher" counts as a second record, because Crossref also republishes
+  Retraction Watch's own records). No key, no e-mail address. The check drops a service after 10 failed answers in a
+  row and stops at its time budget; a failed C0-d writes `source_check/error.txt` and the cell goes on.
+- **Before asking for the runtime.** From the laptop: the outside downloads of cell 2 answer (section 12's rule),
+  and one call each to OpenCitations and Crossref answers 200.
+- **On the laptop after the run.** Copy the printed files into `results/c0_idea1_2026-12/`, check each sha256 against
+  its `=== FILE` line, and write the numbers into `PROGRESS.md`.

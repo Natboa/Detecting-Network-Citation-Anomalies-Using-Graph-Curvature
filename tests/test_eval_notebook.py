@@ -871,3 +871,91 @@ def test_host_fingerprint_is_taken_in_cell_3_before_any_model_library():
     for j, other in indexed_code_cells():
         if j != i:
             assert "show_runtime" not in other, f"cell {j} reads np.show_runtime() itself"
+
+
+# ----------------------------------------------------------------------------- C0 idea 1 (Maor, 2026-12-14)
+# The cheap checks before idea 1 (research-improvements.md, section C0) run in one cell after D4. They read eval/s45/
+# and write only under their own root, eval/c0_idea1/ (C0_ROOT), so a later D4 table run (which reads every
+# runs/*/metrics.json under eval/s45/) never picks their records up.
+
+C0_MARK = "# C0 idea 1. "
+
+
+def c0_cell():
+    found = [(i, s) for i, s in indexed_code_cells() if s.startswith(C0_MARK)]
+    assert len(found) == 1, f"{len(found)} C0 idea 1 cells"
+    return found[0]
+
+
+def test_c0_cell_comes_after_d4_and_guards_its_run():
+    # broken: work before the watchdog or the error release (a failed paid runtime left running), the paid parts
+    # before the cheap ones (a stop in the no_temporal cells would lose C0-b and C0-d), or no release at the end
+    i, src = c0_cell()
+    assert i > d_cells()["D4"][0]
+    ast.parse(runnable(src), filename="50_eval C0 idea 1")
+    assert re.search(r"^MAX_HOURS = 6$", src, re.M)
+    lines = [x.strip() for x in src.splitlines()]
+    w = next(k for k, x in enumerate(lines) if x.startswith("watchdog = start_watchdog(MAX_HOURS"))
+    assert lines[w + 1] == 'release_on_error("C0 idea 1")'
+    heavy = ("verify_manifest(", "load_inputs(", "run_c0(", "run_source_check(", "run_base_cells(",
+             "run_injected_cells(")
+    assert src.index("start_watchdog(MAX_HOURS") < min(src.index(h) for h in heavy)
+    order = [src.index("verify_manifest("), src.index("run_c0("), src.index("run_source_check("),
+             src.index("load_inputs("), src.index("run_base_cells("), src.index("run_injected_cells("),
+             src.rindex("run_c0(")]
+    assert order == sorted(order), order
+    code = [x for x in lines if x and not x.startswith("#")]
+    assert code[-1].startswith("release("), code[-1]
+    assert "stop(" in src and "same_scored_rows(" in src and "injected_calibration(" in src
+
+
+def test_c0_cell_writes_only_under_its_own_root():
+    # broken: a C0 record, frame or table written into eval/s45/ (D4's tables would then read it) or eval/matrix/
+    i, src = c0_cell()
+    tree = _tree(src)
+    targets = _scoped_writes(tree)
+    assert targets
+    for what, expr, derived in targets:
+        assert _rooted(expr, derived), f"C0: {what} writes to {ast.unparse(expr)!r} without W(...)"
+    exprs = [e for _, e, _ in targets] + [c.args[0] for g in GUARDED + ("W",) for c in _calls(tree, g) if c.args]
+    exprs += [c.args[1] for c in _calls(tree, "write_c0_tables") if len(c.args) > 1]
+    for e in exprs:
+        s = ast.unparse(e)
+        assert "C0_ROOT" in s and not re.search(r"S45|S44|inj_dir|MATRIX|KEEP_ROOT|matrix", s), f"C0 writes {s}"
+
+
+def test_write_root_guard_takes_the_c0_root(tmp_path):
+    g = _helpers(tmp_path)
+    W, E = g["W"], tmp_path / "drive" / "eval"
+    assert g["C0_ROOT"] == E / "c0_idea1"
+    for p in (E / "c0_idea1" / "inj0" / "runs" / "no_temporal_0", E / "c0_idea1" / "tables" / "x.csv"):
+        assert Path(W(p)) == Path(os.path.normpath(p))
+    for p in (E / "c0_idea1x" / "a.json", E / "c0_idea1" / ".." / "matrix" / "b.json"):
+        with pytest.raises(RuntimeError):
+            W(p)
+
+
+def test_c0_error_goes_under_the_c0_root(tmp_path):
+    # broken: a C0 error file written under eval/s45/errors/ (C0 writes nothing under eval/s45/)
+    shell, released = _Shell(), []
+    g = _helpers(tmp_path, get_ipython=lambda: shell, release=released.append)
+    g["release_on_error"]("C0 idea 1")
+    shell.handler(shell, ValueError, ValueError("boom"), None)
+    assert len(_error_files(g["C0_ROOT"])) == 1 and not _error_files(g["S45"]) and len(released) == 1
+
+
+def test_c0_cell_limits_the_source_check_and_stops_at_the_first_failed_gate():
+    # broken (review 2026-12-14): C0-d with no time limit ahead of the paid cells (a silent service then uses up
+    # MAX_HOURS), or the no_temporal gates read only after all three realisations were paid for
+    i, src = c0_cell()
+    tree = _tree(src)
+    sc = _calls(tree, "run_source_check")
+    assert len(sc) == 1
+    kw = {k.arg: k.value for k in sc[0].keywords}
+    assert isinstance(kw["max_seconds"], ast.Constant) and 0 < kw["max_seconds"].value <= 2400
+    assert {"max_fail", "positive_pool", "rwdb_dois"} <= set(kw)
+    assert "rows_for_parquet(" in src
+    loop = next(n for n in tree.body if isinstance(n, ast.For) and _calls(n, "run_injected_cells"))
+    stops = sorted(c.lineno for c in _calls(loop, "stop"))
+    run_line = _calls(loop, "run_injected_cells")[0].lineno
+    assert len(stops) >= 2 and stops[0] < run_line < stops[-1]  # the coupling gate before the cell, the rest after
