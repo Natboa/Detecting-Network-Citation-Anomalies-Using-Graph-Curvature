@@ -1,0 +1,116 @@
+{
+ "seed": 0,
+ "n_slice_works": 333087,
+ "n_slice_works_without_doi": 39187,
+ "budget": {
+  "max_seconds": 1800,
+  "used_seconds": 466.8117199729995,
+  "max_fail": 10,
+  "exhausted": false,
+  "dropped": []
+ },
+ "references": {
+  "source": "OpenCitations Index API v2, references/doi:<doi>",
+  "n_sampled": 200,
+  "n_ok": 200,
+  "n_not_found": 0,
+  "n_errors": 0,
+  "n_skipped": 0,
+  "n_oc_empty": 65,
+  "n_with_oc_ids": 134,
+  "matched_works": {
+   "n_ours": 4767,
+   "n_oc_openalex": 3586,
+   "both": 3447,
+   "missing_in_ours": 139,
+   "extra_in_ours": 1320,
+   "oc_without_openalex": 11,
+   "extra_in_ours_adjusted": 1309,
+   "share_of_oc_in_ours": 0.9612381483547128,
+   "share_of_ours_in_oc": 0.7230962869729389,
+   "share_of_ours_in_oc_adjusted": 0.7247687132043734,
+   "n_works_missing_any": 67,
+   "n_works_extra_any": 126
+  },
+  "all_ok_works": {
+   "n_ours": 5801,
+   "both": 3447,
+   "missing_in_ours": 139,
+   "extra_in_ours": 2354
+  }
+ },
+ "labels": {
+  "label_list_dois": 14596,
+  "openalex_flag": {
+   "n_works_with_doi": 293900,
+   "labelled_flagged": 615,
+   "labelled_not_flagged": 0,
+   "unlabelled_flagged": 1353,
+   "unlabelled_not_flagged": 291932,
+   "unlabelled_flagged_in_rwdb": 426
+  },
+  "positives": {
+   "source": "Crossref REST API works/<doi>, updated-by (publisher = entries with source publisher)",
+   "pool_size": 1531,
+   "n_sampled": 150,
+   "n_ok": 150,
+   "n_not_found": 0,
+   "n_errors": 0,
+   "n_skipped": 0,
+   "publisher_retraction": 148,
+   "publisher_removal_like": 148,
+   "n_with_updates": 150,
+   "update_types": {
+    "erratum": 2,
+    "retraction": 150
+   },
+   "n_in_slice": 56,
+   "retraction_watch_only": 2,
+   "neither": 0
+  },
+  "flagged_unlabelled": {
+   "source": "Crossref REST API works/<doi>, updated-by (publisher = entries with source publisher)",
+   "pool_size": 1353,
+   "n_sampled": 150,
+   "n_ok": 150,
+   "n_not_found": 0,
+   "n_errors": 0,
+   "n_skipped": 0,
+   "publisher_retraction": 143,
+   "publisher_removal_like": 143,
+   "n_with_updates": 146,
+   "update_types": {
+    "correction": 2,
+    "erratum": 9,
+    "expression_of_concern": 2,
+    "retraction": 146
+   },
+   "pool_in_rwdb": 426,
+   "retraction_watch_any": 18,
+   "neither": 4
+  },
+  "negatives": {
+   "source": "Crossref REST API works/<doi>, updated-by (publisher = entries with source publisher)",
+   "pool_size": 291862,
+   "n_sampled": 100,
+   "n_ok": 86,
+   "n_not_found": 14,
+   "n_errors": 0,
+   "n_skipped": 0,
+   "publisher_retraction": 0,
+   "publisher_removal_like": 0,
+   "n_with_updates": 1,
+   "update_types": {
+    "expression_of_concern": 1
+   },
+   "retraction_watch_any": 0,
+   "publisher_retraction_in_rwdb": 0
+  }
+ },
+ "notes": [],
+ "utc": "2026-12-15 08:08:39",
+ "openalex_flag_stored": true,
+ "positive_pool": "labelled DOIs whose work is in the events, citing or cited (works.parquet and the S1.3 lookup)",
+ "rwdb_retractions": 59325,
+ "commit": "a515fe25b7d7af091d8e17dce0c8070d2c3498fe"
+}
