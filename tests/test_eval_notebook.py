@@ -959,3 +959,186 @@ def test_c0_cell_limits_the_source_check_and_stops_at_the_first_failed_gate():
     stops = sorted(c.lineno for c in _calls(loop, "stop"))
     run_line = _calls(loop, "run_injected_cells")[0].lineno
     assert len(stops) >= 2 and stops[0] < run_line < stops[-1]  # the coupling gate before the cell, the rest after
+
+
+# ----------------------------------------------------------------------------- the combined learner (idea 1, Task 7)
+# Plan docs/superpowers/plans/2026-12-15-idea1-combined-learner.md, Task 7: the cells K0 to K3b, the stage S cells S1,
+# S2f and S2, and the later-stage cells U0, X1, X2, X3, after one helpers cell that narrows the write guard to each
+# step. tests/test_learner_cells_dry_run.py runs their text on a fake Drive; the tests here read their shape.
+
+L_ORDER = ("L helpers", "K0", "K1", "K2", "K3a", "K3r", "K3f", "K3b", "S1", "S2f", "S2", "U0", "X1", "X2", "X3")
+L_MARK = re.compile(r"# (L helpers|K0|K1|K2|K3a|K3r|K3f|K3b|S1|S2f|S2|U0|X1|X2|X3)\. ")
+L_FAMILY = {"K0": "K", "K1": "K", "K2": "K", "K3a": "K", "K3r": "K", "K3f": "K", "K3b": "K", "S1": "S", "S2f": "S",
+            "S2": "S", "U0": "U", "X1": "X", "X2": "X", "X3": "X"}
+L_PHASE = {"K3a": "rehearsal", "K3r": "rehearsal", "K3f": "freeze", "K3b": "final", "S2f": "fit_seed", "S2": "final",
+           "X3": "final"}
+L_AFTER_FREEZE = ("K3b", "S1", "S2f", "S2", "U0", "X1", "X2", "X3")
+L_GUARDED = GUARDED + ("save_learner_table",)
+L_WRITING = L_GUARDED + ("rescore_streams", "gpu_stack", "cross_host_check")  # L helpers that write through W
+L_READ_ONLY = re.compile(r"\bS45\b|\bS44\b|C0_ROOT|MATRIX|\bmatrix\b|READ_ONLY|\binj_dir\(|\bdata_inj\(|"
+                         r"\binfer_inj\(|BASE_ROOT|TGN_INFER_0|TGN_RUN\b")
+
+
+def l_cells() -> dict:
+    """{step: (notebook cell index, source)} of the learner's code cells, in notebook order."""
+    found = {}
+    for i, src in indexed_code_cells():
+        m = L_MARK.match(src)
+        if m:
+            assert m.group(1) not in found, f"two cells for {m.group(1)}"
+            found[m.group(1)] = (i, src)
+    return found
+
+
+def l_helpers(tmp_path, **extra):
+    """The D helpers cell and the L helpers cell executed with the stand-ins of _helpers."""
+    g = _helpers(tmp_path, REPO_DIR=str(tmp_path / "repo"), CUTOFF=19446, **extra)
+    exec(compile(runnable(l_cells()["L helpers"][1]), "50_eval L helpers", "exec"), g)
+    return g
+
+
+def test_learner_cells_follow_c0_in_plan_order():
+    cells = l_cells()
+    assert tuple(cells) == L_ORDER
+    idx = [cells[s][0] for s in L_ORDER]
+    assert idx == sorted(idx) and idx[0] > c0_cell()[0]
+    for step, (_, src) in cells.items():
+        ast.parse(runnable(src), filename=f"50_eval {step}")
+    assert "T0" not in cells  # stage T's cell comes with its own addendum (section 12b)
+
+
+def test_learner_step_cells_guard_their_run():
+    # broken: work before the watchdog or the error release (a failed paid runtime left running), a step without its
+    # write scope, or a step that does not end with the runtime release
+    cells = l_cells()
+    heavy = ("load_inputs(", "run_learner(", "plant_groups(", "infer_tgn(", "rescore_streams(", "run_base_cells(",
+             "run_injected_cells(", "verify_manifest(", "subprocess.run(", "stream_table(", "budget_check(",
+             "cross_host_check(", "check_freeze(")
+    for step, family in L_FAMILY.items():
+        src = cells[step][1]
+        assert re.search(r"^MAX_HOURS = ", src, re.M), f"{step}: no MAX_HOURS"
+        lines = [x.strip() for x in src.splitlines()]
+        w = next(k for k, x in enumerate(lines) if x.startswith("watchdog = start_watchdog(MAX_HOURS"))
+        assert lines[w + 1] == f'release_on_error("{step}")', f"{step}: {lines[w + 1]!r}"
+        scope = src.index("learner_scope(")
+        assert scope < src.index("start_watchdog(MAX_HOURS")
+        assert re.match(rf'learner_scope\("{step}", family="{family}"', src[scope:]), f"{step}: {src[scope:scope + 60]}"
+        first = min((src.index(h) for h in heavy if h in src), default=len(src))
+        assert src.index("start_watchdog(MAX_HOURS") < first, f"{step}: work starts before the watchdog"
+        code = [x for x in lines if x and not x.startswith("#")]
+        assert code[-1].startswith("release("), f"{step} ends with {code[-1]!r}"
+    for node in _tree(cells["L helpers"][1]).body:  # the helper cell defines; it starts and writes nothing
+        assert isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.Assign)), ast.unparse(node)[:80]
+
+
+def test_learner_cells_write_only_through_the_guard():
+    """Every path a learner cell writes is built on W(...) (the helper cell's scoped guard) or goes through a helper
+    that applies W itself, and no write names eval/s44, eval/s45, eval/c0_idea1, eval/matrix or the stored TGN
+    folders."""
+    cells = l_cells()
+    for step, (_, src) in cells.items():
+        tree = _tree(src)
+        targets = _scoped_writes(tree)
+        for what, expr, derived in targets:
+            assert _rooted(expr, derived), f"{step}: {what} writes to {ast.unparse(expr)!r} without W(...)"
+            assert not L_READ_ONLY.search(ast.unparse(expr)), f"{step}: {what} writes {ast.unparse(expr)!r}"
+        for g in L_GUARDED + ("W",):
+            at = 1 if g == "save_learner_table" else 0  # the argument that names the written path
+            for call in _calls(tree, g):
+                if len(call.args) > at:
+                    assert not L_READ_ONLY.search(ast.unparse(call.args[at])), f"{step}: {ast.unparse(call)}"
+        if step != "L helpers":
+            assert targets or any(_calls(tree, g) for g in L_WRITING), f"{step} writes nothing?"
+    defs = {f.name: f for f in _tree(cells["L helpers"][1]).body if isinstance(f, ast.FunctionDef)}
+    first = defs["save_learner_table"].args.args[1].arg
+    assert any(isinstance(c.func, ast.Name) and c.func.id == "W" and ast.unparse(c.args[0]) == first
+               for c in ast.walk(defs["save_learner_table"]) if isinstance(c, ast.Call) and c.args)
+
+
+def test_learner_write_guard(tmp_path):
+    # broken: a K cell writing a stage folder or a stored realisation's TGN folder, an S cell writing seed 0's files,
+    # a U or X cell writing outside its root, or any cell writing the stored roots
+    g = l_helpers(tmp_path)
+    W, D, L, E = g["W"], tmp_path / "drive", tmp_path / "local", tmp_path / "drive" / "eval"
+    LE = E / "learner"
+    with pytest.raises(RuntimeError, match="no learner step scope"):
+        W(LE / "x.json")
+    cases = [
+        ("K1", "K", {"realisations": [10, 11, 12, 13]},
+            [LE / "inj10" / "truth.parquet", LE / "base" / "host_0a1b2c3d" / "runs" / "full_0", LE / "freeze.json",
+             LE / "seed_1" / "base" / "host_0a1b2c3d" / "runs", D / "tgn" / "data_inj13" / "a.csv",
+             D / "tgn" / "infer" / "TGN_full_seed0_inj10" / "done.json", L / "x.json"],
+            [E / "s45" / "inj0" / "a", E / "s44" / "b", E / "c0_idea1" / "c", E / "matrix" / "real_orcdir" / "d",
+             LE / "u" / "inj3" / "e", LE / "t" / "f", LE / "seed_1" / "inj10" / "g", D / "tgn" / "data_inj0" / "h",
+             D / "tgn" / "infer" / "TGN_full_seed0_inj0" / "i", D / "tgn" / "infer" / "TGN_full_seed0" / "j",
+             D / "tgn" / "infer" / "TGN_full_seed1_inj10" / "k", D / "tgn" / "data" / "l", D / "events.parquet",
+             LE / ".." / "s45" / "m", D / "tgn" / "data_inj14" / "n"]),
+        ("S2f", "S", {"k": 1, "realisations": [10, 11, 12, 0, 1, 2]},
+            [LE / "seed_1" / "inj10" / "table_val.parquet", LE / "seed_1" / "base" / "host_x" / "runs",
+             LE / "base" / "host_x" / "runs", D / "tgn" / "infer" / "TGN_full_seed1_inj0" / "done.json"],
+            [LE / "inj10" / "table_val.parquet", LE / "seed_2" / "inj10" / "a", LE / "freeze.json",
+             D / "tgn" / "infer" / "TGN_full_seed0_inj0" / "b", D / "tgn" / "data_inj0" / "c",
+             D / "tgn" / "infer" / "TGN_full_seed1" / "d", E / "s45" / "e"]),
+        ("U0", "U", {"root": LE / "u", "realisations": [3, 4, 5]},
+            [LE / "u" / "inj3" / "truth.parquet", LE / "u" / "manifest_U0.json", D / "tgn" / "data_inj5" / "a",
+             D / "tgn" / "infer" / "TGN_full_seed0_inj4" / "done.json", LE / "base" / "host_x" / "runs"],
+            [LE / "inj10" / "a", LE / "t" / "b", LE / "freeze.json", D / "tgn" / "data_inj0" / "c",
+             D / "tgn" / "data_inj10" / "d", E / "s45" / "manifest_D3.0.json"]),
+    ]
+    for step, family, kw, ok, bad in cases:
+        g["learner_scope"](step, family=family, **kw)
+        for p in ok:
+            assert Path(W(p)) == Path(os.path.normpath(p)), (step, p)
+        for p in bad:
+            with pytest.raises(RuntimeError):
+                W(p)
+                pytest.fail(f"{step} may write {p}")
+    with pytest.raises(ValueError):
+        g["learner_scope"]("X1", family="X", root=E / "s45", realisations=[3])
+    with pytest.raises(ValueError):
+        g["learner_scope"]("S1", family="S", k=0, realisations=[0])
+
+
+def test_learner_errors_go_under_the_step_root(tmp_path):
+    # broken: a learner step's error file sent to eval/s45/errors/ (refused by the guard, so it would be lost)
+    shell, released = _Shell(), []
+    g = l_helpers(tmp_path, get_ipython=lambda: shell, release=released.append)
+    LE = tmp_path / "drive" / "eval" / "learner"
+    for step, family, kw, root in (("K3a", "K", {"realisations": [10]}, LE), ("S2", "S", {"k": 2}, LE / "seed_2"),
+                                   ("X3", "X", {"root": LE / "u"}, LE / "u")):
+        g["learner_scope"](step, family=family, **kw)
+        g["_STEP"]["released"] = False
+        g["release_on_error"](step)
+        shell.handler(shell, ValueError, ValueError("boom"), None)
+        assert len(_error_files(root)) == 1, step
+    assert not _error_files(g["S45"]) and len(released) == 3
+
+
+def test_learner_cells_call_their_phases_and_checks():
+    # broken: a phase run by the wrong cell, K3r paying for a pipeline cell, a cell after the freeze that does not
+    # check the pinned hashes first, or a cell that runs a pipeline cell without the cross-host check
+    cells = l_cells()
+    for step, phase in L_PHASE.items():
+        assert f'"phase": "{phase}"' in cells[step][1], step
+    for step in ("K0", "K1", "K2", "S1", "U0", "X1", "X2"):
+        assert "run_learner(" not in cells[step][1], step
+    assert "run_base_cells(" not in cells["K3r"][1] and "run_injected_cells(" not in cells["K3r"][1]
+    for step in L_AFTER_FREEZE:
+        src = cells[step][1]
+        assert "check_freeze(" in src, step
+    for step in ("K3a", "S2f", "S2", "X2"):
+        src = cells[step][1]
+        assert "cross_host_check(" in src, step
+        runs = [src.index(c) for c in ("run_base_cells(", "run_injected_cells(") if c in src]
+        assert runs and src.index("cross_host_check(") < max(runs), step
+    assert '"stage": "S"' in cells["S2"][1] and '"stage": STAGE' in cells["X3"][1]
+    assert "write_stage_t_freeze" not in "".join(s for _, s in cells.values())  # T0's, through its addendum
+
+
+def test_u0_starts_its_exclusions_from_every_earlier_stream():
+    # broken (re-check ruling R19): U0 starting from an empty exclusion set, as D3.0 did, could reuse a member of
+    # inj0 to 2 or of a learning stream
+    src = l_cells()["U0"][1]
+    assert not re.search(r"^\s*members_before = set\(\)\s*$", src, re.M)
+    assert "REALISATIONS = [3, 4, 5]" in src and "members.parquet" in src
+    assert "capped_subset(" not in src and "save_capped(" not in src

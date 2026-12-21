@@ -519,3 +519,60 @@ and `tests/test_c0_cell_dry_run.py`, which runs the cell's own text end to end o
   and one call each to OpenCitations and Crossref answers 200.
 - **On the laptop after the run.** Copy the printed files into `results/c0_idea1_2026-12/`, check each sha256 against
   its `=== FILE` line, and write the numbers into `PROGRESS.md`.
+
+## 14. The combined learner (idea 1, `50_eval`, cells "L helpers", K0 to K3b, S1 to S2, U0, X1 to X3)
+
+Plan: `docs/superpowers/plans/2026-12-15-idea1-combined-learner.md` (approved by Maor 2026-12-15 17:48), Task 7.
+Code: `citecurv.eval.learner` (`features`, `train`, `decide` pinned at the freeze; `records_*`, `report` not pinned).
+Tests: the learner tests at the end of `tests/test_eval_notebook.py` (order, guards, write roots, phases) and
+`tests/test_learner_cells_dry_run.py`, which runs every cell's own text end to end on a fake Drive (the 9,000-work
+synthetic stream, a fake TGN, a fake torch and a fake PyGOD child). Every step is one Colab session, each on Maor's
+word in chat, one at a time; a START and an END line go to the main session's outbox. Stage T's cell T0 and its
+generator come with stage T's own addendum (plan section 12b) and are not in this notebook yet.
+
+- **Every session.** Cells 1 to 5, the D helpers cell, the L helpers cell, then the step's cell. The L helpers cell
+  only defines. Each step cell first calls `learner_scope(step, family=...)`, which narrows the write guard `W` (the
+  guard every `put_*` helper and `write_manifest` call) to that step: K cells write under `eval/learner/` (not its
+  `seed_<k>/`, `t/`, `u/` folders) and the learning streams' TGN folders (`tgn/data_inj10` to `15`,
+  `tgn/infer/TGN_full_seed0_inj10` to `15`); S cells under `eval/learner/seed_<k>/` and the seed-k TGN output folders
+  of the six streams; U0 and the X cells under their root (`eval/learner/u` or `eval/learner/t`) and their own
+  realisations' TGN folders. Every step may write the shared base folders `eval/learner/base/` and
+  `eval/learner/seed_<k>/base/`. `eval/s44/`, `eval/s45/`, `eval/c0_idea1/`, `eval/matrix/` and every stored TGN
+  folder are only read. An error or a STOP is written under the step's own root (`errors/`) before the runtime is
+  released; results are printed between `=== FILE <name> sha256 <hash>` and `=== END <name>` lines (C0's form).
+- **Order and runtimes.** Measured past steps where they exist (plan section 13); the rest are limits, not estimates.
+
+| Step | Runtime | MAX_HOURS | Prints | Read back before the next step |
+|---|---|---|---|---|
+| K0 | CPU High-RAM, minutes | 1 | the suite's summary line and failures; free Drive space, one TGN output set's and one runs folder's size, the stored natural full runs with their host keys, each later step's line | "K0 PASS"; `drive_budget.json` lines |
+| K1 | CPU High-RAM (near D3.0's 0.64 h) | 3 | per stream and group: planted, scored, cartels, the age AUROC, stop reasons; the count per level; the chunk pre-check | no stop reason; each level at least 300 scored planted rows; `manifest_K1.json` |
+| K2 | L4, `CITECURV_GPU_STEP=1` (near D3 L4's 1.2 h) | 3 | the stack and its tolerances; per stream the prefix p_link check (t <= B) and the seconds | every check PASS; `done.json` per stream |
+| K3a | CPU High-RAM (about 1.7 h of cells, plus tables, 26 small fits, probes) | 8 | the cross-host check (this host against the stored runs' own spread); per stream the calibration gate at B and the table's size; the mask count; rehearsal AUROCs, the control's mean and SE, the alarms; `rehearsal.json`, `control.json`, `alarm.json`, `probes.json` in full | Maor reads the rehearsal output; an alarm stops the cell and needs `alarm_ack.json` (dated, his words) |
+| K3r | CPU High-RAM, only after a fix between K3a and K3f | 4 | the learning tables built by other code, each rebuilt from its stored run folder; the rehearsal again | as K3a; no pipeline cell runs here (a change to `pipeline.py` itself needs K3a again) |
+| K3f | CPU High-RAM, after Maor's word | from the probe fit: 1.5 x fits x probe time + 0.5 h | the refusals before any fit (an alarm without acknowledgement, a rehearsal of other code, `opened.json`, an unclean tree, `stage_t.status` not set); the fit count, nthread, library versions; `freeze.json` in full | commit `eval/learner/freeze.json` to the repository and push before K3b |
+| K3b | CPU High-RAM, a session of its own, after Maor's word | 4 for the tables, then restarted from one timed real interval and the probes | check_freeze; the test tables; `same_as_stored` on inj0; the timed real interval; the summary lines (claims, AP reading, shares); `summary.json`, `anchor.json` in full | copy the printed files into `results/learner_2026-12/` and check each sha256; `manifest_K3.json` |
+| S1 (seed 1, then 2) | L4 | 4 | seed k's files and their sha256 (no manifest was ever written for them); the stack; per stream the prefix p_link check (t <= B learning, t <= C test) | every check PASS |
+| S2f | CPU High-RAM | 8 | the cross-host check; seed-k base cells; per learning stream the calibration at B; the seed-k boosters | `freeze_seed_<k>.json` |
+| S2 | CPU High-RAM | 8 | the cross-host check; per test stream two calibration gates; the stage S records | `manifest_S_<k>.json`, `seed_points.csv` |
+| U0 | CPU High-RAM | 2.5 | the injector's known-answer check (r = 0 again against the stored inj0, as frames); members excluded; per stream and group the counts and stop reasons | known-answer all true; no stop reason; `u/manifest_U0.json` |
+| X1 (stage U, or T) | L4 | 3 | the stack; the prefix p_link check on the first realisation | PASS; `done.json` per stream |
+| X2 (one or two realisations) | CPU High-RAM, `CITECURV_PYGOD=1` when cola is a method | 6 per realisation | base cells made here when missing; the cross-host check; per realisation the calibration gates, the frames written | every gate PASS; `u/inj<r>/manifest_X2.json` |
+| X3 | CPU High-RAM | 20 (stage U), 8 (stage T) | `same_as_stored` on the first stream; the summary lines (three outcomes of stage U, or the second ring test) | `u/manifest_X3.json`; copy the printed files |
+
+- **Constants to set at the top of a cell.** S1, S2f, S2: `K_SEED` (1, then 2). X1, X2, X3: `STAGE` ("U" or "T"); X2:
+  `RS` (`[3]`, then `[4, 5]` for stage U). K3f's `ALLOW_DIRTY_TREE` stays `False` on Colab (the dry run sets it,
+  because its fake repository is no git tree); the K1 and U0 presets and age bands stay as they are (the dry run
+  overrides them for the synthetic stream, where the age gate cannot pass).
+- **Before K3f.** `stage_t.status` in `configs/learner.yaml` is set (after T0, through stage T's addendum: "frozen",
+  or "withdrawn"; "deferred" only if Maor goes back to the original order), committed and pushed, and the commit is
+  the one installed. The rehearsal record leaves the `stage_t` block out (ruling R33), so setting it does not need K3r.
+- **Cross-host check.** K3a, S2f, S2 and X2 compare this host's seed-0 natural `full` base cell with every stored
+  natural full run (`eval/matrix/real_orcdir/runs/full_0` and `eval/s45/base/host_*/runs/full_0`); the tolerance is
+  the largest difference between those stored runs themselves, per component. Above it, or with fewer than two
+  stored runs, the cell prints every number and stops for Maor.
+- **Drive.** K0 writes each step's line (measured size x number of streams + 20 GB); K2, K3a, S1, S2f, S2, X1 and X2
+  refuse to start below it. Before the first of stages S and U, Maor decides the clean-up rule (plan section 10); no
+  cell deletes anything.
+- **Stage T.** X1, X2 and X3 read `eval/learner/t/manifest_T0.json` for their realisations ("realisations" key, written
+  by T0 under its addendum) and run only with `stage_t.status` "frozen" (pinned by K3f) or "deferred" (its own freeze
+  file); "withdrawn" stops X3.
