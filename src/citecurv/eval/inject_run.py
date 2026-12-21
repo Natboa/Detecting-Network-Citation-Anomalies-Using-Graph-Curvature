@@ -65,21 +65,38 @@ def _n_scored(events: pd.DataFrame, ids, k: int) -> int:
 
 def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, context_max_id: int,
                  n_cartels: int = 10, min_scored: int = 40, max_cartels: int = 50, k: int = 3,
-                 groups=GROUPS) -> PlantedStream:
+                 groups=GROUPS, period=None) -> PlantedStream:
     """Plant the six groups of realisation r (module docstring). events: the natural stream (EVENT_COLUMNS);
     works: the slice works (work_id, pub_date, field or concepts, is_retracted_oa); node_ids: the DyGLib nodes;
     exclude_ids: papers never to be members (labelled papers, earlier realisations' members); context_max_id:
-    the largest context-row id of pipeline.build_context. Raises ValueError when a cartel cannot be placed."""
+    the largest context-row id of pipeline.build_context. Raises ValueError when a cartel cannot be placed.
+
+    period=None plants after the cutoff (above). period=(t_lo, t_hi) (plan 2026-12-15 idea 1, Task 1: learning
+    streams planted in the validation period) plants inside [t_lo, t_hi]: inject_cartel gets t_min = t_lo and a
+    works frame cut at t_hi as the member pool and as the recipient pool, so every paper that makes a planted
+    citation is published in [t_lo, t_hi]; the windows are WINDOW_FRACTIONS x (t_hi - t_lo); meta gains "period".
+    inject.py itself is unchanged."""
     nat = _natural(events)
     nodes = {str(w) for w in node_ids}
     wk = works[works["work_id"].astype(str).isin(nodes)].reset_index(drop=True)
+    if period is not None:
+        t_lo, t_hi = int(period[0]), int(period[1])
+        if not t_lo < t_hi:
+            raise ValueError(f"period {period}: t_lo must lie before t_hi")
+        wk = wk[(_pub_days(wk) <= t_hi).to_numpy()].reset_index(drop=True)
+        if not len(wk):
+            raise ValueError(f"period {period}: no node work is published by {t_hi}")
     pub = pd.Series(_pub_days(wk).to_numpy(), index=wk["work_id"].astype(str).to_numpy())
     t_last = int(np.nanmax(pub.to_numpy()))
-    L = t_last - (int(cutoff) + 1)
-    if L <= 0:
-        raise ValueError(f"no publication day after the cutoff {cutoff} among the node works")
+    if period is None:
+        t_min = int(cutoff) + 1
+        L = t_last - t_min
+        if L <= 0:
+            raise ValueError(f"no publication day after the cutoff {cutoff} among the node works")
+    else:
+        t_min, L = t_lo, t_hi - t_lo
     window_days = {lv: int(round(f * L)) for lv, f in WINDOW_FRACTIONS.items()}
-    slice_ids = set(wk["work_id"].astype(str))
+    slice_ids = set(works.loc[works["work_id"].astype(str).isin(nodes), "work_id"].astype(str))  # uncut by period
     excl = {str(w) for w in (exclude_ids or ())}
     planted_parts, cartel_parts = [], []
     meta_scored, meta_cartels, short = {}, {}, []
@@ -91,7 +108,7 @@ def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, c
         aged = kind == "age_matched"
         g_rows, n_done, j = [], 0, 0
         while True:
-            res = inject_cartel(nat, wk, n_cartels, seed=int(r) * 100 + kk + 10 * j, t_min=int(cutoff) + 1,
+            res = inject_cartel(nat, wk, n_cartels, seed=int(r) * 100 + kk + 10 * j, t_min=t_min,
                                 window_days=window_days[level], exclude_ids=excl, age_matched=aged,
                                 recipient_pool=wk if aged else None, age_ref_days=365 if aged else None,
                                 age_dst_ids=slice_ids if aged else None, **preset)
@@ -149,6 +166,8 @@ def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, c
             "n_planted": {g: int(n) for g, n in planted.groupby("group").size().items()}, "n_scored": meta_scored,
             "short": sorted(short), "t_end": int(all_events["t"].max()), "id_base": int(base), "k": int(k),
             "min_scored": int(min_scored), "max_cartels": int(max_cartels), "batch_cartels": int(n_cartels)}
+    if period is not None:
+        meta["period"] = [t_lo, t_hi]
     return PlantedStream(events=all_events, truth=truth, cartels=cartels.reset_index(drop=True),
                          members=frozenset(cartels["work_id"].astype(str)), meta=meta)
 
@@ -279,6 +298,45 @@ def planted_checks(planted: PlantedStream, works, event_labels, *, context, coup
         out[g] = row
     return {"groups": out, "age_band": tuple(age_band), "age_backstop": tuple(age_backstop), "directions": directions,
             "rows": "scored test rows (not cold at k); retraction-labelled rows dropped from the negatives"}
+
+
+def learning_checks(planted: PlantedStream, works, *, context, coupling, t_lo: int, t_hi: int, k: int = 3,
+                    age_band=(0.40, 0.60), age_backstop=(0.30, 0.70)) -> dict:
+    """Per group of a stream planted inside [t_lo, t_hi] (plan 2026-12-15 idea 1, Task 1, ruling R14): n_planted,
+    n_scored, n_cartels, cartels_with_0_events, and the AUROC of minus the cited age (counting_controls' dst_age,
+    in its own fixed direction: no sign is fitted, no label is read) of the scored planted rows against the natural
+    scored rows of the period whose cited work is a slice work (the primary view), with its cartel-clustered SE.
+    The keys are exactly those stop_reasons and split_reasons read, so the age gate of G24 and G28 applies as is."""
+    from citecurv.data.cited import prior_citation_counts
+    from citecurv.eval.controls import counting_controls
+
+    ev = planted.events.reset_index(drop=True)
+    ids = ev["event_id"].to_numpy(dtype=np.int64)
+    t = ev["t"].to_numpy(dtype=np.int64)
+    cold = np.asarray(prior_citation_counts(ev) < int(k))
+    is_planted = np.isin(ids, planted.truth["event_id"].to_numpy())
+    in_slice = ev["dst_id"].astype(str).isin(set(works["work_id"].astype(str))).to_numpy()
+    age_score = (counting_controls(ev, context, coupling)["dst_age"].set_index("event_id")["score"]
+                 .reindex(ids).to_numpy(dtype=float))  # = -1 x cited age
+    neg = ~is_planted & ~cold & in_slice & (t >= int(t_lo)) & (t <= int(t_hi))
+    cartel_of = planted.truth.set_index(planted.truth["event_id"].to_numpy(dtype=np.int64))["cartel_id"]
+    out = {}
+    for g in sorted(planted.truth["group"].unique()):
+        g_ids = planted.truth.loc[planted.truth["group"] == g, "event_id"].to_numpy()
+        pos = np.isin(ids, g_ids) & ~cold
+        cg = planted.cartels[planted.cartels["group"] == g]
+        row = {"n_planted": int(len(g_ids)), "n_scored": int(pos.sum()), "n_cartels": int(cg["cartel_id"].nunique()),
+               "cartels_with_0_events": int((cg.groupby("cartel_id")["n_events"].first() == 0).sum()),
+               "short": g in planted.meta.get("short", [])}
+        m = pos | neg
+        row["dst_age_auroc_primary"] = _auroc_nan_last(age_score[m], pos[m].astype(np.int64))
+        row["dst_age_se_primary"] = None
+        if row["dst_age_auroc_primary"] is not None:
+            row["dst_age_se_primary"] = clustered_auroc(age_score, pos, neg, cartel_of.reindex(ids[pos]).to_numpy())[1]
+        out[g] = row
+    return {"groups": out, "age_band": tuple(age_band), "age_backstop": tuple(age_backstop),
+            "direction": "-1 x cited age (fixed)", "period": [int(t_lo), int(t_hi)],
+            "rows": "scored rows of the period (not cold at k); no label read"}
 
 
 def stop_reasons(checks: dict) -> list[str]:
