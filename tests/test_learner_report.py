@@ -1,0 +1,709 @@
+"""Records and run phases of the combined learner (plan 2026-12-15 idea 1, Task 6; rulings R14, R23, R27, R32 to R35).
+
+Fixture: the frozen learner of tests/test_learner_decide.py (three hand-made learning realisations, a fake repo with
+copies of the pinned files and of the record code), and hand-made test realisations: shared natural rows (validation
+and test rows, retraction labels with via_src) plus planted rows of age_matched/{blatant, moderate, subtle} and
+plain/blatant, a `full` run folder and every stored method of comparison A as a cell or a frame. A natural stream
+with its own `full`, `full_learned` and `no_curvature` cells, xgboost and dst_age frames and a batch map serves the
+real-case track.
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from citecurv.eval.learner import decide as D
+from citecurv.eval.learner import features as F
+from citecurv.eval.learner import report as REP
+from citecurv.eval.learner import train as T
+from citecurv.eval.learner.records_capped import capped_learner_records
+from citecurv.eval.learner.records_real import (learner_real_intervals, positive_cluster_counts, unseen_floor,
+                                               unseen_identity_mask)
+from citecurv.eval.learner.records_ring import learner_injection_record
+
+from test_learner_decide import REPO, drive, fake_repo, freeze, set_stage_t
+from test_learner_train import make_learning
+
+B, C = D.B, D.C
+TEST_GROUPS = ("age_matched/blatant", "age_matched/moderate", "age_matched/subtle", "plain/blatant")
+N_NAT = 300
+CELLS = ("full", "no_curvature", "no_temporal", "full_learned")
+FRAMES = {m: "baseline" for m in D.COMPARISON_A if m not in CELLS}
+FRAMES.update(dst_age="control", coupling_share="control", cited_ref_count="control", citing_ref_count="control")
+N_DRAWS = 20
+BATCHES = {"p2": "b1", "p13": "b1", "p24": "b2"}  # citing papers of labelled test rows
+
+
+def fake_repo_full(root: Path) -> Path:
+    fake_repo(root)
+    for rels in REP.RECORD_CODE.values():
+        for rel in rels:
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / rel, root / rel)
+    return root
+
+
+def natural(seed=0):
+    rng = np.random.default_rng(seed)
+    ids = np.arange(N_NAT, dtype=np.int64)
+    n_val = 80
+    t = np.r_[rng.integers(B + 1, C + 1, n_val), rng.integers(C + 1, C + 271, N_NAT - n_val)].astype(np.int64)
+    ev = pd.DataFrame({"event_id": ids, "src_id": [f"p{i % 60}" for i in ids], "dst_id": [f"q{i % 45}" for i in ids],
+                       "t": t, "split": np.where(np.arange(N_NAT) < n_val, "val", "test"),
+                       "cold_start": np.arange(N_NAT) % 23 == 22})
+    lab = np.zeros(N_NAT, dtype=np.int64)
+    lab[[5, 15, 25, 35, 45, 55]] = 1                     # validation positives
+    lab[100 + 11 * np.arange(14)] = 1                    # test positives, 14 citing papers
+    labels = pd.DataFrame({"event_id": ids, "label": lab, "via_src": lab, "via_dst": 0})
+    return ev, labels
+
+
+def _features(n, rng):
+    return rng.standard_normal((n, len(F.FEATURES)))
+
+
+def _run_frame(ev, rng, signal):
+    total = signal + 0.5 * rng.standard_normal(len(ev))
+    cold = ev["cold_start"].to_numpy(dtype=bool)
+    return pd.DataFrame({"event_id": ev["event_id"].to_numpy(), "src_id": ev["src_id"].to_numpy(),
+                         "dst_id": ev["dst_id"].to_numpy(), "t": ev["t"].to_numpy(),
+                         "split": ev["split"].to_numpy(), "cold_start": cold,
+                         "total": np.where(cold, np.nan, total), "total_cold": np.where(cold, rng.random(len(ev)),
+                                                                                        np.nan)})
+
+
+def write_run(d: Path, frame: pd.DataFrame, method: str, r=0):
+    d.mkdir(parents=True, exist_ok=True)
+    frame.to_parquet(d / "scores.parquet", index=False)
+    (d / "metrics.json").write_text(json.dumps({"kind": "model", "method": method, "seed": 0,
+                                                "tags": {"group": "injection", "level": f"inj{r}"}}),
+                                    encoding="utf-8")
+    return d
+
+
+def realisation(root: Path, r: int, *, seed=0, groups=TEST_GROUPS, n_cartels=5):
+    """One planted test realisation as on Drive: planted/, the feature table with its code record, cells, frames."""
+    rng = np.random.default_rng(100 + r + seed)
+    nat, _ = natural()
+    rows, truth, cart = [], [], []
+    eid = 10**6 * (r + 1)
+    for gi, g in enumerate(groups):
+        for c in range(n_cartels):
+            cid = r * 10000 + gi * 100 + c
+            donors = [f"m{r}_{gi}_{c}_d{k}" for k in range(3)]
+            recips = [f"m{r}_{gi}_{c}_r{k}" for k in range(2)]
+            cart += [(w, cid, g, "donor") for w in donors] + [(w, cid, g, "recipient") for w in recips]
+            day = int(rng.integers(C + 1, C + 271))
+            for d in donors:
+                for rc in recips:
+                    rows.append((eid, d, rc, day))
+                    truth.append((eid, g, cid))
+                    eid += 1
+    planted = pd.DataFrame(rows, columns=["event_id", "src_id", "dst_id", "t"]).assign(split="test",
+                                                                                        cold_start=False)
+    ev = pd.concat([nat, planted], ignore_index=True).sort_values(["t", "event_id"], kind="stable")
+    ev = ev.reset_index(drop=True)
+    is_p = ev["event_id"].isin(planted["event_id"]).to_numpy()
+    feats = _features(len(ev), rng)
+    feats[is_p, F.FEATURES.index("s_geom")] += 3.0
+    table = ev.assign(dst_in_slice=is_p | (ev["dst_id"].str[1:].str.isdigit() & (ev.index % 2 == 0)))
+    table = table.assign(**dict(zip(F.FEATURES, feats.T)))[[*F.KEYS, *F.FEATURES]]
+    d = root / "eval" / "s45" / f"inj{r}"
+    d.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(truth, columns=["event_id", "group", "cartel_id"]).to_parquet(d / "truth.parquet")
+    pd.DataFrame(cart, columns=["work_id", "cartel_id", "group", "role"]).to_parquet(d / "cartels.parquet")
+    tpath = root / "eval" / "learner" / "tables" / f"inj{r}.parquet"
+    D.save_table(table, tpath, REPO)
+    cells = {}
+    for m in CELLS:
+        sig = is_p * (2.0 if m == "full" else 1.0)
+        cells[m] = write_run(d / "runs" / f"{m}_0", _run_frame(ev, rng, sig), m, r)
+    frames = {}
+    for m, fam in FRAMES.items():
+        p = d / "frames" / f"{m}.parquet"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"event_id": ev["event_id"], "score": rng.standard_normal(len(ev)) + is_p}).to_parquet(p)
+        frames[m] = {"path": str(p), "family": fam, "neutral": None, "sign": 1 if fam == "control" else None}
+    return {"r": r, "planted": str(d), "table": str(tpath), "cells": {k: str(v) for k, v in cells.items()},
+            "frames": frames}
+
+
+def natural_stream(root: Path):
+    rng = np.random.default_rng(7)
+    ev, labels = natural()
+    feats = _features(len(ev), rng)
+    table = ev.assign(dst_in_slice=True).assign(**dict(zip(F.FEATURES, feats.T)))[[*F.KEYS, *F.FEATURES]]
+    d = root / "eval" / "matrix" / "real_orcdir" / "runs"
+    y = labels["label"].to_numpy()
+    cells = {m: str(write_run(d / f"{m}_0", _run_frame(ev, rng, y * 1.0), m)) for m in
+             ("full", "full_learned", "no_curvature")}
+    frames = {}
+    for m, fam in (("xgboost", "baseline"), ("dst_age", "control")):
+        p = root / "eval" / "s44" / "real" / f"{m}.parquet"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"event_id": ev["event_id"], "score": rng.standard_normal(len(ev)) + 0.5 * y}).to_parquet(p)
+        frames[m] = {"path": str(p), "family": fam, "neutral": None}
+    tpath = root / "eval" / "learner" / "tables" / "natural.parquet"
+    D.save_table(table, tpath, REPO)
+    batches = dict(BATCHES)
+    bpath = root / "eval" / "matrix" / "paper_batch.json"
+    bpath.write_text(json.dumps(batches), encoding="utf-8")
+    lpath = root / "eval" / "event_labels_test.parquet"
+    labels.to_parquet(lpath)
+    return {"table": str(tpath), "cells": cells, "frames": frames, "batches": str(bpath), "cutoff_c": C}, lpath
+
+
+def build_world(tmp: Path) -> dict:
+    L = make_learning(n_nat=500)
+    repo = fake_repo_full(tmp / "repo")
+    spec = drive(tmp, L)
+    w = {"repo": repo, "spec": spec, "out": spec["out_dir"], "L": L, "tmp": tmp}
+    freeze(w)
+    (w["out"] / "manifest_K3.json").unlink(missing_ok=True)
+    reals = [realisation(tmp, r) for r in (0,)]  # one test realisation keeps the many final runs short
+    nat, lpath = natural_stream(tmp)
+    slice_p = tmp / "eval" / "slice_works.parquet"
+    pd.DataFrame({"work_id": [f"q{i}" for i in range(0, 45, 2)]}).to_parquet(slice_p)
+    w["final"] = {"phase": "final", "stage": "first", "out_dir": w["out"], "repo_root": repo, "commit": "test",
+                  "labels": str(lpath), "slice_works": str(slice_p),
+                  "learning_tables": {r: str(p) for r, p in spec["tables"].items()},
+                  "learning_truth": {r: str(p) for r, p in spec["truth"].items()},
+                  "realisations": reals, "natural": nat, "n_draws": N_DRAWS, "seed": 0}
+    return w
+
+
+def copy_world(w, new: Path) -> dict:
+    shutil.copytree(w["tmp"], new)
+    old = str(w["tmp"])
+
+    def mv(v):
+        if isinstance(v, dict):
+            return {k: mv(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [mv(x) for x in v]
+        if isinstance(v, (str, Path)) and str(v).startswith(old):
+            return type(v)(str(v).replace(old, str(new), 1)) if isinstance(v, str) else new / Path(v).relative_to(old)
+        return v
+
+    return {**{k: mv(v) for k, v in w.items() if k != "L"}, "L": w["L"], "tmp": new}
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    pytest.importorskip("xgboost")
+    return build_world(tmp_path_factory.mktemp("learner_world"))
+
+
+@pytest.fixture(scope="module")
+def final(world, tmp_path_factory):
+    """One finished final phase of stage "first", run with train.fit made to raise and train.score watching for
+    opened.json (tests test_final_never_fits and test_opened_written_before_first_score)."""
+    w = copy_world(world, tmp_path_factory.mktemp("final") / "w")
+    seen = {"calls": 0, "opened_at_first": None}
+    real_score = T.score
+
+    def watch(*a, **kw):
+        if seen["calls"] == 0:
+            seen["opened_at_first"] = (w["out"] / "opened.json").exists()
+        seen["calls"] += 1
+        return real_score(*a, **kw)
+
+    def no_fit(*a, **kw):
+        raise AssertionError("the final phase fitted a model")
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(T, "fit", no_fit)
+        mp.setattr(T, "score", watch)
+        recs = REP.run_learner(w["final"])
+    (w["out"] / "manifest_K3.json").write_text("{}", encoding="utf-8")
+    w["records"], w["seen"] = recs, seen
+    w["summary"] = json.loads((w["out"] / "records" / "summary.json").read_text(encoding="utf-8"))
+    return w
+
+
+@pytest.fixture()
+def fresh(final, tmp_path):
+    return copy_world(final, tmp_path / "w")
+
+
+def rec_named(w, name, root=None):
+    p = (root or w["out"] / "records") / f"{name}.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+# ----------------------------------------------------------------------------- guards of the final phase
+
+
+def test_final_refuses_without_freeze(world, tmp_path):
+    w = copy_world(world, tmp_path / "w")
+    (w["out"] / "freeze.json").unlink()
+    with pytest.raises(ValueError, match="freeze"):
+        REP.run_learner(w["final"])
+    assert not (w["out"] / "opened.json").exists()
+
+
+def test_final_refuses_table_of_other_code(world, tmp_path):
+    w = copy_world(world, tmp_path / "w")
+    rp = D.code_record_path(w["final"]["realisations"][0]["table"])
+    rec = json.loads(rp.read_text(encoding="utf-8"))
+    rec["src/citecurv/curvature/overlap.py"] = "0" * 64
+    rp.write_text(json.dumps(rec), encoding="utf-8")
+    with pytest.raises(ValueError, match="other code"):
+        REP.run_learner(w["final"])
+    assert not (w["out"] / "opened.json").exists()
+
+
+def test_final_never_fits(final):
+    assert final["seen"]["calls"] > 0  # the final phase completed with train.fit raising
+    assert (final["out"] / "records" / "summary.json").exists()
+
+
+def test_opened_written_before_first_score(final):
+    assert final["seen"]["opened_at_first"] is True
+    opened = json.loads((final["out"] / "opened.json").read_text(encoding="utf-8"))
+    assert opened["openings"][0]["stage"] == "first"
+
+
+# ----------------------------------------------------------------------------- ring records
+
+
+def _marker_frames(x_truth, table, hot_group, hot_fold):
+    """Frames per fold: the planted rows of hot_group score 1.0 in hot_fold's frame and 0.0 in every other frame."""
+    test = table[(table["split"] == "test") & ~table["cold_start"]]
+    hot = set(x_truth.loc[x_truth["group"] == hot_group, "event_id"])
+    out = {}
+    for fold in D.FOLDS:
+        s = np.where(test["event_id"].isin(hot), 1.0 if fold == hot_fold else 0.0, 0.5)
+        out[fold] = pd.DataFrame({"event_id": test["event_id"].to_numpy(), "score": s})
+    return out
+
+
+@pytest.mark.parametrize("group,fold", [("age_matched/blatant", "lolo_blatant"), ("age_matched/subtle", "lolo_subtle"),
+                                        ("plain/blatant", "all")])
+def test_injection_record_groups_come_from_their_fold(world, group, fold):
+    x = world["final"]["realisations"][0]
+    truth = pd.read_parquet(Path(x["planted"]) / "truth.parquet")
+    table = pd.read_parquet(x["table"])
+    labels = pd.read_parquet(world["final"]["labels"])
+    rec = learner_injection_record("learner_full", _marker_frames(truth, table, group, fold), truth, labels,
+                                   run_dir=Path(x["cells"]["full"]), injection_seed=0)
+    assert rec["groups"][group]["views"]["all"]["test"]["auroc"] == pytest.approx(1.0)
+    assert rec["folds"][group] == fold
+    with pytest.raises(ValueError, match="fold"):
+        learner_injection_record("learner_full", {"all": rec and _marker_frames(truth, table, group, fold)["all"]},
+                                 truth, labels, run_dir=Path(x["cells"]["full"]), injection_seed=0)
+
+
+def test_group_frames_come_from_their_fold(final):
+    deltas = [r for r in final["records"] if r.get("name", "").startswith("delta_main_")]
+    assert deltas
+    for r in deltas:
+        g = r["name"].rsplit("__", 1)[1]
+        assert r["fold"] == D.fold_for_group(g), r["name"]
+    names = {r["name"] for r in deltas}
+    assert "delta_main_learner_full__dst_age__age_matched/blatant" in names
+    assert "delta_main_learner_full__text_cosine__plain/blatant" in names
+    assert not any(n.endswith("plain/blatant") and "learner_cheap" in n for n in names)  # B, C on age-matched only
+
+
+def test_contribution_rows_name_their_fold(final):
+    c = pd.read_parquet(final["out"] / "records" / "contributions_inj0.parquet")
+    truth = pd.read_parquet(Path(final["final"]["realisations"][0]["planted"]) / "truth.parquet")
+    for g in TEST_GROUPS:
+        ids = truth.loc[truth["group"] == g, "event_id"]
+        assert set(c.loc[c["event_id"].isin(ids), "fold"]) == {D.fold_for_group(g)}, g
+    nat = c[~c["event_id"].isin(truth["event_id"])]
+    assert (nat["fold"] == "all").all()
+    parts = c[["bias", "c_tgn", "c_curvature", "c_curvdyn", "c_rate", "c_cheap"]].sum(axis=1)
+    np.testing.assert_allclose(parts.to_numpy(), c["margin"].to_numpy(), atol=1e-4)
+
+
+# ----------------------------------------------------------------------------- real-case track
+
+
+def _pair_frames(seed=0):
+    ev, labels = natural()
+    rng = np.random.default_rng(seed)
+    y = labels["label"].to_numpy()
+    a = _run_frame(ev, rng, 1.5 * y)
+    b = _run_frame(ev, rng, 0.5 * y)
+    return ev, labels, a, b
+
+
+
+
+def test_real_intervals_flip_with_the_sides():
+    ev, labels, a, b = _pair_frames()
+    ab = learner_real_intervals([("a", a, "b", b)], labels, ev, BATCHES, n_draws=50)
+    ba = learner_real_intervals([("b", b, "a", a)], labels, ev, BATCHES, n_draws=50)
+    for x, y in zip(ab, ba):
+        assert x["view"] == y["view"]
+        assert x["delta"] == pytest.approx(-y["delta"])
+        for k in D.REAL_CLUSTERINGS:
+            assert x["per_key"][k]["lo"] == pytest.approx(-y["per_key"][k]["hi"])
+    assert {r["view"] for r in ab} == {"scored:ap", "scored:auroc"}
+
+
+def test_real_intervals_take_a_row_mask():
+    ev, labels, a, b = _pair_frames()
+    keep = pd.Series(True, index=ev["event_id"].to_numpy())
+    drop = labels.loc[labels["label"] == 1, "event_id"].to_numpy()[-4:]
+    keep[drop] = False
+    full = learner_real_intervals([("a", a, "b", b)], labels, ev, BATCHES, n_draws=30)
+    masked = learner_real_intervals([("a", a, "b", b)], labels, ev, BATCHES, n_draws=30, row_mask=keep)
+    assert masked[1]["view"] == "unseen:auroc"
+    assert masked[1]["n_pos"] == full[1]["n_pos"] - 4
+
+
+def test_real_intervals_accept_model_frames_with_cold_nan():
+    ev, labels, a, b = _pair_frames()
+    assert a["total"].isna().any()  # cold rows of a stored model run hold NaN
+    out = learner_real_intervals([("a", a, "b", b)], labels, ev, BATCHES, n_draws=20)
+    assert all(np.isfinite(r["delta"]) for r in out)
+
+
+def test_batch_map_required():
+    ev, labels, a, b = _pair_frames()
+    for bad in (None, {}):
+        with pytest.raises(ValueError, match="batch"):
+            learner_real_intervals([("a", a, "b", b)], labels, ev, bad)
+    from citecurv.eval.report_s43 import cluster_keys
+
+    keys = cluster_keys(ev, labels, BATCHES)
+    assert not keys["batch"].equals(keys["src"])  # a batch paper maps to its batch, not to itself
+
+
+def test_unseen_mask_drops_known_works():
+    ev = pd.DataFrame({"event_id": [1, 2, 3, 4, 5], "src_id": ["a", "x", "y", "b", "z"],
+                       "dst_id": ["c", "c", "d", "e", "f"], "t": [10, 50, 50, 50, 50]})
+    labels = pd.DataFrame({"event_id": [1, 2, 3, 4, 5], "label": [1, 1, 1, 0, 0]})
+    keep = unseen_identity_mask(ev, labels, 20)
+    assert keep.to_dict() == {1: True, 2: False, 3: True, 4: True, 5: True}  # 2 cites c, an endpoint of event 1
+
+
+def test_unseen_view_below_floor_is_description():
+    assert not unseen_floor({"n_pos": 39, "src": 39, "dst": 39, "batch": 39})
+    assert not unseen_floor({"n_pos": 60, "src": 3, "dst": 50, "batch": 3})
+    assert unseen_floor({"n_pos": 40, "src": 5, "dst": 5, "batch": 5})
+    ev, labels, a, b = _pair_frames()
+    c = positive_cluster_counts(ev, labels, BATCHES, None)
+    assert c["n_pos"] == int(labels["label"].sum()) and c["src"] <= c["n_pos"]
+
+
+def test_claim_3_judged_on_unseen_view_only(final):
+    c3 = final["summary"]["claims"]["claim_3"]
+    assert c3["counts_unseen"]["n_pos"] < 40 and c3["unseen_leads"] is False
+    assert c3["verdict"]["outcome"] == "not testable" and c3["ap_reading"]["outcome"] == "not testable"
+    assert c3["headline_view"] is None and "description" in c3["note"]
+    reals = [r for r in final["records"] if r.get("name", "").startswith("real_")]
+    views = {r["name"].split("_")[1] for r in reals if r["name"] != "real_masked_views"}
+    assert views == {"scored", "unseen"}  # both views are still printed
+
+
+# ----------------------------------------------------------------------------- capped
+
+
+class _Subset:
+    def __init__(self, ids, groups):
+        self.event_ids = np.asarray(ids, dtype=np.int64)
+        self.event_group = np.asarray(groups, dtype=object)
+        self.event_class = (self.event_group != "").astype(np.int8)
+        self.weights = np.ones(len(ids))
+        self.meta = {"track": "injection", "t_snap": 1, "base_rate_natural": 0.01, "groups": sorted(set(groups) - {""}),
+                     "n_nodes": 1, "n_pairs": 1, "max_edge_t": 1, "class_counts": {}, "node_bound": 1,
+                     "nodes_by_role": {}}
+
+
+def _capped_case():
+    ids = np.arange(40)
+    groups = ["age_matched/blatant"] * 5 + ["plain/blatant"] * 5 + [""] * 30
+    sub = _Subset(ids, groups)
+    frames = {}
+    for fold in D.FOLDS:
+        s = np.zeros(40)
+        s[:5] = 1.0 if fold == "lolo_blatant" else -1.0   # marker: only lolo_blatant ranks the blatant rows first
+        s[5:10] = 1.0 if fold == "all" else -1.0
+        frames[fold] = pd.DataFrame({"event_id": ids, "score": s + 0.001 * np.arange(40)})
+    return sub, frames
+
+
+def test_capped_groups_come_from_their_fold():
+    sub, frames = _capped_case()
+    rec, seen = capped_learner_records(frames, sub, "injection")
+    assert rec["groups"]["age_matched/blatant"]["test"]["auroc"] == pytest.approx(1.0)
+    assert rec["groups"]["plain/blatant"]["test"]["auroc"] == pytest.approx(1.0)
+    assert rec["test"] is None and rec["reweighted"] is None
+    assert rec["pooled_auroc"] == pytest.approx(1.0)
+    assert seen["method"] == "learner_full_seen" and seen["groups"]["age_matched/blatant"]["test"]["auroc"] < 0.5
+
+
+def test_capped_requires_every_subset_row():
+    sub, frames = _capped_case()
+    frames["lolo_blatant"] = frames["lolo_blatant"].iloc[1:]
+    with pytest.raises(ValueError, match="no score"):
+        capped_learner_records(frames, sub, "injection")
+
+
+# ----------------------------------------------------------------------------- readings
+
+
+def test_ap_reading_beside_the_verdict():
+    c = {"verdict": {"outcome": "established", "failed": []},
+         "ap_reading": {"outcome": "not established", "failed": ["tier1_venue_gini"]}}
+    line = REP.claim_line("claim_1", c)
+    assert "ESTABLISHED (AP reading: NOT ESTABLISHED)" in line and "neither is picked" in line
+    same = {"verdict": {"outcome": "contradicted", "failed": ["x"]}, "ap_reading": {"outcome": "contradicted"}}
+    assert "neither" not in REP.claim_line("claim_1", same)
+
+
+def test_first_summary_holds_every_reading(final):
+    s = final["summary"]
+    assert set(s["claims"]) == {"claim_1", "claim_2", "claim_3"}
+    assert s["claims"]["claim_1"]["comparators"] == list(D.COMPARISON_A)
+    assert set(s["shares"]) == {"curvature", "tgn"}
+    assert all(s["shares"][b]["case"] in D.SHARE_CASES for b in s["shares"])
+    assert len(s["lines"]) == 5
+    d = s["diagnostics"]
+    assert set(d["loso_range"]) == set(TEST_GROUPS) and d["gain_importance"]
+    assert (final["out"] / "records" / "period_drift.csv").exists()
+
+
+# ----------------------------------------------------------------------------- later stages
+
+
+def _seed_tables(w, k=1):
+    """Seed-k learning tables (s_embed and s_curvdyn moved), fit_seed, and seed-k test tables."""
+    L = w["L"]
+    tables = {r: L["tables"][r].assign(s_embed=L["tables"][r]["s_embed"] + 0.3) for r in L["tables"]}
+    spec = drive(w["tmp"], L, seed_k=k, tables=tables)
+    inputs = D.fit_inputs({**spec, "phase": "fit_seed"})
+    D.fit_seed(inputs, inputs["config"], w["out"], w["repo"], k=k, component_tol=1e-9)
+    reals = []
+    for x in w["final"]["realisations"]:
+        t = pd.read_parquet(x["table"])
+        p = w["out"] / f"seed_{k}" / "tables" / Path(x["table"]).name
+        D.save_table(t.assign(s_embed=t["s_embed"] + 0.3), p, REPO)
+        reals.append({**x, "table": str(p)})
+    nat = dict(w["final"]["natural"])
+    t = pd.read_parquet(nat["table"])
+    p = w["out"] / f"seed_{k}" / "tables" / "natural.parquet"
+    D.save_table(t.assign(s_embed=t["s_embed"] + 0.3), p, REPO)
+    nat["table"] = str(p)
+    return {**w["final"], "stage": "S", "tgn_seed": k, "realisations": reals, "natural": nat}
+
+
+def test_seed_stage_needs_first_result(fresh):
+    (fresh["out"] / "manifest_K3.json").unlink()
+    with pytest.raises(ValueError, match="manifest_K3"):
+        REP.run_learner({**fresh["final"], "stage": "S", "tgn_seed": 1})
+
+
+def test_seed_stage_needs_seed_freeze(fresh):
+    with pytest.raises(ValueError, match="freeze_seed_1"):
+        REP.run_learner({**fresh["final"], "stage": "S", "tgn_seed": 1})
+
+
+def test_seed_stage_writes_points_only(fresh):
+    spec = _seed_tables(fresh)
+    REP.run_learner(spec)
+    recs = fresh["out"] / "seed_1" / "records"
+    pts = pd.read_csv(recs / "seed_points.csv")
+    assert set(pts["seed"]) == {1} and not list(recs.glob("delta_*"))
+    assert "learner_full - learner_cheap" in set(pts["comparison"])
+    assert "learner_full - full_learned" not in set(pts["comparison"])
+    s = json.loads((recs / "summary.json").read_text(encoding="utf-8"))
+    assert set(s["stability"]) >= {"claim_1", "claim_2"}
+
+
+def test_seed_points_hold_real_rows(fresh):
+    REP.run_learner(_seed_tables(fresh))
+    pts = pd.read_csv(fresh["out"] / "seed_1" / "records" / "seed_points.csv")
+    real = pts[pts["group"] == "real/unseen"]
+    assert set(real["comparison"]) >= {"learner_full - learner_cheap", "learner_full - full",
+                                       "learner_full - no_curvature", "learner_full - xgboost",
+                                       "learner_full - dst_age"}
+
+
+def _stage_u_spec(w):
+    fresh_reals = [realisation(w["tmp"], r, seed=5) for r in (3,)]
+    return {**w["final"], "stage": "U", "realisations": fresh_reals,
+            "pooled_realisations": w["final"]["realisations"]}
+
+
+def test_stage_u_scores_fresh_and_pooled(fresh):
+    before = {p: p.stat().st_mtime_ns for p in (fresh["out"] / "records").iterdir()}
+    REP.run_learner(_stage_u_spec(fresh))
+    u = fresh["out"] / "u" / "records"
+    names = {p.name for p in u.iterdir()}
+    assert any(n.startswith("delta_main_") for n in names) and any(n.startswith("delta_pooled_") for n in names)
+    pooled = json.loads(next(u.glob("delta_pooled_learner_full__dst_age__*")).read_text(encoding="utf-8"))
+    assert pooled["realisations"] == [0, 3]
+    s = json.loads((u / "summary.json").read_text(encoding="utf-8"))
+    assert set(s["stage_u"]) == {"claim_1", "claim_2"}
+    after = {p: p.stat().st_mtime_ns for p in (fresh["out"] / "records").iterdir()}
+    assert after == before  # nothing written outside eval/learner/u/ (records of the first test untouched)
+
+
+def test_later_stages_read_two_claims(fresh):
+    REP.run_learner(_stage_u_spec(fresh))
+    s = json.loads((fresh["out"] / "u" / "records" / "summary.json").read_text(encoding="utf-8"))
+    assert set(s["claims"]) == {"claim_1", "claim_2"}
+
+
+def _refrozen(world, tmp, status, generator=None):
+    """A copy of the unopened world frozen again with stage_t.status (and the generator path) set before K3f, as
+    the yaml is pinned; the first result is marked done."""
+    w = copy_world(world, tmp)
+    set_stage_t(w["repo"], status, generator=generator)
+    freeze(w, rehearsed=False, status=status)
+    (w["out"] / "manifest_K3.json").write_text("{}", encoding="utf-8")
+    return w
+
+
+def test_stage_t_needs_status(world, tmp_path):
+    w = _refrozen(world, tmp_path / "a", "withdrawn")
+    with pytest.raises(ValueError, match="withdrawn"):
+        REP.run_learner({**w["final"], "stage": "T"})
+    gen_rel = "src/citecurv/eval/stage_t_gen.py"
+    fresh = _refrozen(world, tmp_path / "b", "deferred", generator=gen_rel)
+    spec = {**fresh["final"], "stage": "T"}
+    with pytest.raises(ValueError, match="freeze_t"):
+        REP.run_learner(spec)  # deferred without its own freeze file: nothing scores a stage T stream
+    (fresh["repo"] / gen_rel).write_text("# generator\n", encoding="utf-8")
+    (fresh["out"] / "t").mkdir(exist_ok=True)
+    (fresh["out"] / "t" / "manifest_T0.json").write_text("{}", encoding="utf-8")
+    import yaml
+
+    D.write_stage_t_freeze(fresh["out"], fresh["repo"],
+                           yaml.safe_load((fresh["repo"] / "configs/learner.yaml").read_text(encoding="utf-8")))
+    REP.run_learner(spec)
+    t = fresh["out"] / "t" / "records"
+    comps = {json.loads(p.read_text(encoding="utf-8"))["comparison"][1] for p in t.glob("delta_main_*")}
+    assert comps == set(D.COMPARISON_T) | {"learner_cheap", "learner_no_curv", "learner_no_curv_core",
+                                           "learner_no_tgn", "learner_no_tgn_core"}
+    s = json.loads((t / "summary.json").read_text(encoding="utf-8"))
+    assert s["label"] == REP.SECOND_TEST_LABEL and set(s["claims"]) == {"claim_1", "claim_2"}
+
+
+def test_final_checks_run_in_every_stage(fresh):
+    x = fresh["final"]["realisations"][0]
+    rp = D.code_record_path(x["table"])
+    rec = json.loads(rp.read_text(encoding="utf-8"))
+    rec["src/citecurv/pipeline.py"] = "1" * 64
+    rp.write_text(json.dumps(rec), encoding="utf-8")
+    with pytest.raises(ValueError, match="other code"):
+        REP.run_learner(_stage_u_spec(fresh) | {"pooled_realisations": [x]})
+    spec = _seed_tables(fresh)
+    rp1 = D.code_record_path(spec["realisations"][0]["table"])
+    rp1.write_text(json.dumps(rec), encoding="utf-8")
+    with pytest.raises(ValueError, match="other code"):
+        REP.run_learner(spec)
+
+
+# ----------------------------------------------------------------------------- diagnostics
+
+
+def test_planted_feature_shift_reports_levels(world):
+    L = world["L"]
+    reals = world["final"]["realisations"]
+    tt = {x["r"]: pd.read_parquet(x["table"]) for x in reals}
+    tr = {x["r"]: pd.read_parquet(Path(x["planted"]) / "truth.parquet") for x in reals}
+    out = REP.planted_feature_shift({r: F.val_rows(t) for r, t in L["tables"].items()}, L["truth"], tt, tr)
+    assert set(out["level"]) == set(T.LEVELS) and set(out["feature"]) == {"burst_z", "s_temp"}
+    assert (out["n_learning"] > 0).all() and (out["n_test"] > 0).all()
+    assert out["ks"].between(0, 1).all()
+
+
+def test_period_drift_is_numpy_only(tmp_path):
+    code = ("import sys\nimport numpy as np, pandas as pd\n"
+            "from citecurv.eval.learner.report import period_drift\n"
+            "from citecurv.eval.learner.features import FEATURES\n"
+            "rng = np.random.default_rng(0)\n"
+            "a = pd.DataFrame(rng.standard_normal((200, len(FEATURES))), columns=FEATURES)\n"
+            "b = a + 0.5\n"
+            "d = period_drift(a, b)\n"
+            "assert len(d) == 17 and (d['ks'] > 0.1).all()\n"
+            "bad = [m for m in ('scipy', 'sklearn') if m in sys.modules]\n"
+            "print('LOADED', bad)\n")
+    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=300)
+    assert res.returncode == 0, res.stderr[-2000:]
+    assert "LOADED []" in res.stdout
+
+
+# ----------------------------------------------------------------------------- record reuse
+
+
+def _made(w, root=None):
+    root = root or w["out"] / "records"
+    return {p.name: json.loads(p.read_text(encoding="utf-8")).get("made_at") for p in root.glob("*.json")
+            if p.name not in ("summary.json", "anchor.json")}
+
+
+@pytest.fixture()
+def ran(world, tmp_path):
+    """A copy of the unopened world after its own first final phase (record inputs name this copy's files)."""
+    w = copy_world(world, tmp_path / "w")
+    REP.run_learner(w["final"])
+    return w
+
+
+def test_records_reused_only_when_inputs_equal(ran):
+    fresh = ran
+    before = _made(fresh)
+    REP.run_learner(fresh["final"])
+    assert _made(fresh) == before  # nothing changed: every record reused
+    f = fresh["final"]["realisations"][0]["frames"]["dst_age"]["path"]
+    df = pd.read_parquet(f)
+    df.loc[0, "score"] += 1.0
+    df.to_parquet(f)
+    REP.run_learner(fresh["final"])
+    after = _made(fresh)
+    changed = {n for n in before if after[n] != before[n]}
+    assert changed and all("dst_age" in n for n in changed)
+
+
+def test_record_remade_after_report_change(ran):
+    fresh = ran
+    before = _made(fresh)
+    p = fresh["repo"] / "src/citecurv/eval/learner/records_ring.py"
+    p.write_text(p.read_text(encoding="utf-8") + "\n# amended (fault fixed after the opening)\n", encoding="utf-8")
+    REP.run_learner(fresh["final"])
+    after = _made(fresh)
+    ring = {n for n in before if n.startswith(("delta_", "learner_", "contributions_"))}
+    assert ring and all(after[n] != before[n] for n in ring)
+    assert all(after[n] == before[n] for n in before if n.startswith("real_"))
+
+
+def test_record_code_is_per_kind(ran):
+    fresh = ran
+    before = _made(fresh)
+    p = fresh["repo"] / "src/citecurv/eval/learner/records_capped.py"
+    p.write_text(p.read_text(encoding="utf-8") + "\n# amended\n", encoding="utf-8")
+    REP.run_learner(fresh["final"])
+    assert _made(fresh) == before  # no capped record in this run: nothing remade
+    q = fresh["repo"] / "src/citecurv/eval/learner/records_real.py"
+    q.write_text(q.read_text(encoding="utf-8") + "\n# amended\n", encoding="utf-8")
+    REP.run_learner(fresh["final"])
+    after = _made(fresh)
+    assert {n for n in before if after[n] != before[n]} == {n for n in before if n.startswith("real_")}
+
+
+def test_posthoc_records_have_their_own_folder(ran):
+    fresh = ran
+    (fresh["out"] / "posthoc_ack.json").write_text(json.dumps({"date": "2026-12-23", "words": "yes", "reason": "x"}),
+                                                   encoding="utf-8")
+    first = _made(fresh)
+    freeze(fresh, rehearsed=False, post_hoc=True)
+    REP.run_learner(fresh["final"])
+    ph = fresh["out"] / "posthoc_1" / "records"
+    assert (ph / "summary.json").exists() and _made(fresh, ph)
+    s = json.loads((ph / "summary.json").read_text(encoding="utf-8"))
+    assert s["freeze"]["post_hoc"] is True
+    assert all(json.loads((ph / n).read_text(encoding="utf-8"))["settings"]["post_hoc"] is True for n in _made(fresh, ph))
+    assert _made(fresh) == first  # the first freeze's records stay where they are
