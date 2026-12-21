@@ -27,6 +27,7 @@ def make_learning(n_nat=900, seed=0, signal="s_geom", shift=3.0, streams=STREAMS
                         "dst_id": [f"D{i % 70}" for i in range(n_nat)], "t": t.astype(np.int64)})
     nat["split"] = np.where(nat["t"] > B, "val", "train")
     nat["cold_start"] = np.arange(n_nat) % 17 == 0
+    nat["dst_in_slice"] = np.arange(n_nat) % 5 != 0  # every fifth natural row cites a work outside the slice
     nat_feats = rng.standard_normal((n_nat, len(F.FEATURES)))
     val_warm = np.flatnonzero((nat["split"] == "val").to_numpy() & ~nat["cold_start"].to_numpy())
     real_ids = rng.choice(val_warm, size=n_real, replace=False)
@@ -50,7 +51,7 @@ def make_learning(n_nat=900, seed=0, signal="s_geom", shift=3.0, streams=STREAMS
                         tr.append((eid, f"age_matched/{level}", cid))
                         eid += 1
         planted = pd.DataFrame(rows, columns=["event_id", "src_id", "dst_id", "t"])
-        planted["split"], planted["cold_start"] = "val", False
+        planted["split"], planted["cold_start"], planted["dst_in_slice"] = "val", False, True
         pf = rng.standard_normal((len(planted), len(F.FEATURES)))
         pf[:, F.FEATURES.index(signal)] += shift
         tab = pd.concat([nat.assign(**dict(zip(F.FEATURES, nat_feats.T))),

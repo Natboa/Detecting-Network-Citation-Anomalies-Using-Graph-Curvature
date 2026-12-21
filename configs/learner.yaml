@@ -1,0 +1,175 @@
+# Combined learner (idea 1), the frozen settings of plan docs/superpowers/plans/2026-12-15-idea1-combined-learner.md
+# (sections 5 to 7 and 12b). Pinned by sha256 in eval/learner/freeze.json at K3f; every value mirrors a constant of
+# src/citecurv/eval/learner/{features,decide}.py (tests/test_learner_decide.py::test_yaml_mirrors_the_code).
+# The stage_t block is set after K3a (once T0 has run); the rehearsal record leaves it out (ruling R33).
+
+periods:
+  B: 19254          # 2022-09-19, the last training day
+  C: 19446          # 2023-03-30, the cutoff
+
+realisations:
+  learning: [10, 11, 12]
+  learning_reserve: [13, 14, 15]
+  first_test: [0, 1, 2]
+  stage_t: [20, 21, 22]
+  stage_t_reserve: [23, 24, 25]
+  stage_u: [3, 4, 5]
+
+features: [s_embed, s_geom, overlap_share, forman_f, s_curvdyn, s_temp, cited_age_days, in_deg_src, out_deg_src,
+           in_deg_dst, out_deg_dst, venue_gini, burst_z, ref_overlap, emb_cosine, cited_ref_count, citing_ref_count]
+
+feature_sets:
+  full: [s_embed, s_geom, overlap_share, forman_f, s_curvdyn, s_temp, cited_age_days, in_deg_src, out_deg_src,
+         in_deg_dst, out_deg_dst, venue_gini, burst_z, ref_overlap, emb_cosine, cited_ref_count, citing_ref_count]
+  cheap: [cited_age_days, in_deg_src, out_deg_src, in_deg_dst, out_deg_dst, venue_gini, burst_z, ref_overlap,
+          emb_cosine, cited_ref_count, citing_ref_count]
+  tier2: [in_deg_src, out_deg_src, in_deg_dst, out_deg_dst, venue_gini, burst_z, ref_overlap, emb_cosine]
+  no_curv: [s_embed, s_temp, cited_age_days, in_deg_src, out_deg_src, in_deg_dst, out_deg_dst, venue_gini, burst_z,
+            ref_overlap, emb_cosine, cited_ref_count, citing_ref_count]
+  no_curv_core: [s_embed, s_curvdyn, s_temp, cited_age_days, in_deg_src, out_deg_src, in_deg_dst, out_deg_dst,
+                 venue_gini, burst_z, ref_overlap, emb_cosine, cited_ref_count, citing_ref_count]
+  no_tgn: [s_geom, overlap_share, forman_f, s_temp, cited_age_days, in_deg_src, out_deg_src, in_deg_dst, out_deg_dst,
+           venue_gini, burst_z, ref_overlap, emb_cosine, cited_ref_count, citing_ref_count]
+  no_tgn_core: [s_geom, overlap_share, forman_f, s_curvdyn, s_temp, cited_age_days, in_deg_src, out_deg_src,
+                in_deg_dst, out_deg_dst, venue_gini, burst_z, ref_overlap, emb_cosine, cited_ref_count,
+                citing_ref_count]
+
+fit:
+  params:           # tier2_xgb.DEFAULT_PARAMS; scale_pos_weight is 1 (the weights carry the balance)
+    objective: "binary:logistic"
+    eval_metric: aucpr
+    tree_method: hist
+    max_depth: 4
+    eta: 0.1
+    subsample: 1.0
+    colsample_bytree: 1.0
+    min_child_weight: 1.0
+    lambda: 1.0
+  num_boost_round: 300
+  seed: 0
+  nthread: 1
+  nthread_rule:     # K3f: nthread 8 for every fit when K3a's probe fit at final size took more than 15 minutes
+    probe_minutes_above: 15
+    nthread: 8
+
+weights:            # shares of the total weight: negatives N, rings 0.5 N, real cases 0.5 N; one target: N
+  ring: 0.5
+  real: 0.5
+  single_target: 1.0
+
+folds:
+  lolo_blatant: [moderate, subtle]
+  lolo_moderate: [blatant, subtle]
+  lolo_subtle: [blatant, moderate]
+  all: [blatant, moderate, subtle]
+
+rows:
+  learner_full: {features: full, targets: [ring, real]}
+  learner_cheap: {features: cheap, targets: [ring, real]}
+  learner_tier2: {features: tier2, targets: [ring, real]}
+  learner_no_curv: {features: no_curv, targets: [ring, real]}
+  learner_no_curv_core: {features: no_curv_core, targets: [ring, real]}
+  learner_no_tgn: {features: no_tgn, targets: [ring, real]}
+  learner_no_tgn_core: {features: no_tgn_core, targets: [ring, real]}
+  learner_rings_only: {features: full, targets: [ring]}
+  learner_real_only: {features: full, targets: [real]}
+
+loso_row: learner_full    # refitted with each learning stream left out, per fold (K3f)
+
+rehearsal:                # section 7.4 steps 1 and 2: halves by a hash of the citing work, the last stream read
+  rows: [learner_full, learner_cheap]
+  view: primary
+  n_shuffles: 20
+
+alarms:
+  a: {row: learner_cheap, above: 0.995}   # learner_cheap's AUROC above 0.995 on any level
+  b: {row: learner_full, below: 0.55}     # learner_full's AUROC below 0.55 on any level
+  c: {center: 0.5, n_se: 3.0}             # the shuffled control's mean outside 0.5 +- 3 standard errors
+
+success:                  # section 7.3, fixed before the test period is opened
+  metric: auroc
+  second_reading: ap
+  view: primary
+  levels_needed: 2
+  levels_needed_claim_3: 3
+  n_draws: 1000
+  seed: 0
+
+comparison_a: [full, no_curvature, no_temporal, full_learned, xgboost, cola, tier1_venue_gini, tier1_rank_avg,
+               tier1_burst_z, tier1_ref_overlap, dst_age, coupling_share, cited_ref_count, citing_ref_count,
+               text_cosine]
+comparison_t: [full, no_curvature, xgboost, tier1_venue_gini, tier1_rank_avg, tier1_burst_z, tier1_ref_overlap,
+               dst_age, coupling_share, cited_ref_count, citing_ref_count, text_cosine]
+comparison_real: [xgboost, dst_age, full, full_learned, no_curvature]      # claim 3
+real_clusterings: [src, dst, batch]
+comparison_d:             # real cases: (left, right), each on the main view and on the unseen-identities view
+  - [learner_full, xgboost]
+  - [learner_full, dst_age]
+  - [learner_full, full]
+  - [learner_full, full_learned]
+  - [learner_full, no_curvature]
+  - [learner_full, learner_cheap]
+  - [learner_full, learner_tier2]
+  - [learner_full, learner_real_only]
+  - [learner_tier2, xgboost]
+comparison_e: [tier1_venue_gini, text_cosine, full, dst_age]      # plain groups (cross-kind)
+
+share_wording:            # section 7.3, the four ordered cases of each share bracket, read on AUROC
+  curvature:
+    adds: "the curvature features add measurable signal to the combined learner on the planted rings"
+    "null": "curvature adds no measurable signal to the combined learner on the planted rings; by the book's own
+      test (4.1.2 iii) the architectural choice is not supported by this result"
+    better_without: "the learner does better without the curvature features"
+    not_established: "a share of the curvature features is not established: with s_curvdyn removed as well the gap is
+      U, with s_curvdyn kept it is L, and the part between the two cannot be told apart from the TGN's projection
+      inside s_curvdyn"
+  tgn:
+    adds: "the TGN score adds measurable signal to the combined learner on the planted rings"
+    "null": "the TGN score adds no measurable signal to the combined learner on the planted rings"
+    better_without: "the learner does better without the TGN score"
+    not_established: "a share of the TGN score is not established: with s_curvdyn removed as well the gap is U, with
+      s_curvdyn kept it is L, and the part between the two cannot be told apart from the curvature inside s_curvdyn"
+
+unseen_floor:             # section 7.1, rulings R23 and R32
+  min_events: 40
+  min_clusters: 5
+
+nan_share_gate_points: 5  # section 7.5: the NaN share of every feature, learning against test tables
+mask_expected_count: 1353 # results/c0_idea1_2026-12/summary.json, unlabelled_flagged
+
+stage_s:                  # section 12b, choice 6
+  seeds: [1, 2]
+  rule: "claims judged on seed 0 only; on seeds 1 and 2 point differences, no interval; a claim established on seed 0
+    is 'not stable across TGN trainings' when a point difference on a further seed lies below the lower bound of seed
+    0's interval (claim 3: the lowest of its three lower bounds); the count of cells whose sign differs from seed 0
+    is printed as description only"
+
+stage_t:                  # section 12b, choice 2; fixed parts. K and the donor rule go to the stage's addendum
+  status: pending         # set after T0: frozen, deferred or withdrawn (K3f refuses any other value)
+  generator: null         # the generator module's path, set by the addendum
+  matching_variable: "the SPECTER2 cosine of the planted (citing, cited) pair"
+  target: "the decile table of that cosine over natural citations of slice works in the 365 days before each window,
+    equal quotas per decile, counted per level and realisation"
+  age_rule: "a recipient is chosen among the K candidates whose publication day is nearest to the day the age rule
+    asks for, taking the one whose mean cosine to the cartel's donors falls in the decile furthest below its quota"
+  density: "edges are drawn at the preset density among the chosen members and are never rejected by their cosine"
+  reported: "the realised decile histogram per level"
+  gates: "text_cosine alone (fixed sign) on scored planted rows against natural scored rows inside 0.50 +- 3 clustered
+    standard errors (inject_run.clustered_auroc) on every level; the age gate of G24 and G28; no model score read"
+  group_names: [age_matched/blatant, age_matched/moderate, age_matched/subtle]
+  min_scored_per_level: 100
+  comparators: comparison_t
+  rule: "the rule of 7.3 (verdict on AUROC, AP reading beside it) against the twelve methods, plus comparisons B and
+    C, reported as 'second ring test, without the text giveaway'; it does not change the verdict of claims 1 and 2"
+
+stage_u:                  # section 12b, rulings R19 and R20
+  rule: "claims 1 and 2 only; three outcomes printed in order: the fresh realisations alone, the six pooled, the first
+    test; one summary template that picks none; only when the first test's outcome is ESTABLISHED a flag
+    'consistent' (no comparator contradicted on the fresh realisations and the fresh point positive in every cell
+    whose first-test lower bound was above 0) or 'not consistent' with the cells listed; only a CONTRADICTED outcome
+    on the fresh or pooled realisations counts as evidence against a claim, NOT ESTABLISHED on the fresh ones reads
+    'not shown again at this size'"
+  power: "a comparison on the fresh realisations rests on about as many cartels as the first test (30, 29 and 41
+    there), so its intervals are about +-0.03 to +-0.07 wide while the closest stored comparators lie within about
+    0.01 to 0.03 of each other; a real gain of that size will often read NOT ESTABLISHED on the fresh realisations
+    alone, reported as 'not shown again at this size', never as a refutation"

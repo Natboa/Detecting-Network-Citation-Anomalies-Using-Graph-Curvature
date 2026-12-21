@@ -92,6 +92,9 @@ def test_each_feature_equals_its_source(fx, setup):
         same(c, sc.loc[ids, c])
     assert (tab.loc[ids, "split"].to_numpy() == sc.loc[ids, "split"].to_numpy()).all()
     assert (tab.loc[ids, "cold_start"].to_numpy() == sc.loc[ids, "cold_start"].to_numpy()).all()
+    in_slice = ev["dst_id"].isin(set(fx["works"]["work_id"])).to_numpy()
+    assert (tab.loc[ids, "dst_in_slice"].to_numpy() == in_slice).all()
+    assert tab["dst_in_slice"].dtype == bool
     ctl = {k: v.set_index("event_id")["score"] for k, v in counting_controls(ev, None, setup["coupling"]).items()}
     same("overlap_share", -ctl["coupling_share"].loc[ids])
     same("cited_ref_count", ctl["cited_ref_count"].loc[ids])

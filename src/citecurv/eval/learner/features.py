@@ -22,7 +22,9 @@ cheap             cited_age_days (counting_controls' dst_age with its sign undon
 ================  ==============================================================================================
 
 Not features: event id, t, any year, any label, any planted truth. KEYS travel with the table and are never handed to
-a fit (train.fit takes the feature names explicitly).
+a fit (train.fit takes the feature names explicitly). dst_in_slice (the cited work is a slice work, read from works)
+is a key: it marks the primary view (negatives = natural citations of slice works) that the rehearsal reads from the
+allow-listed tables alone (section 7.4 step 1).
 
 Timestamp policy and leak argument: every feature of a row reads only rows with ts <= t, the scored row excluded, as
 each source function's docstring argues; the builder adds no computation of its own beyond the sign of the age and
@@ -76,7 +78,7 @@ FEATURE_SOURCES = {
     "cited_ref_count": frozenset({"counts"}),
     "citing_ref_count": frozenset({"counts"}),
 }
-KEYS = ("event_id", "src_id", "dst_id", "t", "split", "cold_start")
+KEYS = ("event_id", "src_id", "dst_id", "t", "split", "cold_start", "dst_in_slice")
 COMPONENTS = ("s_embed", "s_geom", "s_curvdyn", "s_temp")
 CODE_FILES = ("src/citecurv/eval/learner/features.py", "src/citecurv/eval/baselines/tier1_stats.py",
               "src/citecurv/eval/baselines/tier2_xgb.py", "src/citecurv/eval/controls.py",
@@ -142,7 +144,8 @@ def build_table(events, works, run_scores, *, context, coupling, embeddings=None
     scr = scr.set_index(scr["event_id"].to_numpy(dtype=np.int64)).reindex(ids)
     out = pd.DataFrame({"event_id": ids, "src_id": ev["src_id"].to_numpy(), "dst_id": ev["dst_id"].to_numpy(),
                         "t": ev["t"].to_numpy(dtype=np.int64), "split": sc["split"].to_numpy(dtype=object),
-                        "cold_start": sc["cold_start"].to_numpy(dtype=bool)})
+                        "cold_start": sc["cold_start"].to_numpy(dtype=bool),
+                        "dst_in_slice": ev["dst_id"].astype(str).isin(set(works["work_id"].astype(str))).to_numpy()})
     for c in COMPONENTS:
         out[c] = sc[c].to_numpy(dtype=float)
     out["overlap_share"] = -ctl["coupling_share"]
