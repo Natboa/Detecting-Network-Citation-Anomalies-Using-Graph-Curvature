@@ -41,15 +41,21 @@ from citecurv.eval.learner import decide
 from citecurv.eval.learner import train
 from citecurv.eval.learner.features import CODE_FILES, FEATURE_SETS, FEATURES, file_sha256
 
-RECORD_CODE = {
+RECORD_CODE = {  # report.py builds the sides of every record, so a fix there remakes every kind (review C2)
     "ring": ("src/citecurv/eval/learner/records_ring.py", "src/citecurv/eval/report_s45.py",
-             "src/citecurv/eval/metrics.py", "src/citecurv/eval/inject_run.py"),
+             "src/citecurv/eval/metrics.py", "src/citecurv/eval/inject_run.py", "src/citecurv/eval/learner/report.py"),
     "real": ("src/citecurv/eval/learner/records_real.py", "src/citecurv/eval/report_s43.py",
-             "src/citecurv/eval/report_s45.py", "src/citecurv/eval/metrics.py"),
+             "src/citecurv/eval/report_s45.py", "src/citecurv/eval/metrics.py", "src/citecurv/eval/learner/report.py"),
     "capped": ("src/citecurv/eval/learner/records_capped.py", "src/citecurv/eval/baselines/run_s44.py",
-               "src/citecurv/eval/report_s45.py", "src/citecurv/eval/metrics.py"),
+               "src/citecurv/eval/report_s45.py", "src/citecurv/eval/metrics.py",
+               "src/citecurv/eval/learner/report.py"),
 }
 SECOND_TEST_LABEL = "second ring test, without the text giveaway"
+TRAINED_ON_RINGS = "trained on rings (learner row)"
+NOT_TRAINED_ON_RINGS = "not trained on rings"
+LEARNER_REAL_ONLY = "learner row fitted on real cases only (not trained on rings)"
+STORED_SOURCE = "stored (results/s44_s45_2026-11)"
+TABLES_DIR = "report_tables"  # eval/learner/tables/ holds the feature tables
 SHARE_ROWS = {"curvature": ("learner_no_curv", "learner_no_curv_core"), "tgn": ("learner_no_tgn",
                                                                               "learner_no_tgn_core")}
 
@@ -257,6 +263,7 @@ def _fitting_phase(spec: dict) -> list[dict]:
         clean, detail = tree_clean(repo)
         if not clean and not spec.get("allow_dirty_tree"):
             raise ValueError(f"K3f: the installed tree is not clean: {detail}")
+        decide.freeze_refusals(out, repo, post_hoc=bool(spec.get("post_hoc")))  # before any fit (review C4)
         probes = json.loads((out / "probes.json").read_text(encoding="utf-8"))
         nthread = decide.nthread_from_probe(probes, cfg)
         boosters = decide.fit_all(inputs, cfg, out, nthread=nthread)
@@ -297,6 +304,10 @@ class _Final:
 
     # ------------------------------------------------------------------ guards
     def _guards(self):
+        if self.stage == "first":  # the verdict's view and the NaN-share gate are not optional (review C6)
+            for key in ("slice_works", "learning_tables"):
+                if not self.spec.get(key):
+                    raise ValueError(f"stage first: the final spec has no {key}")
         if self.stage in ("S", "T", "U") and not (self.out / "manifest_K3.json").exists():
             raise ValueError(f"stage {self.stage}: the first result (manifest_K3.json) does not exist yet")
         if self.stage == "S":
@@ -312,6 +323,8 @@ class _Final:
         self.freeze_check, self.freeze = chk, fr
         for t in self._test_table_paths():
             check_table_code(t, fr["pinned"])
+        if self.stage == "S":
+            self._seed_tables_check()
         learn = {int(r): pd.read_parquet(p) for r, p in (self.spec.get("learning_tables") or {}).items()}
         self.learning_tables = learn
         self.test_tables = {x["r"]: pd.read_parquet(x["table"]) for x in self.spec["realisations"]}
@@ -324,11 +337,28 @@ class _Final:
         if chk["post_hoc"]:
             root = self.out / chk["freeze_file"].replace("freeze_", "").replace(".json", "")
         sub = {"first": "", "S": f"seed_{self.k}", "T": "t", "U": "u"}[self.stage]
+        self.base_root = root
         self.root = root / sub if sub else root
         self.store = _Store(self.root / "records", self.repo,
                             {"freeze_sha256": chk["freeze_sha256"], "post_hoc": chk["post_hoc"], "stage": self.stage,
                              "tgn_seed": self.k, "n_draws": self.n_draws, "seed": self.seed,
-                             "slice_works_sha256": _sha_or_none(self.spec.get("slice_works"))})
+                             "slice_works_sha256": _sha_or_none(self.spec.get("slice_works")),
+                             **({"label": SECOND_TEST_LABEL} if self.stage == "T" else {})})
+
+    def _seed_tables_check(self):
+        """Ruling R28 on the test side (review L2): every seed-k test table differs from K3b's table of the same stream
+        only where the TGN enters; a FAIL raises before opened.json is touched."""
+        if "component_tol" not in self.spec:
+            raise ValueError("stage S needs component_tol (the cross-host tolerance S2f and S2 measured)")
+        for path in self._test_table_paths():
+            seed0 = self.out / "tables" / Path(path).name
+            if not seed0.exists():
+                raise ValueError(f"stage S: K3b's table {seed0.name} is missing")
+            g = decide.seed_tables_differ_only_by_tgn(pd.read_parquet(seed0), pd.read_parquet(path), tol=1e-12,
+                                                      component_tol=self.spec["component_tol"])
+            if g["status"] != "PASS":
+                raise ValueError(f"stage S: the seed-{self.k} test table {Path(path).name} differs from K3b's beyond "
+                                 f"the TGN columns: {g['value']}")
 
     def _test_table_paths(self):
         paths = [x["table"] for x in self.spec["realisations"]]
@@ -391,8 +421,10 @@ class _Final:
             self._capped()
             self._contributions()
             summary["diagnostics"] = self._diagnostics()
+        summary["amendments"] = self._amendments()
         summary["lines"] = self._summary_lines(summary)
         self._write_summary(summary)
+        self._tables()
         return self.records
 
     # ------------------------------------------------------------------ parts
@@ -530,7 +562,7 @@ class _Final:
         return out
 
     def _first_summary(self):
-        p = self.out / "records" / "summary.json"
+        p = self.base_root / "records" / "summary.json"  # the active freeze's first result (review B5)
         if not p.exists():
             raise ValueError("the first result's summary.json is missing")
         return json.loads(p.read_text(encoding="utf-8"))
@@ -578,6 +610,7 @@ class _Final:
         rows = sorted({r for pair in decide.COMPARISON_D for r in pair if r in decide.ROWS})
         sides, inputs = self._real_sides(nat, run, table, rows)
         mask = unseen_identity_mask(run[["event_id", "src_id", "dst_id", "t"]], self.labels, int(nat["cutoff_c"]))
+        self._real_rows(nat, run, sides, inputs, mask)
         scored = run[(run["split"] == "test") & ~run["cold_start"].to_numpy(dtype=bool)]
         counts = positive_cluster_counts(scored[["event_id", "src_id", "dst_id"]], self.labels, batches, mask)
         counts_main = positive_cluster_counts(scored[["event_id", "src_id", "dst_id"]], self.labels, batches, None)
@@ -611,6 +644,25 @@ class _Final:
                    ap_intervals=iv["ap"], comparators=list(decide.COMPARISON_REAL))
         self._masked_view(nat, run, sides)
         return out
+
+    def _real_rows(self, nat, run, sides, inputs, unseen):
+        """Every side's own real-case numbers on the main view, the unseen-identities view and (choice 3) the view
+        without the OpenAlex-flagged works (review C3)."""
+        from citecurv.eval.learner.records_real import real_rows
+
+        masks = {"main": None, "unseen": unseen}
+        mpath = self.out / "mask_work_ids.parquet"
+        ins = [Path(nat["cells"]["full"]) / "scores.parquet"] + [p for m in sorted(inputs) for p in inputs[m]]
+        if mpath.exists():
+            flagged = set(pd.read_parquet(mpath)["work_id"].astype(str))
+            masks["without_flagged"] = pd.Series(
+                ~(run["src_id"].astype(str).isin(flagged) | run["dst_id"].astype(str).isin(flagged)).to_numpy(),
+                index=run["event_id"].to_numpy(dtype=np.int64))
+            ins.append(mpath)
+        got = self.store.get("real_rows", "real", {"methods": sorted(sides), "views": sorted(masks)}, ins,
+                             lambda: {"kind": "real_rows", "rows": real_rows(sides, run, self.labels, masks)})
+        self.records.append(got)
+        self.real_rows = got["rows"]
 
     def _masked_view(self, nat, run, sides):
         """Per-row real records and the masked view of choice 3 (without the OpenAlex-flagged works) through
@@ -798,17 +850,29 @@ class _Final:
         points += real_rows
         pd.DataFrame(points).to_csv(self.root / "records" / "seed_points.csv", index=False)
         stability = {}
+
+        def finite_points(claim, pts, comparators):
+            # every comparator of the claim that exists on seed k needs a finite point (review C1): a NaN point never
+            # lies below a bound, so it would read "stable"
+            missing = [m for m in comparators if m != "full_learned"
+                       and not all(np.isfinite(float(v)) for v in (pts.get(m) or {"-": np.nan}).values())]
+            if missing:
+                raise ValueError(f"stage S {claim}: no finite seed-{self.k} point for {missing}")
+
         for claim in ("claim_1", "claim_2"):
-            f_iv = {m: iv for m, iv in first["claims"][claim]["auroc_intervals"].items() if m in by_claim[claim]}
+            f_iv = first["claims"][claim]["auroc_intervals"]  # every seed-0 comparator: seed 0's own outcome
+            finite_points(claim, by_claim[claim], list(f_iv))
             stability[claim] = decide.seed_stability(f_iv, {self.k: by_claim[claim]})
         c3 = first["claims"].get("claim_3") or {}
-        if c3.get("auroc_intervals") and claim3_points:
-            f_iv = {m: iv for m, iv in c3["auroc_intervals"].items() if m in claim3_points}
-            stability["claim_3"] = decide.seed_stability(f_iv, {self.k: {m: {"unseen": v}
-                                                                          for m, v in claim3_points.items()}},
-                                                         levels_needed=3)
+        if c3.get("auroc_intervals"):
+            f_iv = c3["auroc_intervals"]
+            pts3 = {m: {"unseen": v} for m, v in (claim3_points or {}).items()}
+            finite_points("claim_3", pts3, list(f_iv))
+            stability["claim_3"] = decide.seed_stability(f_iv, {self.k: pts3}, levels_needed=3)
         summary = {"stage": "S", "tgn_seed": self.k, "stability": stability, "n_points": len(points),
-                   "freeze": self.freeze_check, "note": "points only: no interval is computed on a further seed"}
+                   "freeze": self.freeze_check, "note": "points only: no interval is computed on a further seed; a point is the difference of the two "
+                           "sides' AUROC means over the realisations, read against seed 0's lower bound from "
+                           "cartel_delta's paired, cartel-clustered delta (two estimators of one difference)"}
         summary["lines"] = [f"{c}: {s['stability']} (seed {self.k})" for c, s in stability.items()]
         self._write_summary(summary)
         self.records.append(summary)
@@ -850,6 +914,14 @@ class _Final:
         lines = [claim_line(claim, c) for claim, c in summary["claims"].items()]
         for block, s in (summary.get("shares") or {}).items():
             lines.append(f"{block} share: {s['sentence']}")
+        for a in summary.get("amendments") or []:
+            lines.append(f"amendment {a.get('date')} ({a.get('commit')}): {a.get('what')}; why: {a.get('why')}; "
+                         f"word: {a.get('word')}")
+        fc = summary.get("freeze") or {}
+        was, now = fc.get("versions") or {}, fc.get("versions_now") or {}
+        diff = [f"{k} {was.get(k)} -> {now.get(k)}" for k in sorted(set(was) | set(now)) if was.get(k) != now.get(k)]
+        if diff:
+            lines.append("WARNING: package versions differ from the freeze: " + ", ".join(diff))
         if self.stage == "T":
             lines = [f"[{SECOND_TEST_LABEL}] {ln}" for ln in lines]
         if self.stage == "U":
@@ -860,6 +932,56 @@ class _Final:
                     line += "; consistent" if r["consistent"] else f"; not consistent ({r['breaking']})"
                 lines.append(line)
         return lines
+
+    def _amendments(self):
+        """The dated entries of freeze_amendments.json (plan 7.4 step 6a: the report lists them)."""
+        p = self.out / "freeze_amendments.json"
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+
+    def _tables(self):
+        """The tables step (plan Task 6 step 9, review C3): injection_main, injection_delta and capped of this run's
+        records, each row marked whether its method was trained on rings; in stage "first" the stored tables of
+        `spec["stored_tables"]` are joined, labelled "not trained on rings"; the real-case rows and intervals."""
+        from citecurv.eval.ablation import _injection_tables, write_tables
+
+        flat = []
+        for r in self.records:
+            flat += r["records"] if isinstance(r.get("records"), list) else [r]
+        reports = [r for r in flat if r.get("kind") == "report"]
+        t = _injection_tables(flat, [r for r in flat if r.get("kind") != "report"], reports)
+
+        def training(m):
+            row = str(m)[:-len("_seen")] if str(m).endswith("_seen") else str(m)
+            if row not in decide.ROWS:
+                return NOT_TRAINED_ON_RINGS
+            return TRAINED_ON_RINGS if "ring" in decide.ROWS[row][1] else LEARNER_REAL_ONLY
+
+        tbls = {}
+        stored = Path(self.spec["stored_tables"]) if self.stage == "first" and self.spec.get("stored_tables") else None
+        for name in ("injection_main", "capped"):
+            df = t[name]
+            if not df.empty:
+                df = df.assign(training=[training(m) for m in df["method"]], source="this run")
+            if stored is not None and (stored / f"{name}.csv").exists():
+                old = pd.read_csv(stored / f"{name}.csv")
+                old = old[~old["method"].astype(str).str.startswith("learner_")]
+                df = pd.concat([df, old.assign(training=NOT_TRAINED_ON_RINGS, source=STORED_SOURCE)],
+                               ignore_index=True)
+            if not df.empty:
+                tbls[name] = df
+        d = t["injection_delta"]
+        if not d.empty:
+            tbls["injection_delta"] = d.assign(**{"right side": [training(str(c).split(" - ", 1)[1])
+                                                                 for c in d["comparison"]]})
+        if getattr(self, "real_rows", None):
+            rr = pd.DataFrame(self.real_rows)
+            tbls["real_rows"] = rr.assign(training=[training(m) for m in rr["method"]])
+        ivs = [iv for r in self.records if isinstance(r.get("intervals"), list) for iv in r["intervals"]]
+        if ivs:
+            tbls["real_intervals"] = pd.DataFrame(
+                [{k: v for k, v in iv.items() if not isinstance(v, (dict, list))} for iv in ivs])
+        write_tables(tbls, self.root / TABLES_DIR, title=f"Combined learner, stage {self.stage}",
+                     banner=SECOND_TEST_LABEL if self.stage == "T" else None)
 
     def _write_summary(self, summary):
         p = self.root / "records" / "summary.json"

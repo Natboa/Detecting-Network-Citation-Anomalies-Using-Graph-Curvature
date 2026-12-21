@@ -401,12 +401,17 @@ def alarms(rehearsal_out: dict, control_out: dict, cfg: dict) -> list:
     rows are read."""
     rules = cfg["alarms"]
     out = []
-    for level, v in (rehearsal_out.get(rules["a"]["row"]) or {}).items():
-        if v is not None and v > float(rules["a"]["above"]):
-            out.append({"name": "a", "row": rules["a"]["row"], "level": level, "value": float(v)})
-    for level, v in (rehearsal_out.get(rules["b"]["row"]) or {}).items():
-        if v is not None and v < float(rules["b"]["below"]):
-            out.append({"name": "b", "row": rules["b"]["row"], "level": level, "value": float(v)})
+
+    def bad(v):  # a level the rehearsal could not read (None or NaN) is an alarm too (review B1)
+        return v is None or not np.isfinite(float(v))
+
+    for name, test in (("a", lambda v: v > float(rules["a"]["above"])), ("b", lambda v: v < float(rules["b"]["below"]))):
+        row = rules[name]["row"]
+        got = rehearsal_out.get(row) or {}
+        for level in LEVELS:
+            v = got.get(level)
+            if bad(v) or test(float(v)):
+                out.append({"name": name, "row": row, "level": level, "value": None if v is None else float(v)})
     m, se = float(control_out["mean"]), float(control_out["se"])
     c = rules["c"]
     if not (abs(m - float(c["center"])) <= float(c["n_se"]) * se):  # a NaN standard error raises the alarm too
@@ -510,18 +515,16 @@ def _stage_t_record(out: Path, repo_root: Path, st: dict) -> dict:
 
 
 def _acked(alarm: dict, acks: list) -> bool:
-    return any(a.get("name") == alarm.get("name") and a.get("level") == alarm.get("level") and a.get("words")
-               for a in acks)
+    return any(a.get("name") == alarm.get("name") and a.get("level") == alarm.get("level")
+               and all(str(a.get(k) or "").strip() for k in ("date", "words", "reason")) for a in acks)
 
 
-def write_freeze(out_dir, repo_root, boosters: dict, *, nthread: int, tables_sha: dict, alarm_ack=None,
-                 post_hoc: bool = False) -> dict:
-    """The freeze of section 7.4 step 5. Refuses (ValueError) when: opened.json exists and post_hoc is False; post_hoc
-    is True without opened.json or without posthoc_ack.json; alarm.json holds an alarm without an entry in alarm_ack
-    (default: alarm_ack.json); rehearsal.json is missing or was made with other pinned code or another yaml outside its
-    stage_t block; stage_t.status is not one of STAGE_T_STATUSES. Writes freeze.json (an earlier freeze.json is kept
-    as freeze_superseded_<n>.json) or, post hoc, freeze_posthoc_<n>.json. The clean-tree check is the caller's
-    (report.run_learner phase "freeze")."""
+def freeze_refusals(out_dir, repo_root, *, alarm_ack=None, post_hoc: bool = False) -> tuple:
+    """The refusals of section 7.4 step 5, read before any final fit (review C4) and again by write_freeze. Raises
+    ValueError when: opened.json exists and post_hoc is False; post_hoc is True without opened.json or without
+    posthoc_ack.json; alarm.json holds an alarm without an entry in alarm_ack (default: alarm_ack.json); rehearsal.json
+    is missing or was made with other pinned code or another yaml outside its stage_t block; stage_t.status is not one
+    of STAGE_T_STATUSES. Returns (alarms, acks, the yaml's stage_t block)."""
     out, root = Path(out_dir), Path(repo_root)
     opened = (out / "opened.json").exists()
     if post_hoc:
@@ -542,10 +545,22 @@ def write_freeze(out_dir, repo_root, boosters: dict, *, nthread: int, tables_sha
     if _read_json(out / "rehearsal.json").get("record") != rehearsal_record(root):
         raise ValueError("the rehearsal ran on other pinned code or another yaml than the files installed now: "
                          "run K3r (re-entry) first")
-    cfg = _load_yaml(root / YAML)
-    st = cfg.get("stage_t") or {}
+    st = _load_yaml(root / YAML).get("stage_t") or {}
     if st.get("status") not in STAGE_T_STATUSES:
         raise ValueError(f"stage_t.status is {st.get('status')!r}, not one of {STAGE_T_STATUSES}")
+    return alarm_list, acks, st
+
+
+def write_freeze(out_dir, repo_root, boosters: dict, *, nthread: int, tables_sha: dict, alarm_ack=None,
+                 post_hoc: bool = False) -> dict:
+    """The freeze of section 7.4 step 5. Refuses (ValueError) when: opened.json exists and post_hoc is False; post_hoc
+    is True without opened.json or without posthoc_ack.json; alarm.json holds an alarm without an entry in alarm_ack
+    (default: alarm_ack.json); rehearsal.json is missing or was made with other pinned code or another yaml outside its
+    stage_t block; stage_t.status is not one of STAGE_T_STATUSES. Writes freeze.json (an earlier freeze.json is kept
+    as freeze_superseded_<n>.json) or, post hoc, freeze_posthoc_<n>.json. The clean-tree check is the caller's
+    (report.run_learner phase "freeze")."""
+    out, root = Path(out_dir), Path(repo_root)
+    alarm_list, acks, st = freeze_refusals(out, root, alarm_ack=alarm_ack, post_hoc=post_hoc)
     for name, info in boosters.items():
         if _bytes_sha(out / info["path"]) != info["sha256"]:
             raise ValueError(f"booster {name} changed between its fit and the freeze")
@@ -704,6 +719,9 @@ def fit_seed(inputs: dict, cfg: dict, out_dir, repo_root, *, k: int, component_t
         raise ValueError(f"fit_seed: the inputs are of TGN seed {inputs['tgn_seed']}, not {k}")
     chk = check_freeze(out, repo_root)
     fr = _active_freeze(out)[1]
+    if sorted(str(r) for r in inputs["tables"]) != sorted(fr["tables"]):
+        raise ValueError(f"fit_seed: the seed-{k} streams {sorted(inputs['tables'])} are not the frozen learning "
+                         f"streams {sorted(fr['tables'])}")
     for r, table in inputs["tables"].items():
         seed0 = pd.read_parquet(out / fr["tables"][str(r)]["path"])
         g = seed_tables_differ_only_by_tgn(seed0, table, tol=1e-12, component_tol=component_tol)
@@ -733,6 +751,11 @@ def check_seed_freeze(out_dir, k: int) -> dict:
     fr = _read_json(p)
     diffs = [n for n, v in fr["boosters"].items()
              if not (out / v["path"]).exists() or _bytes_sha(out / v["path"]) != v["sha256"]]
+    diffs += [f"table of stream {r}" for r, v in fr["tables"].items()
+              if not (out / v["path"]).exists() or _bytes_sha(out / v["path"]) != v["sha256"]]
+    apath = _active_freeze(out)[0]
+    if fr.get("freeze_file") != apath.name or fr.get("freeze_sha256") != _bytes_sha(apath):
+        diffs.append(f"the freeze it was made under ({fr.get('freeze_file')}) is not the active one")
     if diffs:
         raise ValueError(f"check_seed_freeze: {diffs} differs from {p.name}")
     return {"status": "PASS", "file": p.name, "n_boosters": len(fr["boosters"])}
@@ -800,6 +823,8 @@ def better_than(intervals: dict, *, levels_needed: int = 2) -> str:
     """One comparison on one metric, {level: {point, lo, hi}} (claim 3: {clustering: ...}): "established" when the
     lower bound is above 0 on at least levels_needed keys and every point is positive; "contradicted" when the upper
     bound is below 0 on at least levels_needed keys; else "not established"."""
+    if len(intervals) != 3:
+        raise ValueError(f"better_than needs the three levels (or the three clusterings), got {sorted(intervals)}")
     cells = list(intervals.values())
     if sum(float(c["lo"]) > 0 for c in cells) >= levels_needed and all(float(c["point"]) > 0 for c in cells):
         return "established"
@@ -813,6 +838,8 @@ def claim_outcome(by_comparator, *, levels_needed: int = 2) -> dict:
     "not testable" (claim 3 below the unseen-identities floor)."""
     if by_comparator is None:
         return {"outcome": "not testable", "failed": [], "contradicted_by": []}
+    if not by_comparator:
+        raise ValueError("claim_outcome: a claim without any comparator")
     per = {c: better_than(iv, levels_needed=levels_needed) for c, iv in by_comparator.items()}
     contradicted = [c for c, o in per.items() if o == "contradicted"]
     failed = [c for c, o in per.items() if o != "established"]
@@ -824,6 +851,8 @@ def share_reading(upper: dict, lower: dict) -> str:
     """The four ordered cases of section 7.3 for a share bracket: "adds" (the lower bound's comparison passes the
     better-than rule), "null" (the upper bound's interval holds 0 on every level), "better_without" (the upper
     bound's interval lies wholly below 0 on at least two levels), else "not_established"."""
+    if len(upper) != 3:
+        raise ValueError(f"share_reading needs the three levels, got {sorted(upper)}")
     if better_than(lower) == "established":
         return "adds"
     if all(_holds0(c) for c in upper.values()):

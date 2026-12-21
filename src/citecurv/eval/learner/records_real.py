@@ -94,3 +94,43 @@ def claim_intervals(records: list, left: str, comparators, *, metric: str, view:
     if missing:
         raise ValueError(f"claim 3: no {view}:{metric} interval of {left} against {missing}")
     return out
+
+
+LABEL_VIEWS = ("all", "citing_side", "cited_side", "per_citing_paper", "per_cited_paper")
+
+
+def real_rows(sides: dict, natural_run: pd.DataFrame, event_labels: pd.DataFrame, masks: dict) -> list[dict]:
+    """Per-row real-case numbers (plan 7.1, review C3): for every side (method -> frame with event_id and total or
+    score) and every view (name -> Series event_id -> keep, or None for every row), AUROC, AP, P@100 and R@1000 on the
+    scored natural test rows (split "test", not cold), with the citing-side, cited-side and per-paper views of
+    eval.metrics.label_views. Rows a side leaves NaN are counted in n_nan and left out of that side's numbers."""
+    from citecurv.eval.metrics import label_views, ranking_metrics
+    from citecurv.pipeline import label_sources
+
+    run = natural_run
+    scored = run[(run["split"] == "test") & ~run["cold_start"].to_numpy(dtype=bool)]
+    ids = scored["event_id"].to_numpy(dtype=np.int64)
+    lab = event_labels.set_index(event_labels["event_id"].to_numpy(dtype=np.int64))
+    y = lab["label"].reindex(ids).fillna(0).to_numpy().astype(np.int64)
+    src = label_sources(ids, event_labels)
+    src_ids, dst_ids = scored["src_id"].to_numpy(), scored["dst_id"].to_numpy()
+    out = []
+    for method, f in sides.items():
+        col = "total" if "total" in f.columns else "score"
+        s = pd.Series(f[col].to_numpy(dtype=float), index=f["event_id"].to_numpy(dtype=np.int64)).reindex(ids).to_numpy()
+        for view, keep in masks.items():
+            k = np.ones(len(ids), dtype=bool) if keep is None else keep.reindex(ids).fillna(False).to_numpy(dtype=bool)
+            finite = np.isfinite(s)
+            n_nan = int((k & ~finite).sum())
+            k = k & finite
+            got = {"all": ranking_metrics(s[k], y[k])}
+            if src is not None:
+                got.update(label_views(s[k], y[k], src[0][k], src[1][k], src_ids[k], dst_ids[k]))
+            for lv in LABEL_VIEWS:
+                if lv not in got:
+                    continue
+                m = got[lv]
+                out.append({"method": method, "view": view, "label view": lv, "n": m["n"], "n_pos": m["n_pos"],
+                            "n_nan": n_nan, "AUROC": m["auroc"], "AP": m["ap"], "P@100": m["p_at_100"],
+                            "R@1000": m["found_at_1000"] / m["n_pos"] if m["n_pos"] else float("nan")})
+    return out

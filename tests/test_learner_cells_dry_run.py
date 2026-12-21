@@ -491,11 +491,12 @@ def test_k3f_needs_an_acknowledged_alarm(after_k3a, tmp_path, monkeypatch):
     set_yaml(w["root"] / "repo", stage_t__status="deferred")
     alarm = [{"name": "a", "row": "learner_cheap", "level": "blatant", "value": 0.999}]
     (L / "alarm.json").write_text(json.dumps(alarm))
-    with pytest.raises(RuntimeError, match="STOP: K3f: alarm"):
+    with pytest.raises(RuntimeError, match="STOP: K3f: an alarm has no entry"):
         run_steps(w, [("K3f", {"ALLOW_DIRTY_TREE": "True"})], monkeypatch)
     assert not (L / "freeze.json").exists() and not (L / "boosters").exists()
     (L / "alarm_ack.json").write_text(json.dumps([{"name": "a", "level": "blatant", "date": "2026-12-21",
-                                                   "words": "the blatant level is easy, not broken"}]))
+                                                   "words": "the blatant level is easy, not broken",
+                                                   "reason": "the synthetic rings are easy"}]))
     run_steps(w, [("K3f", {"ALLOW_DIRTY_TREE": "True"})], monkeypatch)
     assert json.loads((L / "freeze.json").read_text())["alarm_ack"][0]["words"].startswith("the blatant")
 
@@ -683,3 +684,15 @@ def test_x3_stage_t_stops_on_its_status_and_its_pin(after_k3a, after_k3b, tmp_pa
     (L2 / "t" / "manifest_T0.json").write_text(json.dumps({"realisations": [20], "changed": True}))
     with pytest.raises(RuntimeError, match="STOP: X3: the freeze or stage T's pin refused"):
         run_steps(w2, [("X3", {"STAGE": '"T"', "N_DRAWS": str(N_DRAWS)})], monkeypatch)
+
+
+def test_k3r_stops_after_a_pipeline_change(after_k3a, tmp_path, monkeypatch):
+    # broken (review L1): after a fix to pipeline.py, K3r re-stamped tables with the old run's components under the
+    # new pipeline.py hash; only K3a's pipeline cells can rebuild them
+    w = fresh(after_k3a, tmp_path)
+    rec = LD.code_record_path(learn(w) / "inj10" / "table_val.parquet")
+    r = json.loads(rec.read_text())
+    r["src/citecurv/pipeline.py"] = "0" * 64
+    rec.write_text(json.dumps(r))
+    with pytest.raises(RuntimeError, match="STOP: K3r: .*pipeline.py.*run K3a again"):
+        run_steps(w, [("K3r", None)], monkeypatch)

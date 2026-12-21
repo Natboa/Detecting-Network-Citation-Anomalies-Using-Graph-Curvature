@@ -402,7 +402,7 @@ def test_claim_3_judged_on_unseen_view_only(final):
     assert c3["verdict"]["outcome"] == "not testable" and c3["ap_reading"]["outcome"] == "not testable"
     assert c3["headline_view"] is None and "description" in c3["note"]
     reals = [r for r in final["records"] if r.get("name", "").startswith("real_")]
-    views = {r["name"].split("_")[1] for r in reals if r["name"] != "real_masked_views"}
+    views = {r["name"].split("_")[1] for r in reals if r["name"] not in ("real_masked_views", "real_rows")}
     assert views == {"scored", "unseen"}  # both views are still printed
 
 
@@ -495,7 +495,7 @@ def _seed_tables(w, k=1):
     p = w["out"] / f"seed_{k}" / "tables" / "natural.parquet"
     D.save_table(t.assign(s_embed=t["s_embed"] + 0.3), p, REPO)
     nat["table"] = str(p)
-    return {**w["final"], "stage": "S", "tgn_seed": k, "realisations": reals, "natural": nat}
+    return {**w["final"], "stage": "S", "tgn_seed": k, "realisations": reals, "natural": nat, "component_tol": 1e-9}
 
 
 def test_seed_stage_needs_first_result(fresh):
@@ -589,6 +589,10 @@ def test_stage_t_needs_status(world, tmp_path):
                                            "learner_no_tgn", "learner_no_tgn_core"}
     s = json.loads((t / "summary.json").read_text(encoding="utf-8"))
     assert s["label"] == REP.SECOND_TEST_LABEL and set(s["claims"]) == {"claim_1", "claim_2"}
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in t.glob("*.json") if p.name != "summary.json"]
+    assert recs and all(r["settings"]["label"] == REP.SECOND_TEST_LABEL for r in recs)  # every one (review C3)
+    md = (fresh["out"] / "t" / "report_tables" / "tables.md").read_text(encoding="utf-8")
+    assert REP.SECOND_TEST_LABEL in md
 
 
 def test_final_checks_run_in_every_stage(fresh):
@@ -707,3 +711,195 @@ def test_posthoc_records_have_their_own_folder(ran):
     assert s["freeze"]["post_hoc"] is True
     assert all(json.loads((ph / n).read_text(encoding="utf-8"))["settings"]["post_hoc"] is True for n in _made(fresh, ph))
     assert _made(fresh) == first  # the first freeze's records stay where they are
+
+
+# ----------------------------------------------------------------------------- final review fixes (Fable 5.2, 2026-12-21)
+
+
+def test_record_remade_after_a_fix_to_report_py(ran):
+    # broken (review C2): report.py builds the sides of every delta and real record, yet a fix there remade nothing
+    before = _made(ran)
+    p = ran["repo"] / "src/citecurv/eval/learner/report.py"
+    p.write_text(p.read_text(encoding="utf-8") + "\n# amended (fault fixed after the opening)\n", encoding="utf-8")
+    REP.run_learner(ran["final"])
+    after = _made(ran)
+    assert before and all(after[n] != before[n] for n in before)
+
+
+def test_seed_final_refuses_a_test_table_beyond_the_tgn(fresh):
+    # broken (review L2, ruling R28): a seed-k test table that differs from K3b's outside s_embed and s_curvdyn was
+    # scored, so the seed-k points rested on other features
+    spec = _seed_tables(fresh)
+    x = spec["realisations"][0]
+    t = pd.read_parquet(x["table"])
+    D.save_table(t.assign(venue_gini=t["venue_gini"] + 0.5), x["table"], REPO)
+    with pytest.raises(ValueError, match="seed-1 test table"):
+        REP.run_learner(spec)
+    assert not (fresh["out"] / "seed_1" / "records" / "summary.json").exists()
+
+
+def test_seed_stability_reads_every_seed0_comparator(fresh):
+    # broken (review C1): full_learned (no seed-k run) was left out before seed 0's outcome was recomputed, so a claim
+    # that seed 0 did not establish read "stable"
+    p = fresh["out"] / "records" / "summary.json"
+    s = json.loads(p.read_text(encoding="utf-8"))
+    c1 = s["claims"]["claim_1"]
+    c1["auroc_intervals"] = {m: {lv: {"point": 0.05, "lo": 0.01, "hi": 0.09} for lv in T.LEVELS}
+                             for m in c1["comparators"]}
+    c1["auroc_intervals"]["full_learned"] = {lv: {"point": 0.01, "lo": -0.02, "hi": 0.04} for lv in T.LEVELS}
+    c1["verdict"] = D.claim_outcome(c1["auroc_intervals"])
+    p.write_text(json.dumps(s), encoding="utf-8")
+    REP.run_learner(_seed_tables(fresh))
+    st = json.loads((fresh["out"] / "seed_1" / "records" / "summary.json").read_text(encoding="utf-8"))["stability"]
+    assert st["claim_1"]["outcome_seed0"] == "not established" and st["claim_1"]["stability"] == "not applicable"
+
+
+def test_seed_stage_refuses_a_comparator_without_a_point(fresh):
+    # broken (review C1, T6): a comparator with no seed-k score gave a NaN point, and NaN never lies below a bound
+    spec = _seed_tables(fresh)
+    spec["realisations"] = [{**x, "frames": {m: f for m, f in x["frames"].items() if m != "xgboost"}}
+                            for x in spec["realisations"]]
+    with pytest.raises(ValueError, match="no finite seed-1 point"):
+        REP.run_learner(spec)
+
+
+def test_first_stage_needs_its_gates(world, tmp_path):
+    # broken (review C6): without slice_works the verdict view silently became "all"; without the learning tables
+    # the NaN-share gate did not run
+    w = copy_world(world, tmp_path / "w")
+    for drop in ("slice_works", "learning_tables"):
+        with pytest.raises(ValueError, match=drop):
+            REP.run_learner({k: v for k, v in w["final"].items() if k != drop})
+    assert not (w["out"] / "opened.json").exists()
+
+
+def test_tree_clean_reads_git(tmp_path):
+    # shown able to fail (review B2, T4): K3f's clean-tree refusal rests on this
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=t@example.org", "-c", "user.name=t", *a],
+                       check=True, capture_output=True)
+
+    assert REP.tree_clean(tmp_path)[0] is False  # not a git tree
+    git("init", "-q")
+    (tmp_path / "a.txt").write_text("a", encoding="utf-8")
+    git("add", "a.txt")
+    git("commit", "-q", "-m", "a")
+    assert REP.tree_clean(tmp_path)[0] is True
+    (tmp_path / "b.txt").write_text("b", encoding="utf-8")  # an untracked file counts
+    assert REP.tree_clean(tmp_path)[0] is False
+
+
+def test_delta_sides_come_from_their_fold(world, tmp_path, monkeypatch):
+    # broken (review T1): the learner side of a ring delta read from another fold's model (the circular "all")
+    w = copy_world(world, tmp_path / "w")
+    truth = pd.concat([pd.read_parquet(Path(x["planted"]) / "truth.parquet") for x in w["final"]["realisations"]])
+    group_of = dict(zip(truth["event_id"], truth["group"]))
+    real_frame = REP._Final.frame
+
+    def marker(self, row, fold, table, left_out=None):
+        f = real_frame(self, row, fold, table, left_out)
+        if row != "learner_full" or left_out is not None:
+            return f
+        hot = f["event_id"].map(group_of).eq(f"age_matched/{fold[5:]}") if fold.startswith("lolo_") else False
+        return f.assign(score=np.where(hot, 1.0, 0.0))  # only the fold's own held-out level scores high
+
+    monkeypatch.setattr(REP._Final, "frame", marker)
+    REP.run_learner(w["final"])
+    s = json.loads((w["out"] / "records" / "summary.json").read_text(encoding="utf-8"))
+    for lv in T.LEVELS:
+        assert s["claims"]["claim_1"]["auroc_intervals"]["dst_age"][lv]["point"] > 0.1, lv
+
+
+def test_real_interval_direction_is_left_minus_right():
+    # broken (review T2): a swap test cannot tell left - right from right - left
+    ev, labels, a, b = _pair_frames()
+    recs = learner_real_intervals([("a", a, "b", b)], labels, ev, BATCHES, n_draws=50)
+    assert recs and all(r["delta"] > 0 for r in recs)  # a carries 1.5 x the signal, b 0.5 x
+
+
+# ----------------------------------------------------------------------------- the tables step (review C3)
+
+
+def test_first_result_writes_its_tables(final):
+    d = final["out"] / "report_tables"
+    assert (d / "tables.md").exists()
+    main = pd.read_csv(d / "injection_main.csv")
+    assert {"learner_full", "learner_cheap", "learner_rings_only"} <= set(main["method"])
+    real_only = main["method"].str.startswith("learner_real_only")
+    assert set(main.loc[main["method"].str.startswith("learner_") & ~real_only, "training"]) == {REP.TRAINED_ON_RINGS}
+    assert set(main.loc[real_only, "training"]) == {REP.LEARNER_REAL_ONLY}
+    delta = pd.read_csv(d / "injection_delta.csv")
+    row = delta[delta["comparison"] == "learner_full - dst_age"]
+    assert len(row) and set(row["right side"]) == {REP.NOT_TRAINED_ON_RINGS}
+    assert set(delta.loc[delta["comparison"] == "learner_full - learner_cheap", "right side"]) == {REP.TRAINED_ON_RINGS}
+    real = pd.read_csv(d / "real_rows.csv")
+    assert {"learner_full", "learner_tier2", "xgboost", "full"} <= set(real["method"])
+    assert {"main", "unseen"} <= set(real["view"])
+    assert {"all", "citing_side", "cited_side", "per_citing_paper", "per_cited_paper"} == set(real["label view"])
+    assert {"AUROC", "AP", "P@100", "R@1000"} <= set(real.columns)
+    assert set(real.loc[real["method"] == "xgboost", "training"]) == {REP.NOT_TRAINED_ON_RINGS}
+    lf = real[(real["method"] == "learner_full") & (real["view"] == "main") & (real["label view"] == "all")]
+    assert len(lf) == 1 and 0.0 <= float(lf["AUROC"].iloc[0]) <= 1.0
+
+
+def test_tables_join_the_stored_methods(fresh):
+    stored = fresh["tmp"] / "stored"
+    stored.mkdir()
+    pd.DataFrame([{"method": "dst_age", "method kind": "control", "cartel group": "age_matched/blatant",
+                   "view": "primary", "rows": "scored", "AUROC": "0.600 ± 0.010"},
+                  {"method": "full", "method kind": "model", "cartel group": "age_matched/blatant",
+                   "view": "primary", "rows": "scored", "AUROC": "0.500 ± 0.010"}]).to_csv(stored / "injection_main.csv",
+                                                                                          index=False)
+    pd.DataFrame([{"track": "real", "method": "xgboost", "kind": "baseline", "cartel group": "all",
+                   "AUROC": 0.6}]).to_csv(stored / "capped.csv", index=False)
+    REP.run_learner({**fresh["final"], "stored_tables": str(stored)})
+    main = pd.read_csv(fresh["out"] / "report_tables" / "injection_main.csv")
+    got = main[main["method"] == "dst_age"]
+    assert len(got) == 1 and got["training"].iloc[0] == REP.NOT_TRAINED_ON_RINGS
+    assert got["source"].iloc[0] == "stored (results/s44_s45_2026-11)"
+    assert {"learner_full", "learner_cheap", "learner_rings_only"} <= set(main["method"])
+    capped = pd.read_csv(fresh["out"] / "report_tables" / "capped.csv")
+    assert "xgboost" in set(capped["method"])
+
+
+def test_report_lists_amendments_and_version_warnings(fresh, monkeypatch):
+    am = [{"date": "2026-12-30", "commit": "abc1234", "what": "fixed a label in report.py", "why": "typo",
+           "word": "Maor, 2026-12-30"}]
+    (fresh["out"] / "freeze_amendments.json").write_text(json.dumps(am), encoding="utf-8")
+    monkeypatch.setattr(D, "_versions", lambda: {"xgboost": "9.9.9", "numpy": "1", "pandas": "1"})
+    REP.run_learner(fresh["final"])
+    s = json.loads((fresh["out"] / "records" / "summary.json").read_text(encoding="utf-8"))
+    assert s["amendments"] == am
+    assert any(ln.startswith("amendment 2026-12-30 (abc1234)") for ln in s["lines"])
+    assert any(ln.startswith("WARNING: package versions differ from the freeze") and "xgboost" in ln
+               for ln in s["lines"])
+
+
+def test_first_result_without_amendments_says_none(final):
+    s = final["summary"]
+    assert s["amendments"] == [] and not any(ln.startswith("WARNING") for ln in s["lines"])
+
+
+def test_nan_share_gate_fails_on_a_shifted_feature(world):
+    # never shown able to fail before (review T4): a feature NaN on every test row and on no learning row
+    learn = {int(r): pd.read_parquet(p) for r, p in world["final"]["learning_tables"].items()}
+    test = pd.read_parquet(world["final"]["realisations"][0]["table"])
+    ok = REP.nan_share_gate(learn, {0: test}, points=100.0)
+    assert ok["status"] == "PASS"
+    f = F.FEATURES[0]
+    learn = {r: t.assign(**{f: 1.0}) for r, t in learn.items()}
+    bad = REP.nan_share_gate(learn, {0: test.assign(**{f: np.nan})}, points=5.0)
+    assert bad["status"] == "FAIL" and bad["value"]["differs"] == [f]
+
+
+def test_later_stage_reads_the_first_summary_of_its_own_freeze(tmp_path):
+    # review B5: under a post hoc freeze the first result lives under posthoc_<n>/, not under the first freeze's folder
+    from types import SimpleNamespace
+
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records" / "summary.json").write_text('{"which": "first freeze"}', encoding="utf-8")
+    ph = tmp_path / "posthoc_1"
+    (ph / "records").mkdir(parents=True)
+    (ph / "records" / "summary.json").write_text('{"which": "post hoc"}', encoding="utf-8")
+    me = SimpleNamespace(out=tmp_path, base_root=ph)
+    assert REP._Final._first_summary(me)["which"] == "post hoc"

@@ -741,3 +741,106 @@ def test_stage_u_reading():
                                            "reason": "contradicted on the fresh realisations"} in out["breaking"]
     weak = {"a": lev(iv(0.01, -0.02, 0.04), iv(0.01, -0.02, 0.04), iv(0.01, -0.02, 0.04))}
     assert D.stage_u_reading(weak, weak, weak)["consistent"] is None
+
+
+# ----------------------------------------------------------------------------- final review fixes (Fable 5.2, 2026-12-21)
+
+
+def test_alarm_on_a_missing_or_nan_auroc():
+    # broken (review B1): a NaN AUROC, or a rehearsal row with no level at all, raised no alarm
+    cfg = small_cfg()
+    healthy = {"learner_full": lev(0.8, 0.7, 0.6), "learner_cheap": lev(0.9, 0.8, 0.7)}
+    ctl = {"values": [0.5] * 4, "mean": 0.5, "se": 0.01}
+    a = D.alarms({**healthy, "learner_cheap": lev(0.9, float("nan"), 0.7)}, ctl, cfg)
+    assert [(x["name"], x["level"]) for x in a] == [("a", "moderate")]
+    b = D.alarms({"learner_cheap": healthy["learner_cheap"]}, ctl, cfg)
+    assert [(x["name"], x["row"], x["level"]) for x in b] == [("b", "learner_full", lv) for lv in T.LEVELS]
+    n = D.alarms({**healthy, "learner_full": lev(0.8, None, 0.6)}, ctl, cfg)
+    assert [(x["name"], x["level"]) for x in n] == [("b", "moderate")]
+
+
+def test_alarm_ack_needs_a_date_words_and_a_reason():
+    # broken (review C10): an entry with Maor's words but no date or reason cleared an alarm
+    alarm = {"name": "b", "level": "subtle"}
+    full = {"name": "b", "level": "subtle", "date": "2026-12-22", "words": "weak, not broken", "reason": "known"}
+    assert D._acked(alarm, [full])
+    for drop in ("date", "words", "reason"):
+        assert not D._acked(alarm, [{k: v for k, v in full.items() if k != drop}]), drop
+    assert not D._acked(alarm, [{**full, "level": "blatant"}])
+
+
+def test_success_rule_needs_every_cell():
+    # broken (review C7): two levels with lower bounds above 0 and the third missing read "established"
+    with pytest.raises(ValueError, match="three"):
+        D.better_than({"blatant": iv(0.05, 0.01, 0.09), "moderate": iv(0.04, 0.005, 0.08)})
+    with pytest.raises(ValueError):
+        D.claim_outcome({})
+    with pytest.raises(ValueError):
+        D.better_than({"src": iv(0.05, 0.01, 0.09), "dst": iv(0.05, 0.01, 0.09)}, levels_needed=3)
+
+
+def test_freeze_refusals_come_before_any_fit(world, monkeypatch):
+    # broken (review C4): run_learner's freeze phase paid for every fit before write_freeze refused
+    from citecurv.eval.learner import train as TR
+
+    rehearse(world)
+    set_stage_t(world["repo"], "deferred")
+    (world["out"] / "alarm.json").write_text(json.dumps([{"name": "a", "level": "blatant"}]), encoding="utf-8")
+    monkeypatch.setattr(TR, "fit", lambda *a, **k: pytest.fail("a fit ran before the refusal"))
+    with pytest.raises(ValueError, match="alarm"):
+        D.freeze_refusals(world["out"], world["repo"])
+    (world["out"] / "alarm.json").unlink()
+    D.freeze_refusals(world["out"], world["repo"])  # nothing to refuse
+    (world["out"] / "opened.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="opened"):
+        D.freeze_refusals(world["out"], world["repo"])
+
+
+def test_seed_refit_needs_the_frozen_streams(frozen):
+    # broken (review C9): a seed refit on fewer learning streams than the freeze fitted silently
+    spec = seed_world(frozen)
+    r_drop = sorted(spec["tables"])[0]
+    for k in ("tables", "truth", "cartels"):
+        spec[k] = {r: p for r, p in spec[k].items() if r != r_drop}
+    inputs = D.fit_inputs({**spec, "phase": "fit_seed"})
+    with pytest.raises(ValueError, match="streams"):
+        D.fit_seed(inputs, inputs["config"], frozen["out"], frozen["repo"], k=1, component_tol=1e-9)
+
+
+def test_seed_freeze_check_reads_its_freeze_and_tables(frozen):
+    # broken (review C9): check_seed_freeze passed after the freeze it was made under was replaced, or after a seed-k
+    # learning table changed
+    spec = seed_world(frozen)
+    inputs = D.fit_inputs({**spec, "phase": "fit_seed"})
+    D.fit_seed(inputs, inputs["config"], frozen["out"], frozen["repo"], k=1, component_tol=1e-9)
+    assert D.check_seed_freeze(frozen["out"], 1)["status"] == "PASS"
+    t = Path(spec["tables"][sorted(spec["tables"])[0]])
+    t.write_bytes(t.read_bytes() + b"\0")
+    with pytest.raises(ValueError, match="table"):
+        D.check_seed_freeze(frozen["out"], 1)
+    t.write_bytes(t.read_bytes()[:-1])
+    fr = frozen["out"] / "freeze.json"
+    fr.write_text(fr.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="freeze"):
+        D.check_seed_freeze(frozen["out"], 1)
+
+
+def test_loso_frames_hold_no_row_of_the_left_out_stream(world, monkeypatch):
+    # broken (review T3): "no row of the left-out stream" was read from the streams list fit_all writes itself
+    from citecurv.eval.learner import train as TR
+
+    seen = []
+    real = TR.training_frame
+
+    def spy(tables, *a, **k):
+        seen.append(sorted(tables))
+        return real(tables, *a, **k)
+
+    monkeypatch.setattr(TR, "training_frame", spy)
+    inputs = D.fit_inputs({**world["spec"], "phase": "freeze"})
+    D.fit_all(inputs, inputs["config"], world["out"], nthread=1)
+    streams = sorted(inputs["tables"])
+    loso = seen[len(D.ROWS) * len(D.FOLDS):]
+    assert len(loso) == len(D.FOLDS) * len(streams)
+    assert all(len(x) == len(streams) - 1 for x in loso)
+    assert {r for r in streams for x in loso if r not in x} == set(streams)

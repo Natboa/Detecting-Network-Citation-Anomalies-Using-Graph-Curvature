@@ -1142,3 +1142,42 @@ def test_u0_starts_its_exclusions_from_every_earlier_stream():
     assert not re.search(r"^\s*members_before = set\(\)\s*$", src, re.M)
     assert "REALISATIONS = [3, 4, 5]" in src and "members.parquet" in src
     assert "capped_subset(" not in src and "save_capped(" not in src
+
+
+def test_learner_cells_carry_the_review_fixes():
+    # broken (final review, Fable 5.2, 2026-12-21): K0 not showing whether the installed tree is clean (B2); K3a or
+    # K3r rewriting a learning table after the opening (B4); no cell route for the flagged second freeze (C5); S2
+    # without the cross-host tolerance its seed-k table check needs (L2); K3b's cosine compared with itself (L3)
+    cells = l_cells()
+    assert "tree_clean(REPO_DIR)" in cells["K0"][1]
+    for step in ("K3a", "K3r"):
+        src = cells[step][1]
+        assert '"opened.json"' in src and src.index('"opened.json"') < src.index("save_learner_table("), step
+    k3f = cells["K3f"][1]
+    assert re.search(r"^POST_HOC = False", k3f, re.M) and '"post_hoc": POST_HOC' in k3f
+    assert '"component_tol": CROSS["tolerance"]' in cells["S2"][1]
+    assert "embedding_cosine(" in cells["K3b"][1] and "cosine_recomputed" in cells["K3b"][1]
+    # the tables step (C3): K3b joins the stored tables; K3b and X3 print every table for the copy to the repo
+    assert '"stored_tables": str(OLD)' in cells["K3b"][1]
+    for step in ("K3b", "X3"):
+        assert "report_tables" in cells[step][1] and "show_file(" in cells[step][1], step
+    # L3 in X3 too; B3: K3b's time limit counts the leave-one-stream-out pass; B6: K3f refuses when the installed
+    # tree (what fit_inputs hashes) is not REPO_DIR (what the freeze checks for cleanliness)
+    assert "embedding_cosine(" in cells["X3"][1] and "cosine_recomputed" in cells["X3"][1]
+    assert "LOSO_S" in cells["K3b"][1] and "LOSO_S" in cells["K3b"][1].split("MAX_HOURS = round", 1)[0]
+    assert "LD.installed_root()" in cells["K3f"][1]
+
+
+def test_feature_tables_need_one_day_per_citing_work(tmp_path):
+    # broken (review L4): citing_ref_count reads a citing work's rows of the whole stream, causal only while each
+    # citing work cites on one day; a stream that breaks this must stop before a table is built
+    import pandas as pd
+
+    released = []
+    g = l_helpers(tmp_path, release=released.append, get_ipython=lambda: _Shell())
+    g["learner_scope"]("K3a", family="K")
+    ok = pd.DataFrame({"event_id": [1, 2, 3], "src_id": ["a", "a", "b"], "dst_id": ["x", "y", "x"], "t": [5, 5, 7]})
+    g["one_day_per_citing_work"](ok)
+    with pytest.raises(RuntimeError, match="STOP: .*more than one day"):
+        g["one_day_per_citing_work"](ok.assign(t=[5, 6, 7]))
+    assert len(released) == 1
