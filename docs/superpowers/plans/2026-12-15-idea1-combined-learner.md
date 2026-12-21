@@ -268,7 +268,7 @@ xgboost on the laptop (decided by Maor, 2026-12-15 15:12): it is installed in th
 `plant_groups(events, works, cutoff, r, *, node_ids, exclude_ids, context_max_id, n_cartels=10, min_scored=40, max_cartels=50, k=3, groups=GROUPS, period=None) -> PlantedStream`. `period=None` keeps today's behaviour exactly. `period=(t_lo, t_hi)`: every paper that makes a planted citation is published in [t_lo, t_hi]; the windows are WINDOW_FRACTIONS x (t_hi - t_lo); `meta` gains "period". Done by handing `inject_cartel` a works frame cut at t_hi as the member pool (the recipient pool is cut the same way); `inject.py` itself is not changed.
 `learning_checks(planted, works, *, context, coupling, t_lo, t_hi, k=3, age_band=(0.40, 0.60), age_backstop=(0.30, 0.70)) -> dict`: per group n_planted, n_scored, n_cartels, cartels_with_0_events, the AUROC of minus cited age (fixed direction) of scored planted rows against natural scored rows of the period whose cited work is a slice work, and its cartel-clustered SE. Reads no label. `split_reasons` is reused on its output, so the output uses exactly the keys that function reads (`inject_run.py`, `split_reasons` and `stop_reasons`): per group `dst_age_auroc_primary`, `dst_age_se_primary`, `cartels_with_0_events`, and at the top level `age_band` and `age_backstop` (ruling R14: with any other key name the age gate passes without checking anything).
 
-- [ ] Tests (mini fixture `tests/fixtures/mini_stream` and a synthetic stream from `citecurv.data.synthetic`):
+- [x] Tests (mini fixture `tests/fixtures/mini_stream` and a synthetic stream from `citecurv.data.synthetic`):
   - `test_default_period_is_unchanged`: `plant_groups(...)` with and without `period=None` gives equal planted rows, truth and cartels, and equals a golden sha256 of the planted rows taken from the code before the change.
   - `test_period_bounds_every_planted_row`: with `period=(t_lo, t_hi)` every planted t lies in [t_lo, t_hi], and every row with t < t_lo equals the natural stream's.
   - `test_period_members_respect_excludes`: no member is in `exclude_ids`; ids start at base + r x 10^7.
@@ -276,7 +276,7 @@ xgboost on the laptop (decided by Maor, 2026-12-15 15:12): it is installed in th
   - `test_period_without_donors_raises`: a period holding fewer eligible papers than one cartel raises ValueError.
   - `test_learning_checks_reads_no_label`: `inspect.signature(learning_checks)` has no parameter named `event_labels` or `labels`, and the direction of the age reading is the constant -1 x age (no sign fitted).
   - `test_learning_checks_feed_split_reasons` (must fail when the keys are wrong): a planting whose recipients are forced young makes `split_reasons(learning_checks(...))` return a stop reason; the healthy planting returns none.
-- [ ] Code, pass, break once, commit `feat(inject): plant_groups in a period, learning_checks`.
+- [x] Code, pass, break once, commit `feat(inject): plant_groups in a period, learning_checks`.
 
 ### Task 2: gates with a boundary
 
@@ -285,12 +285,12 @@ xgboost on the laptop (decided by Maor, 2026-12-15 15:12): it is installed in th
 **Interfaces.** Produces `injected_calibration(inj_run_dir, base_run_dir, *, boundary_t=None) -> dict`. `None`: as today. With a value below the run's cutoff: compares zstats.json, thresholds.json, the cold-start fitted parts and the component columns on rows with t <= boundary_t; does not compare weights.json or the learned head (they read validation labels on rows the planting changes) and lists them under "not_compared".
 No change to `inject_dyglib_dataset` and `injected_tgn_outputs`: the tests pin that they accept a boundary inside the pre-cutoff span.
 
-- [ ] Tests:
+- [x] Tests:
   - `test_calibration_boundary_ignores_validation_changes`: two runs equal up to boundary_t and different after it PASS with `boundary_t`, FAIL without it.
   - `test_calibration_boundary_catches_prefix_change`: one changed component value at t <= boundary_t FAILS.
   - `test_inject_dataset_with_inner_boundary` (toy dataset of `test_tgn_inject.py`): planted rows at days inside the pre-cutoff span with `cutoff=boundary`; rows with t <= boundary are a common prefix with unchanged node indices; a planted t <= boundary raises.
   - `test_injected_outputs_with_inner_boundary`: `injected_tgn_outputs(..., cutoff=boundary)` copies exactly the rows with t <= boundary and raises on a drift above the tolerance.
-- [ ] Code, pass, break once, commit `feat(inject): calibration and TGN merge at a boundary before the cutoff`.
+- [x] Code, pass, break once, commit `feat(inject): calibration and TGN merge at a boundary before the cutoff`.
 
 ### Task 3: the feature table
 
@@ -323,7 +323,7 @@ def same_as_stored(table, *, coupling=None, cosine=None, controls=None, tol=1e-1
 ```
 `build_table`: `run_scores` is the stream's `full_0/scores.parquet` frame; `coupling` is `reference_overlap`'s frame for the same events and context; `cosine` (event_id, cosine) replaces the embedding pass when given. Returns KEYS + FEATURES in canonical (t, event_id) order, one row per event; raises ValueError when `run_scores` or `coupling` does not hold exactly the events' ids, when both `embeddings` and `cosine` are None, and when `works` has no `venue_id` column (each would give a silently empty feature). `cited_age_days` is NaN where the cited work's first day is after t (section 4). `same_as_stored` returns a `pipeline.gate` dict comparing `overlap_share` with a stored coupling frame, `emb_cosine` with a stored cosine frame, and `cited_age_days`, `cited_ref_count`, `citing_ref_count` with stored control frames (signs undone).
 
-- [ ] Tests (mini fixture; one `run_pipeline(variant="full")` in static mode gives `run_scores`):
+- [x] Tests (mini fixture; one `run_pipeline(variant="full")` in static mode gives `run_scores`):
   - `test_columns_and_order`: columns are exactly KEYS + FEATURES; row order canonical; `len(FEATURES) == 17`; the sets full, cheap, tier2, no_curv, no_curv_core, no_tgn, no_tgn_core have 17, 11, 8, 13, 14, 15, 16 names.
   - `test_ablation_sets_by_source`: by FEATURE_SOURCES, no feature of "no_tgn" has "tgn" among its sources and no feature of "no_curv" has "curvature"; `s_curvdyn` has both; "no_curv_core" is "no_curv" plus `s_curvdyn`; "no_tgn_core" is "no_tgn" plus `s_curvdyn`.
   - `test_each_feature_equals_its_source`: column by column against `counting_controls`, `degree_features`, `compute_features`, `embedding_cosine`, `forman_screen`, with the signs of section 4 (`cited_age_days == -dst_age score` on rows where that is not negative, `overlap_share == -coupling_share score`).
@@ -334,7 +334,7 @@ def same_as_stored(table, *, coupling=None, cosine=None, controls=None, tol=1e-1
   - `test_same_as_stored_can_fail`: PASS on its own outputs; FAIL when one stored value moves by 1e-6.
   - `test_nan_features_stay_nan`: a cited work without a reference list gives NaN in overlap_share and forman_f, and the row is kept.
   - `test_val_rows_holds_no_other_split`; `test_code_record_names_seven_files` (and changes when one of them changes).
-- [ ] Code, pass, break once, commit `feat(learner): one feature table for every stream`.
+- [x] Code, pass, break once, commit `feat(learner): one feature table for every stream`.
 
 ### Task 4: rows, weights, fit, score
 
@@ -358,7 +358,7 @@ def block_contributions(booster, table, features, *, part="test") -> pd.DataFram
 ```
 `block_contributions` sums `booster.predict(DMatrix, pred_contribs=True)` inside each block of BLOCKS (a block with no feature in `features` gives 0.0); `margin` is the raw log-odds; rows as `score`.
 
-- [ ] Tests:
+- [x] Tests:
   - `test_rows_are_validation_scored_only`.
   - `test_passing_a_test_stream_raises`: a table whose planted rows have split "test" raises.
   - `test_held_out_level_is_dropped_not_negative`: with `levels=("moderate", "subtle")` no blatant planted id is in the frame.
@@ -372,7 +372,7 @@ def block_contributions(booster, table, features, *, part="test") -> pd.DataFram
   - `test_learns_a_planted_signal` (xgboost): on a synthetic table where one feature separates the ring rows, held-out AUROC is above 0.9; with that feature shuffled it is inside 0.5 +- 0.1.
   - `test_block_contributions_sum_to_margin` (xgboost): on every row, bias + the five blocks equal `booster.predict(output_margin=True)` within 1e-4; a model fitted on the "cheap" set gives c_tgn = c_curvature = c_curvdyn = c_rate = 0.0; a model fitted on "no_curv_core" gives c_curvature = 0.0 and a c_curvdyn column that is not all zero.
   - `test_block_contributions_follow_the_signal` (xgboost): on the synthetic table above with `s_geom` as the separating feature, the mean c_curvature of ring rows is above that of negatives and every other block's mean absolute contribution is smaller than curvature's.
-- [ ] Code, pass, break once, commit `feat(learner): training rows, weights, fit and score`.
+- [x] Code, pass, break once, commit `feat(learner): training rows, weights, fit and score`.
 
 ### Task 5: decisions (the pinned module) and the frozen config
 
@@ -443,7 +443,7 @@ What each function fixes (sections 7.3, 7.4 and 12b are the specification; nothi
 
 `configs/learner.yaml` holds, and a test checks each against the code constant it mirrors: B and C; the realisation numbers per stage (learning 10 to 12 with 13 to 15 in reserve, first test 0 to 2, stage T 20 to 22 with 23 to 25 in reserve, stage U 3 to 5); the 17 feature names and the seven feature sets; the fit settings, rounds, seed and the nthread rule; the weight shares; FOLDS and ROWS; the rehearsal rows and the three alarm rules; the success rule (metric auroc, second reading ap, view primary, two of three levels, 1000 draws, seed 0); COMPARISON_A, COMPARISON_T, COMPARISON_REAL with its three clusterings, and the lists of comparisons D and E; the wording of the four share cases per block; the unseen-identities floor (40 positive events, 5 positive clusters per clustering); the NaN-share gate (5 points); the expected count of `mask_work_ids` (1,353); stage S's seeds and reading rule; the `stage_t` block (status, the fixed parts of section 12b with the group names `age_matched/<level>`, and the generator module's path); stage U's reading rule and power line.
 
-- [ ] Tests (a fixture with three hand-made learning realisations, fake paths):
+- [x] Tests (a fixture with three hand-made learning realisations, fake paths):
   - `test_fold_for_group` (a kind other than age_matched and plain raises); `test_rows_name_known_feature_sets` (9 rows); `test_yaml_mirrors_the_code` (every constant listed above).
   - `test_fit_inputs_allow_list`: an extra spec key raises; a table with a "test" row raises; a table path under `eval/s45` raises; the labels handed on hold only event ids of the tables; `test_fit_inputs_refuses_table_of_other_code`; `test_make_mask_count_guard` (a count other than the expected one raises).
   - `test_rehearsal_rows_are_disjoint`: no event id is both a fitted row and a read row; `test_rehearsal_fits_only_full_and_cheap`; `test_rehearsal_reports_levels` (xgboost).
@@ -462,7 +462,7 @@ What each function fixes (sections 7.3, 7.4 and 12b are the specification; nothi
   - `test_share_reading`: one hand-made case per outcome, and the order of the cases (a lower bound that passes wins over an upper bound that holds 0).
   - `test_seed_stability`: only an established claim can be "not stable"; a point below seed 0's lower bound triggers it; a sign flip above that bound does not.
   - `test_stage_u_reading`: the three outcomes come from `claim_outcome` on each input; "consistent" is None unless the first outcome is "established"; a contradicted comparator on the fresh realisations, or a non-positive fresh point on a cell whose first-test lower bound was above 0, makes it False and lists the cell.
-- [ ] Code, pass, break once, commit `feat(learner): pinned decisions, fits, freeze and the frozen config`.
+- [x] Code, pass, break once, commit `feat(learner): pinned decisions, fits, freeze and the frozen config`.
 
 ### Task 6: records and orchestration (the unpinned module)
 
@@ -507,7 +507,7 @@ Final phase, other stages:
 - Stage "U": raises unless `manifest_K3.json` exists; steps 3 to 6 on the fresh realisations with the comparators of the first test; then `cartel_delta` again on the six realisations pooled (inj0 to inj5) for the same comparisons; `stage_u_reading` for claims 1 and 2; records under `eval/learner/u/`. No capped records, no real track, no claim 3.
 - Stage "T": raises unless `manifest_K3.json` exists and `decide.check_stage_t` passes; steps 3 to 6 with COMPARISON_T in place of COMPARISON_A, claims 1 and 2 only; records under `eval/learner/t/`, every one labelled "second ring test, without the text giveaway".
 
-- [ ] Tests (a fixture with three hand-made learning realisations and one planted test realisation, fake paths):
+- [x] Tests (a fixture with three hand-made learning realisations and one planted test realisation, fake paths):
   - `test_final_refuses_without_freeze`; `test_final_refuses_table_of_other_code`; `test_final_never_fits` (the `train.fit` name is patched to raise; the final phase still completes); `test_opened_written_before_first_score`.
   - `test_injection_record_groups_come_from_their_fold` and `test_group_frames_come_from_their_fold`: the record of age_matched/blatant is built from the lolo_blatant model's scores (checked by planting a marker score).
   - `test_real_intervals_flip_with_the_sides` (swapping left and right flips the sign of every interval); `test_real_intervals_take_a_row_mask`; `test_real_intervals_accept_model_frames_with_cold_nan`.
@@ -521,7 +521,7 @@ Final phase, other stages:
   - `test_planted_feature_shift_reports_levels`; `test_period_drift_is_numpy_only` (the module imports neither scipy nor sklearn).
   - `test_records_reused_only_when_inputs_equal`; `test_record_remade_after_report_change`; `test_record_code_is_per_kind` (an edit to `records_capped.py` remakes only the capped records); `test_posthoc_records_have_their_own_folder`.
   - `test_final_checks_run_in_every_stage` (stages S and U refuse a table built by other code); `test_later_stages_read_two_claims`; `test_seed_points_hold_real_rows`.
-- [ ] Code, pass, break once, commit `feat(learner): records, intervals and the run phases`.
+- [x] Code, pass, break once, commit `feat(learner): records, intervals and the run phases`.
 
 ### Task 7: notebook cells and their dry run
 
@@ -548,7 +548,7 @@ Cross-host component check (rulings R14, R24), run by K3a, S2 and X2 on every `f
   - X3: feature tables of the stage's streams; `same_as_stored` on the first of them; the NaN-share gate against the learning tables; `run_learner` phase "final" with `stage=STAGE`; tables; `ROOT/manifest_X3.json`.
 - **Write guard:** K cells write only under `eval/learner/` and the learning streams' TGN folders; S cells only under `eval/learner/seed_<k>/` and the seed-k TGN folders of the six streams; U0 and the X cells only under their `ROOT` and the TGN folders of their own realisations. The base folders are the one shared place: every cell may write under `eval/learner/base/` and `eval/learner/seed_<k>/base/`. `eval/s44/`, `eval/s45/`, `eval/c0_idea1/`, `eval/matrix/` and the stored TGN outputs are opened read-only.
 
-- [ ] `tests/test_learner_cells_dry_run.py`: runs the cells' own text with a fake Drive and a fake TGN (the pattern of `tests/test_c0_cell_dry_run.py`). K1 and U0 plant on the 9,000-work synthetic stream of `tests/test_inject_run.py` (the 60-work mini fixture cannot hold one cartel), with the cells' constants (presets, MIN_SCORED, the 300-row gate) overridable by the test. Cases:
+- [x] `tests/test_learner_cells_dry_run.py`: runs the cells' own text with a fake Drive and a fake TGN (the pattern of `tests/test_c0_cell_dry_run.py`). K1 and U0 plant on the 9,000-work synthetic stream of `tests/test_inject_run.py` (the 60-work mini fixture cannot hold one cartel), with the cells' constants (presets, MIN_SCORED, the 300-row gate) overridable by the test. Cases:
   - a healthy run K1 to K3b end to end;
   - K3b started without `freeze.json` stops; K3f started with an unacknowledged alarm stops; K3f stops when a pinned code file changed after K3a's rehearsal, and passes after K3r has run on the same fake host; the yaml's `stage_t.status` set after K3a still lets K3f pass;
   - a tampered pre-boundary TGN score stops K3a;
@@ -556,14 +556,24 @@ Cross-host component check (rulings R14, R24), run by K3a, S2 and X2 on every `f
   - S1, S2f and S2 for seed 1 run end to end after K3b; S2 stops when `manifest_K3.json` is absent and when S2f has not run; S2f on a second fake host makes its seed-0 base cell and passes the write guard;
   - U0, X1, X2, X3 with STAGE "U" run end to end after K3b; afterwards the bytes of `eval/s45/manifest_D3.0.json`, `eval/s45/gpu_stack.json`, `eval/c0_idea1/manifest_C0.json` and `eval/c0_idea1/source_check/summary.json` on the fake Drive are unchanged, `verify_manifest` of the stored D3.0 manifest still checks the same number of files as before, and no member of inj3 to 5 is a member of an earlier stream; X2 on a second fake host makes its base cells; U0 stops when one re-planted row of r = 0 differs from the stored one;
   - X3 with STAGE "T" stops when the yaml's `stage_t.status` is "withdrawn", and when it is "frozen" but `manifest_T0.json` does not match the pinned sha256.
-- [ ] `tests/test_eval_notebook.py`: the K, S, U and X cells exist in order, carry the write guard, name no path under `eval/s45`, `eval/s44`, `eval/c0_idea1` or `eval/matrix` in a write call, and U0 holds no `members_before = set()` line.
-- [ ] Runbook section 14 (order, runtimes, what each cell prints, what to read back). Commit `feat(notebook): cells of the combined learner and its later stages`.
+- [x] `tests/test_eval_notebook.py`: the K, S, U and X cells exist in order, carry the write guard, name no path under `eval/s45`, `eval/s44`, `eval/c0_idea1` or `eval/matrix` in a write call, and U0 holds no `members_before = set()` line.
+- [x] Runbook section 14 (order, runtimes, what each cell prints, what to read back). Commit `feat(notebook): cells of the combined learner and its later stages`.
 
 ### Task 8: final review, records
 
-- [ ] Whole laptop suite; only the failures recorded in Task 0.
-- [ ] A fresh Fable 5.2 reviewer reads the whole change read-only (leak boundaries of section 7.4 first); its findings are fixed test-first.
-- [ ] `PROGRESS.md` rows, the repo copy of the plan brought up to date, the name check, commit, push (standing permission).
+- [x] Whole laptop suite; only the failures recorded in Task 0.
+- [x] A fresh Fable 5.2 reviewer reads the whole change read-only (leak boundaries of section 7.4 first); its findings are fixed test-first.
+- [x] `PROGRESS.md` rows, the repo copy of the plan brought up to date, the name check, commit, push (standing permission).
+
+  **Build record (2026-12-21, two build sessions of "Responsible session 13: Final project", laptop only, nothing on Colab).** Commits: Task 1 0824167, Task 2 698e5fc, Task 3 d25ccdb, Task 4 bd0a853, Task 5 826d303, Task 6 6e4c613, Task 7 f232680, Task 8 (review fixes and this record) 18f076e (review fixes), then this record. Whole suite: 995 passed at Task 0, 1120 passed before Task 7, 1161 passed (21:19 to 21:35) after the review fixes; 49 skipped and 0 failed every time. Time: Tasks 0 to 6 about 18:15 to 19:29, Task 7 19:43 to 20:45, Task 8 20:45 to 21:40.
+
+  Test-first: the tests of Tasks 3, 6 and 7 passed or were runnable only after their code was drafted (the code came first); deliberate breaks on scratch copies stood in for the red step (5, 9 and 5 breaks, every one caught after the gaps they found were closed). Every review fix of Task 8 was test-first, each new test seen red.
+
+  Departures from this text, none a design change: `dst_in_slice` is a key column of the feature table (not a feature, never handed to a fit) so the rehearsal can read its primary view without a tenth allow-list key (kept on Maor's decision of 2026-12-21, relayed by the holder session: "keep the column"); `training_frame` takes `cartels=` (ruling R15 needs cartel members); code files are hashed with line endings normalised to LF; the stage U dry run plants two fresh streams on the synthetic stream, and X1 and X3 read their realisations from U0's (or T0's) manifest; K1 and U0 keep the age band and presets as constants at the cell's top so the dry run can open them; the final tables go to `eval/learner/report_tables/` (`eval/learner/tables/` holds the feature tables); `learner_real_only` is labelled "learner row fitted on real cases only (not trained on rings)", not "trained on rings".
+
+  Final review (Fable 5.2, read-only, 2026-12-21 20:50; report in the project's plan-review folder): REVISE, 0 Critical, 5 Important, 20 Minor, 7 test gaps; no leak found across the boundaries of section 7.4. Fixed: L1 (K3r stops after a `pipeline.py` change), L2 (stage S checks each seed-k test table against K3b's beyond the TGN columns), L3 (K3b and X3 recompute the text cosine on a fixed sample), L4 (a citing work on two days stops before its table), C1, C2 (`report.py` in every record kind's code list), C3 (the tables step, the learner's own real-case numbers on the main, unseen and without-flagged views with the citing, cited and per-paper views, the amendment list, the version warning line, stage T's label on every record), C4 to C10, B1 to B6, T1 to T3, T6, and the NaN-share gate of T4 shown able to fail. Not fixed: T4's anchor refusal inside `run_learner` and claim 3 above the floor end to end (the dry run runs the anchor's PASS path; the reviewer traced claim 3's keys), T5, T7 (L4's stop covers its case); the anchor stays optional in the final spec because the report tests run without stored anchor tables (K3b always passes it).
+
+  A limit for the report (review L5): K1 reads every retraction-positive event of the natural stream, test period included, as an exclusion list of ring members, so a test-period label decides which works cannot be ring members of a learning stream. No fitted row and no feature reads it.
 
 ## 10. Colab steps (each on Maor's word, one at a time)
 
