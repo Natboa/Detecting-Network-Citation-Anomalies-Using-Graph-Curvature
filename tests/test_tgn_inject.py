@@ -219,3 +219,68 @@ def test_injected_outputs_need_every_event():
     shuffled.loc[[0, 1], "event_id"] = shuffled.loc[[1, 0], "event_id"].to_numpy()
     with pytest.raises(ValueError, match="pre-cutoff"):
         injected_tgn_outputs(o_s, o_e, shuffled, i_e, _events_inj(ev, 5), 100, drift_tol=TOL)
+
+
+# ----------------------------------------------------------------------------- idea 1 plan, Task 2: a boundary
+# inside the pre-cutoff span (learning streams: rows planted in the validation period, cutoff=B)
+
+BOUNDARY = 40  # natural rows on days 10, 25, 40 lie at or before it; days 55, 70, 85 after it
+
+
+def _planted_inner():
+    # p4 (natural row on day 70) and p5 (day 85) plant references on their own days, after the boundary
+    return pd.DataFrame({"event_id": [2000, 2001], "src_id": ["p4", "p5"], "dst_id": ["p0", "p1"], "t": [70, 85]})
+
+
+def test_inject_dataset_with_inner_boundary(dataset, tmp_path):
+    _, _, d = dataset
+    meta = inject_dyglib_dataset(d, "toy", _planted_inner(), tmp_path / "inj", "toy_inj", cutoff=BOUNDARY,
+                                 batch_size=2, max_batch_size=5, planted_sha256="x")
+    assert meta["n_planted"] == 2
+    df0, edge0, nodes0, emap0 = _read(d, "toy")
+    df1, edge1, nodes1, emap1 = _read(tmp_path / "inj", "toy_inj")
+    assert (tmp_path / "inj" / "ml_toy_inj_node.npy").read_bytes() == (d / "ml_toy_node.npy").read_bytes()
+    assert nodes1.equals(nodes0)
+    n_pre = int((df0["ts"] <= BOUNDARY).sum())
+    assert n_pre == 3
+    cols = ["u", "i", "ts", "label", "idx"]
+    pd.testing.assert_frame_equal(df1.iloc[:n_pre][cols].reset_index(drop=True),
+                                  df0.iloc[:n_pre][cols].reset_index(drop=True))
+    assert np.array_equal(emap1["event_id"].to_numpy()[:n_pre], emap0["event_id"].to_numpy()[:n_pre])
+    planted_rows = np.isin(emap1["event_id"].to_numpy(), [2000, 2001])
+    assert (df1["ts"].to_numpy()[planted_rows] > BOUNDARY).all()
+    assert (np.diff(df1["ts"].to_numpy()) >= 0).all()
+    at = _planted_inner()
+    at.loc[0, "t"] = BOUNDARY  # a planted row at the boundary would change the shared prefix
+    with pytest.raises(ValueError, match="after the cutoff"):
+        inject_dyglib_dataset(d, "toy", at, tmp_path / "bad", "bad", cutoff=BOUNDARY, planted_sha256="x")
+
+
+def _three_spans(n_a=20, n_b=20, n_c=20, dim=3, seed=0):
+    """Original outputs over rows before the boundary (t 30), between it and the cutoff (t 70), after (t 150)."""
+    rng = np.random.default_rng(seed)
+    n = n_a + n_b + n_c
+    ids = np.arange(n, dtype=np.int64)
+    scores = pd.DataFrame({"event_id": ids, "p_link": rng.random(n), "neg_p_link": rng.random(n)})
+    emb = {"event_id": ids.copy(), "z_src": rng.standard_normal((n, dim)).astype(np.float32),
+           "z_dst": rng.standard_normal((n, dim)).astype(np.float32)}
+    t = np.concatenate([np.full(n_a, 30), np.full(n_b, 70), np.full(n_c, 150)])
+    return scores, emb, pd.DataFrame({"event_id": ids, "t": t})
+
+
+def test_injected_outputs_with_inner_boundary():
+    o_s, o_e, ev = _three_spans()
+    i_s, i_e = _injected_from(o_s, o_e, 20, 4)  # equal on the first 20 rows (t 30) only
+    events = pd.concat([ev, pd.DataFrame({"event_id": PLANTED_BASE + np.arange(4), "t": 70})], ignore_index=True)
+    i_e["z_dst"][25] += 0.5  # a row between the boundary and the cutoff may move: it is the learning period
+    s, e, rep = injected_tgn_outputs(o_s, o_e, i_s, i_e, events, 50, drift_tol=TOL, chunk_rows=7)
+    assert rep["n_pre"] == 20 and rep["n_test"] == 40 and rep["n_planted"] == 4
+    assert np.array_equal(s["p_link"].to_numpy()[:20], o_s["p_link"].to_numpy()[:20])
+    assert np.array_equal(e["z_src"][:20], o_e["z_src"][:20]) and np.array_equal(e["z_dst"][:20], o_e["z_dst"][:20])
+    # rows after the boundary keep the injected scoring's values: exactly the rows with t <= boundary are copied
+    assert not np.array_equal(s["p_link"].to_numpy()[20:40], o_s["p_link"].to_numpy()[20:40])
+    assert e["z_dst"][25, 0] != o_e["z_dst"][25, 0]
+    i_s2, i_e2 = _injected_from(o_s, o_e, 20, 4)
+    i_s2.loc[5, "p_link"] += 1e-6  # drift on the shared prefix above the tolerance
+    with pytest.raises(ValueError, match="p_link"):
+        injected_tgn_outputs(o_s, o_e, i_s2, i_e2, events, 50, drift_tol=TOL, chunk_rows=7)

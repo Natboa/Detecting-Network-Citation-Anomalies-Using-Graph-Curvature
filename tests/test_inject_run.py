@@ -322,3 +322,66 @@ def test_load_planted_round_trips_and_checks_shas(stream, planted, tmp_path):
     with pytest.raises(ValueError, match="sha256"):
         IR.load_planted(tmp_path, stream["events"])
     assert info["files"]
+
+
+# ----------------------------------------------------------------------------- idea 1 plan, Task 2: a boundary
+# before the cutoff (learning streams are planted in the validation period, so only rows with t <= B are shared)
+
+
+def _fake_run(d, *, scores, weights=None, learned=None, host=None, cutoff=200):
+    import json
+
+    d.mkdir(parents=True)
+    meta = {"tags": {"host": host or {"cpu": "x"}}, "cutoff_t": cutoff, "learned": learned or {"w": [1.0]},
+            "cold_start_scoring": {"components": ["s_temp"], "weights": {"s_temp": 1.0}, "zstats": {"m": 0.0},
+                                   "n_rows": len(scores)}}
+    (d / "metrics.json").write_text(json.dumps(meta))
+    (d / "weights.json").write_text(json.dumps(weights or {"s_embed": 0.5}))
+    (d / "zstats.json").write_text(json.dumps({"s_embed": [0.0, 1.0]}))
+    (d / "thresholds.json").write_text(json.dumps({"forman": 2.0}))
+    scores.to_parquet(d / "scores.parquet", index=False)
+    return d
+
+
+def _scores(seed, t):
+    rng = np.random.default_rng(seed)
+    n = len(t)
+    return pd.DataFrame({"event_id": np.arange(n, dtype=np.int64), "t": np.asarray(t, dtype=np.int64),
+                         **{c: rng.random(n) for c in ("s_embed", "s_geom", "s_temp", "s_curvdyn", "total_cold")},
+                         "cold_start": np.zeros(n, dtype=bool)})
+
+
+def test_calibration_boundary_ignores_validation_changes(tmp_path):
+    t = np.repeat([50, 120, 180, 250], 10)  # boundary 100 < cutoff 200
+    base = _scores(0, t)
+    inj = _scores(1, t)
+    pre = t <= 100
+    for c in ("s_embed", "s_geom", "s_temp", "s_curvdyn", "total_cold"):
+        inj.loc[pre, c] = base.loc[pre, c]
+    # rows after the boundary differ, and so do weights.json and the learned head (validation labels moved)
+    a = _fake_run(tmp_path / "inj", scores=inj, weights={"s_embed": 0.7}, learned={"w": [2.0]})
+    b = _fake_run(tmp_path / "base", scores=base)
+    g = IR.injected_calibration(a, b, boundary_t=100)
+    assert g["status"] == "PASS", g["value"]
+    assert set(g["value"]["not_compared"]) == {"weights.json", "learned"}
+    assert IR.injected_calibration(a, b)["status"] == "FAIL"
+    with pytest.raises(ValueError, match="below the run's cutoff"):
+        IR.injected_calibration(a, b, boundary_t=200)
+
+
+def test_calibration_boundary_catches_prefix_change(tmp_path):
+    t = np.repeat([50, 120, 180, 250], 10)
+    base = _scores(0, t)
+    inj = base.copy()
+    inj.loc[3, "s_geom"] += 1e-9  # one component value at t <= boundary
+    g = IR.injected_calibration(_fake_run(tmp_path / "inj", scores=inj), _fake_run(tmp_path / "base", scores=base),
+                                boundary_t=100)
+    assert g["status"] == "FAIL" and "s_geom" in g["value"]["differs"]
+    # a fitted file that is still compared under a boundary: zstats.json
+    import json
+
+    (tmp_path / "inj" / "zstats.json").write_text(json.dumps({"s_embed": [0.0, 2.0]}))
+    inj.loc[3, "s_geom"] -= 1e-9
+    inj.to_parquet(tmp_path / "inj" / "scores.parquet", index=False)
+    g = IR.injected_calibration(tmp_path / "inj", tmp_path / "base", boundary_t=100)
+    assert g["status"] == "FAIL" and g["value"]["differs"] == ["zstats.json"]

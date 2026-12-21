@@ -458,32 +458,41 @@ def _read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def injected_calibration(inj_run_dir, base_run_dir) -> dict:
+def injected_calibration(inj_run_dir, base_run_dir, *, boundary_t=None) -> dict:
     """Gate: an injected cell fitted exactly what its base cell fitted (plan Review Focus 1). Compared: weights.json,
     zstats.json, thresholds.json, metrics["learned"], the cold-start fitted parts, and, standing in for the
     s_curvdyn ridge (not a run file), the component columns of scores.parquet on every row with t <= cutoff
-    (NaN-aware). Both runs must carry the same host fingerprint."""
+    (NaN-aware). Both runs must carry the same host fingerprint.
+
+    boundary_t (plan 2026-12-15 idea 1, Task 2): for a stream planted inside the validation period, a day below the
+    run's cutoff (ValueError otherwise). The component columns are then compared on rows with t <= boundary_t, and
+    weights.json and the learned head are not compared (they read validation labels on rows the planting changes);
+    the value lists them under "not_compared"."""
     from citecurv.pipeline import _cold_fitted, gate
 
     a, b = Path(inj_run_dir), Path(base_run_dir)
     ma, mb = _read_json(a / "metrics.json"), _read_json(b / "metrics.json")
+    cutoff = int(ma["cutoff_t"])
+    if boundary_t is not None and not int(boundary_t) < cutoff:
+        raise ValueError(f"boundary_t {boundary_t} must lie below the run's cutoff {cutoff}")
+    not_compared = [] if boundary_t is None else ["weights.json", "learned"]
     diffs = []
     if (ma.get("tags") or {}).get("host") != (mb.get("tags") or {}).get("host"):
         diffs.append("host")
     for name in ("weights.json", "zstats.json", "thresholds.json"):
-        if _read_json(a / name) != _read_json(b / name):
+        if name not in not_compared and _read_json(a / name) != _read_json(b / name):
             diffs.append(name)
-    if ma.get("learned") != mb.get("learned"):
+    if "learned" not in not_compared and ma.get("learned") != mb.get("learned"):
         diffs.append("learned")
     if _cold_fitted(ma) != _cold_fitted(mb):
         diffs.append("cold_start_scoring")
-    cutoff = int(ma["cutoff_t"])
     if int(mb["cutoff_t"]) != cutoff:
         diffs.append("cutoff")
+    upto = cutoff if boundary_t is None else int(boundary_t)
     sa = pd.read_parquet(a / "scores.parquet")
     sb = pd.read_parquet(b / "scores.parquet")
-    pa = sa[sa["t"] <= cutoff].set_index("event_id").sort_index()
-    pb = sb[sb["t"] <= cutoff].set_index("event_id").sort_index()
+    pa = sa[sa["t"] <= upto].set_index("event_id").sort_index()
+    pb = sb[sb["t"] <= upto].set_index("event_id").sort_index()
     if not pa.index.equals(pb.index):
         diffs.append("pre-cutoff rows")
     else:
@@ -495,7 +504,12 @@ def injected_calibration(inj_run_dir, base_run_dir) -> dict:
                 same = (x == y) | (pd.isna(x) & pd.isna(y)) if x.dtype != bool else (x == y)
                 if not np.asarray(same, dtype=bool).all():
                     diffs.append(col)
-    return gate(not diffs, {"differs": diffs, "inj": str(a), "base": str(b)},
+    value = {"differs": diffs, "inj": str(a), "base": str(b)}
+    if boundary_t is not None:
+        value.update(not_compared=not_compared, boundary_t=int(boundary_t))
+        return gate(not diffs, value, "an injected cell's train-fitted objects and component values on rows with "
+                                      "t <= boundary_t equal its base cell's (one host)")
+    return gate(not diffs, value,
                 "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)")
 
 
