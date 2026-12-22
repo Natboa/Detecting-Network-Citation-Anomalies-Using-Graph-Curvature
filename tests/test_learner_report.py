@@ -939,6 +939,8 @@ def test_stage_u_reads_matched_fresh_and_pooled(fresh):
     assert rd["first"]["present"] and rd["fresh"]["present"] and rd["pooled"]["present"] and "label" not in rd
     assert set(s["matched"]["raw"]) == {"fresh", "pooled"}
     assert any(ln.startswith(f"[{REP.MATCHED_LABEL}] fresh") for ln in s["lines"])
+    assert rec_named(fresh, "matched_pooled", fresh["out"] / "u" / "records")["realisations"] == [0, 3]
+    assert rec_named(fresh, "matched_fresh", fresh["out"] / "u" / "records")["realisations"] == [3]
 
 
 def test_matched_wiring_reads_learner_full_minus_the_comparator(fresh, monkeypatch):
@@ -965,3 +967,174 @@ def test_matched_wiring_reads_learner_full_minus_the_comparator(fresh, monkeypat
               for c in iv.values()]
     assert len(points) == 3 * (len(D.COMPARISON_A) + 1) and all(p == 1.0 for p in points)
     assert all(st["n_covered"] > 0 for st in raw["levels"].values())
+
+
+# ----------------------------------------------------------------------------- the matched reading after the review
+
+
+def _dress(x, seed):
+    """Cosine and age frames with real coverage: whole-day ages (ties, negatives), a few NaN cells, rows unshuffled
+    for the age frame and shuffled for the cosine frame."""
+    rng = np.random.default_rng(seed)
+    run = pd.read_parquet(Path(x["cells"]["full"]) / "scores.parquet")
+    truth = pd.read_parquet(Path(x["planted"]) / "truth.parquet")
+    isp = run["event_id"].isin(truth["event_id"]).to_numpy()
+    n = len(run)
+    cos = np.where(isp, rng.normal(0.866, 0.008, n), rng.normal(0.87, 0.012, n))
+    age = np.round(np.where(isp, rng.gamma(2.0, 650.0, n), rng.gamma(2.0, 700.0, n)) - 60)
+    cos[rng.random(n) < 0.01] = np.nan
+    age[rng.random(n) < 0.03] = np.nan
+    pd.DataFrame({"event_id": run["event_id"], "score": -cos}).sample(frac=1, random_state=1).to_parquet(
+        x["frames"]["text_cosine"]["path"])
+    pd.DataFrame({"event_id": run["event_id"], "score": -age}).to_parquet(x["frames"]["dst_age"]["path"])
+    x["frames"]["text_cosine"].update(family="control", sign=1)       # as C0 stores it: fixed sign, NaN allowed
+    return x
+
+
+def _independent(fin, xs, comps):
+    """The rule read by brute force: W = ceil(0.05 N) on finite rows sorted by (age, id); 25 + 25 per side sorted by
+    (cosine, id); u over 100 rows, NaN last; learner_full - m pooled; clusters (r, cartel); 1000 draws, seed 0."""
+    lab = set(fin.labels.loc[fin.labels["label"] == 1, "event_id"])
+    res = {}
+    for lv in T.LEVELS:
+        fold = f"lolo_{lv}"
+        u = {m: [] for m in ["learner_full", *comps]}
+        cl, n_pl, why, per_r = [], 0, {}, {}
+        for x in xs:
+            run = x.full_run()
+            cos = -x.frame("text_cosine").set_index("event_id")["score"]
+            age = -x.frame("dst_age").set_index("event_id")["score"]
+            ok = run[(run["split"] == "test") & ~run["cold_start"].astype(bool)]
+            nat = ok[~ok["event_id"].isin(x.truth["event_id"]) & ~ok["event_id"].isin(lab)
+                     & ok["dst_id"].astype(str).isin(fin.slice_ids)]
+            pool = [(age.get(e, np.nan), e, cos.get(e, np.nan)) for e in nat["event_id"]]
+            pool = sorted(p for p in pool if np.isfinite(p[0]) and np.isfinite(p[2]))   # NaN out before sorting
+            w = int(np.ceil(0.05 * len(pool)))
+            pl = x.truth[(x.truth["group"] == f"age_matched/{lv}") & x.truth["event_id"].isin(ok["event_id"])]
+            score = {m: fin._side(x, m, fold)[0].set_index("event_id")["total"] for m in u}
+            n_pl += len(pl)
+            covered = 0
+            for e, cart in zip(pl["event_id"], pl["cartel_id"]):
+                c, a = cos.get(e, np.nan), age.get(e, np.nan)
+                bad = "no_cosine" if not np.isfinite(c) else ("no_age" if not np.isfinite(a) else None)
+                members = []
+                if bad is None:
+                    sides = (("younger", [p for p in pool if p[0] < a][-w:]), ("older", [p for p in pool if p[0] > a][:w]))
+                    for name, side in sides:
+                        q = sorted((p[2], p[1]) for p in side)
+                        lo, hi = [z for z in q if z[0] < c][-25:], [z for z in q if z[0] >= c][:25]
+                        if len(lo) < 25 or lo[0][0] - c < -0.01:
+                            bad = f"{name}_below"
+                            break
+                        if len(hi) < 25 or hi[-1][0] - c > 0.01:
+                            bad = f"{name}_above"
+                            break
+                        members += [z[1] for z in lo + hi]
+                if bad:
+                    why[bad] = why.get(bad, 0) + 1
+                    continue
+                covered += 1
+                cl.append(f"{x.r}:{cart}")
+                for m in u:
+                    s = score[m]
+                    fin_v = s[np.isfinite(s)]
+                    low = float(fin_v.min()) - 1.0 if len(fin_v) else 0.0
+                    g = (lambda k, s=s, low=low: float(s.get(k, np.nan)) if np.isfinite(s.get(k, np.nan)) else low)
+                    p = g(e)
+                    u[m].append(sum((g(k) < p) + 0.5 * (g(k) == p) for k in members) / 100)
+            per_r[str(x.r)] = (len(pl), covered)
+        full = np.array(u["learner_full"])
+        labs, inv = np.unique(np.array(cl), return_inverse=True)
+        idx = np.random.default_rng(0).integers(0, len(labs), size=(1000, len(labs)))
+        ivs = {}
+        for m in comps:
+            d = full - np.array(u[m])
+            s, k = np.bincount(inv, weights=d), np.bincount(inv).astype(float)
+            b = s[idx].sum(1) / k[idx].sum(1)
+            lo, hi = np.percentile(b, [2.5, 97.5])
+            ivs[m] = (d.mean(), lo, hi)
+        res[lv] = {"n": n_pl, "cov": len(full), "why": why, "cartels": len(labs), "ivs": ivs, "per_r": per_r}
+    return res
+
+
+def test_matched_end_to_end_against_an_independent_reading(fresh, monkeypatch):
+    """Two dressed realisations with real coverage, every comparison, against _independent (review of 171bc06, F2)."""
+    monkeypatch.setitem(globals(), "N_NAT", 6000)
+    reals = [_dress(realisation(fresh["tmp"], r, seed=3, n_cartels=8), 40 + r) for r in (0, 1)]
+    fin = REP._Final({**fresh["final"], "realisations": reals})
+    fin._guards()
+    fin.reals = [fin._realisation(x) for x in reals]
+    fin._learner_frames(fin.reals, list(D.ROWS))
+    comps = [*D.COMPARISON_A, "learner_cheap", *REP.SHARE_ROWS["curvature"], *REP.SHARE_ROWS["tgn"]]
+    raw = fin._matched(fin.reals, "e2e", D.COMPARISON_A)
+    ind = _independent(fin, fin.reals, comps)
+    allc = {**raw["claims"]["claim_1"], **raw["claims"]["claim_2"]}
+    for b, (up, low) in REP.SHARE_ROWS.items():
+        allc[up], allc[low] = raw["shares"][b]["upper"], raw["shares"][b]["lower"]
+    for lv, r in ind.items():
+        st = raw["levels"][lv]
+        assert r["cov"] > 30 and (st["n_planted"], st["n_covered"], st["n_cartels"]) == (r["n"], r["cov"], r["cartels"])
+        assert {k: v for k, v in st["reasons"].items() if v} == r["why"]
+        for rr, (n, cov) in r["per_r"].items():
+            pr = raw["per_realisation"][lv][rr]
+            assert (pr["n_planted"], pr["n_covered"]) == (n, cov)
+        for m, (p, lo, hi) in r["ivs"].items():
+            c = allc[m][lv]
+            assert abs(c["point"] - p) < 1e-12 and abs(c["lo"] - lo) < 1e-12 and abs(c["hi"] - hi) < 1e-12, (lv, m)
+
+
+def test_matched_per_realisation_is_stored_and_printed(final):
+    m = final["summary"]["matched"]
+    per = m["raw"]["first"]["per_realisation"]
+    assert set(per) == set(T.LEVELS) and all(set(v) == {"0"} for v in per.values())
+    for lv, by_r in per.items():
+        assert by_r["0"]["n_planted"] == m["raw"]["first"]["levels"][lv]["n_planted"]
+    lines = "\n".join(final["summary"]["lines"])
+    assert "first blatant inj0: covered share" in lines and "lost: no_cosine" in lines
+    assert "natural rows used" in lines
+
+
+def _readable_raw(seed=0):
+    def iv(p):
+        return {lv: {"point": p, "lo": p - 0.01, "hi": p + 0.01} for lv in T.LEVELS}
+
+    lv_st = {lv: {"n_planted": 100, "n_covered": 90, "coverage": 0.9, "n_cartels": 12, "age_u": 0.5,
+                  "reasons": {r: 0 for r in D.MATCHED_REASONS}, "natural_rows_used": 4000,
+                  "mix_plus": {"mean_u": 0.5, "se": 0.001}, "mix_minus": {"mean_u": 0.5, "se": 0.001},
+                  "gate": [True, None]} for lv in T.LEVELS}
+    claims = {"claim_1": {m: iv(0.05) for m in D.COMPARISON_A}, "claim_2": {"learner_cheap": iv(-0.05)}}
+    claims["claim_1"]["xgboost"] = iv(-0.05)
+    shares = {b: {"upper": iv(0.0), "lower": iv(0.0)} for b in ("curvature", "tgn")}
+    return {"levels": lv_st, "claims": claims, "shares": shares,
+            "per_realisation": {lv: {"0": lv_st[lv]} for lv in T.LEVELS}}
+
+
+def test_matched_claim_lines_carry_share_note_and_comparators(final):
+    fin = REP._Final.__new__(REP._Final)
+    fin.cfg, fin.stage = D._load_yaml(final["repo"] / D.YAML), "U"
+    raw = _readable_raw()
+    m = {"raw": {"fresh": raw, "pooled": raw},
+         "readings": D.matched_reading(raw, raw, raw)}
+    m["raw"]["first"] = raw
+    lines = fin._matched_lines(m)
+    c1 = [ln for ln in lines if " fresh claim_1:" in ln][0]
+    assert "CONTRADICTED" in c1 and "contradicted by: xgboost" in c1
+    assert "covered share blatant 0.900 (90 of 100)" in c1 and REP.MATCHED_AGE_NOTE in c1
+    c2 = [ln for ln in lines if " fresh claim_2:" in ln][0]
+    assert "CONTRADICTED" in c2 and "learner_cheap" in c2
+    assert any(fin.cfg["share_wording"]["curvature"]["null"] in ln for ln in lines)
+    first = [ln for ln in lines if "] first" in ln][0]
+    assert "not blind for the stored methods" in first
+
+
+def test_a_fault_in_the_matched_step_leaves_the_first_summary(world, tmp_path, monkeypatch):
+    w = copy_world(world, tmp_path / "w")
+
+    def boom(*a, **k):
+        raise ValueError("matched_level: the age reading is not exactly 0.5: code fault")
+
+    monkeypatch.setattr(D, "matched_level", boom)
+    with pytest.raises(ValueError, match="code fault"):
+        REP.run_learner(w["final"])
+    s = json.loads((w["out"] / "records" / "summary.json").read_text(encoding="utf-8"))
+    assert set(s["claims"]) == {"claim_1", "claim_2", "claim_3"} and "matched" not in s

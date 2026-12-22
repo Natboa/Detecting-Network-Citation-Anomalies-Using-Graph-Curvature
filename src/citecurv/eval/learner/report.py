@@ -423,8 +423,6 @@ class _Final:
                 summary["stage_u"][claim] = decide.stage_u_reading(
                     first["claims"][claim]["auroc_intervals"], self._claim_iv(deltas, comps, "auroc"),
                     self._claim_iv(pooled, comps, "auroc"))
-        if self.stage in ("first", "U"):
-            summary["matched"] = self._matched_summary(comp_a)
         if self.stage == "first":
             summary["claims"]["claim_3"] = self._real_track()
             self._capped()
@@ -434,6 +432,10 @@ class _Final:
         summary["lines"] = self._summary_lines(summary)
         self._write_summary(summary)
         self._tables()
+        if self.stage in ("first", "U"):  # after the summary is on disk: a fault here cannot lose claims 1 to 3
+            summary["matched"] = self._matched_summary(comp_a)
+            summary["lines"] = self._summary_lines(summary)
+            self._write_summary(summary)
         return self.records
 
     # ------------------------------------------------------------------ parts
@@ -573,7 +575,10 @@ class _Final:
     def _matched(self, reals, tag, comp_a):
         """The raw matched reading (decide.matched_reading's input) of one set of realisations: per level the gates'
         numbers (decide.matched_level), per comparison learner_full - m the interval (decide.matched_delta), on the
-        sets of records_ring.matched_rows; one record "matched_<tag>" of kind "matched"."""
+        sets of records_ring.matched_rows, and per level and realisation the same numbers on that realisation alone;
+        one record "matched_<tag>" of kind "matched". A method's NaN scores reach the reading as as_scores_frame leaves
+        them: a family with a neutral value (tier 1) has its NaN filled with that value first, so only what is still NaN
+        ranks last (the stored tier-1 frames hold no NaN: injection_main.csv, n_nan 0)."""
         from citecurv.eval.learner.records_ring import matched_rows, matched_scores
         from citecurv.eval.learner.train import LEVELS
 
@@ -583,12 +588,13 @@ class _Final:
         def make():
             rows = {x.r: matched_rows(x.full_run(), x.truth, self.labels, x.frame("text_cosine"), x.frame("dst_age"),
                                       r=x.r, slice_ids=self.slice_ids) for x in reals}
-            levels, ivs = {}, {m: {} for m in comps}
+            levels, per_r, ivs = {}, {}, {m: {} for m in comps}
             for lv in LEVELS:
                 fold = decide.fold_for_group(f"age_matched/{lv}")
                 streams = [{**rows[x.r]["levels"][lv], "nat_cos": rows[x.r]["nat"]["cos"],
                             "nat_age": rows[x.r]["nat"]["age"]} for x in reals]
                 levels[lv] = decide.matched_level(streams)
+                per_r[lv] = {str(x.r): decide.matched_level([st]) for x, st in zip(reals, streams)}
                 full = [self._side(x, "learner_full", fold)[0] for x in reals]
                 for m in comps:
                     args = {"sets": [], "nat_a": [], "nat_b": [], "plant_a": [], "plant_b": [], "clusters": []}
@@ -605,7 +611,7 @@ class _Final:
             claims = {"claim_1": {m: ivs[m] for m in comp_a}, "claim_2": {"learner_cheap": ivs["learner_cheap"]}}
             shares = {b: {"upper": ivs[up], "lower": ivs[low]} for b, (up, low) in SHARE_ROWS.items()}
             return {"kind": "matched", "tag": tag, "realisations": [x.r for x in reals], "levels": levels,
-                    "claims": claims, "shares": shares}
+                    "per_realisation": per_r, "claims": claims, "shares": shares}
 
         inputs = []
         for x in reals:
@@ -618,7 +624,7 @@ class _Final:
         rec = self.store.get(f"matched_{tag}", "matched", {"realisations": [x.r for x in reals], "tag": tag},
                              sorted(set(inputs), key=str), make)
         self.records.append(rec)
-        return {k: rec[k] for k in ("levels", "claims", "shares")}
+        return {k: rec[k] for k in ("levels", "per_realisation", "claims", "shares")}
 
     def _matched_summary(self, comp_a):
         """Stage first: the first test's matched reading alone. Stage U: the fresh and the six pooled realisations,
@@ -632,34 +638,58 @@ class _Final:
         return {"raw": raw, "readings": decide.matched_reading(first, raw["fresh"], raw["pooled"])}
 
     def _matched_lines(self, m):
-        out = []
-        rd = m["readings"]
+        """Summary lines of the matched reading: per reading and claim the outcome, the comparators that failed or
+        contradicted, the covered share per level and the age note; the shares' frozen sentences; per level the
+        counts, natural rows used, residuals and rows lost by reason; per realisation the covered share and the rows
+        lost; then the label, evidence against, the consistent flags and the notes."""
+        out, rd = [], m["readings"]
+        tag = f"[{MATCHED_LABEL}]"
+
+        def lost(st):
+            return ", ".join(f"{r} {st['reasons'][r]}" for r in decide.MATCHED_REASONS)
+
         for name in ("first", "fresh", "pooled"):
             r = rd[name]
             if not r["present"]:
                 continue
+            raw = m["raw"].get(name) or {}
+            levels = raw.get("levels") or {}
+            cover = ", ".join(f"{lv} {st['coverage']:.3f} ({st['n_covered']} of {st['n_planted']})"
+                              for lv, st in levels.items())
+            head = f"{tag} {name}" + (" (first test; not blind for the stored methods)" if name == "first" else "")
             if r["readable"]:
-                body = ", ".join(f"{c} {o['outcome'].upper()}" for c, o in r["claims"].items())
-                body += "; shares " + ", ".join(f"{b} {case}" for b, case in r["shares"].items())
+                for c, o in r["claims"].items():
+                    line = f"{head} {c}: {o['outcome'].upper()}"
+                    if o["contradicted_by"]:
+                        line += f"; contradicted by: {', '.join(o['contradicted_by'])}"
+                    not_est = [x for x in o["failed"] if x not in o["contradicted_by"]]
+                    if not_est:
+                        line += f"; not established against: {', '.join(not_est)}"
+                    out.append(f"{line}; covered share {cover}; {MATCHED_AGE_NOTE}")
+                for b, case in r["shares"].items():
+                    out.append(f"{head} {b} share: {self.cfg['share_wording'][b][case]}")
             else:
-                body = r["why"]
-            out.append(f"[{MATCHED_LABEL}] {name}: {body}")
-            raw = (m["raw"].get(name) or {}).get("levels") or {}
-            for lv, st in raw.items():
+                out.append(f"{head}: {r['why']}; covered share {cover}")
+            for lv, st in levels.items():
                 mp, mm = st["mix_plus"]["mean_u"], st["mix_minus"]["mean_u"]
-                out.append(f"[{MATCHED_LABEL}] {name} {lv}: covered share {st['coverage']:.3f} "
-                           f"({st['n_covered']} of {st['n_planted']}, {st['n_cartels']} cartels); age and text "
-                           f"residual z_text + z_age {mp if mp is None else round(mp, 4)}, z_text - z_age "
-                           f"{mm if mm is None else round(mm, 4)}")
+                out.append(f"{tag} {name} {lv}: covered share {st['coverage']:.3f} ({st['n_covered']} of "
+                           f"{st['n_planted']}, {st['n_cartels']} cartels, natural rows used "
+                           f"{st['natural_rows_used']}); age and text residual z_text + z_age "
+                           f"{mp if mp is None else round(mp, 4)}, z_text - z_age {mm if mm is None else round(mm, 4)}"
+                           f"; lost: {lost(st)}")
+            for lv, by_r in (raw.get("per_realisation") or {}).items():
+                for rr, st in by_r.items():
+                    out.append(f"{tag} {name} {lv} inj{rr}: covered share {st['coverage']:.3f} ({st['n_covered']} "
+                               f"of {st['n_planted']}); lost: {lost(st)}")
         if rd.get("label"):
-            out.append(f"[{MATCHED_LABEL}] {rd['label']}")
+            out.append(f"{tag} {rd['label']}")
         if rd["evidence_against"]:
-            out.append(f"[{MATCHED_LABEL}] evidence against: {', '.join(rd['evidence_against'])}")
+            out.append(f"{tag} evidence against: {', '.join(rd['evidence_against'])}")
         for c, v in rd["consistent"].items():
             if v is not None:
-                out.append(f"[{MATCHED_LABEL}] {c}: " + (v if isinstance(v, str) else (
+                out.append(f"{tag} {c}: " + (v if isinstance(v, str) else (
                     "consistent" if v else f"not consistent ({rd['breaking'][c]})")))
-        out += [f"[{MATCHED_LABEL}] note: {n}" for n in (MATCHED_SET_NOTE, MATCHED_AGE_NOTE, MATCHED_COVER_NOTE)]
+        out += [f"{tag} note: {n}" for n in (MATCHED_SET_NOTE, MATCHED_AGE_NOTE, MATCHED_COVER_NOTE)]
         return out
 
     def _first_summary(self):

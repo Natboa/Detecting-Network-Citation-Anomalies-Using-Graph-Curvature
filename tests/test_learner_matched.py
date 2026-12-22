@@ -238,6 +238,9 @@ def test_matched_rows_take_the_frames_values(tmp_path):
     lv = out["levels"]["blatant"]
     a = age.set_index("event_id")["score"]
     assert np.array_equal(nat["age"], -a.reindex(nat["ids"]).to_numpy())          # negative ages kept as they are
+    cs = cos.set_index("event_id")["score"]
+    assert np.array_equal(nat["cos"], -cs.reindex(nat["ids"]).to_numpy())          # the cosine sign undone
+    assert np.array_equal(lv["plant_cos"], -cs.reindex(lv["plant_ids"]).to_numpy())
     assert np.array_equal(lv["plant_age"], -a.reindex(lv["plant_ids"]).to_numpy())
     assert dict(zip(lv["plant_ids"].tolist(), lv["clusters"])) == {i: f"4:{i % 7}" for i in range(2000, 2060) if i % 97}
     assert out["levels"]["moderate"]["plant_ids"].size == 0
@@ -249,3 +252,72 @@ def test_matched_scores_read_total_by_event_id():
     frame = pd.DataFrame({"event_id": [5, 3, 9], "total": [0.5, -1.0, 2.0], "split": "test"})
     got = matched_scores(frame, [9, 4, 3])
     assert got[0] == 2.0 and np.isnan(got[1]) and got[2] == -1.0
+
+
+# ----------------------------------------------------------------------------- known answers added after the review
+
+
+def test_window_is_the_ceiling_of_five_percent_of_the_finite_rows():
+    """1,010 finite natural rows (W = ceil(50.5) = 51) and 30 rows with no age. The younger side of p (age 500.5) holds
+    ages 450 to 500 only when W is 51: 24 rows below p's cosine among ages 451 to 500 and age 450 below make the 25;
+    with W 50 the side is short, and with W 52 or more age 449 (the nearest below) enters the set."""
+    q = CFG["quad"]
+    age = np.r_[np.arange(1.0, 1011.0), np.full(30, np.nan)]
+    cos = np.full(len(age), np.nan)
+    cos[:448] = 0.8496                                                 # ages 1 to 448: below, near
+    cos[448] = 0.8499                                                  # age 449: nearest below
+    cos[449] = 0.8490                                                  # age 450: below
+    young = np.arange(450, 500)                                       # ages 451 to 500
+    cos[young[:24]] = 0.8450 + np.arange(24) * 1e-5
+    cos[young[24:]] = 0.8550 + np.arange(26) * 1e-5
+    older = np.arange(500, 1010)                                      # ages 501 to 1010
+    cos[older] = np.where(np.arange(len(older)) % 2 == 0, 0.8460, 0.8540) + np.arange(len(older)) * 1e-6
+    cos[1010:] = 0.85
+    ids = np.arange(len(age), dtype=np.int64)
+    sets, reason = D.matched_sets(cos, age, np.array([0.85]), np.array([500.5]), CFG, nat_ids=ids)
+    assert reason[0] == "covered"
+    below = np.sort(sets[0][:q])
+    assert np.array_equal(below, np.sort(np.r_[449, young[:24]]))   # index 449 is the row of age 450
+    assert not np.isin(448, sets[0])
+
+
+def test_interval_is_the_2_5_and_97_5_percentiles_of_the_cluster_draws():
+    rng = np.random.default_rng(13)
+    v, cl = rng.random(200), rng.integers(0, 17, 200)
+    mean, se, lo, hi = D.matched_mean(v, cl, CFG)
+    labs, inv = np.unique(cl, return_inverse=True)
+    s, k = np.bincount(inv, weights=v), np.bincount(inv).astype(float)
+    idx = np.random.default_rng(CFG["seed"]).integers(0, len(labs), size=(CFG["n_draws"], len(labs)))
+    b = s[idx].sum(1) / k[idx].sum(1)
+    want_lo, want_hi = np.percentile(b, [2.5, 97.5])
+    assert (lo, hi) == (want_lo, want_hi) and se == b.std(ddof=1) and mean == v.mean()
+
+
+def test_cluster_labels_follow_the_covered_rows():
+    nc, na, ids, pc, pa = _world(14, n_p=40)
+    pc[[0, 2, 5]] = np.nan                                             # three uncovered rows
+    sets, _ = _sets(nc, na, ids, pc, pa)
+    ok = sets[:, 0] >= 0
+    labels = np.array([f"u{i}" if not ok[i] else ("a" if i % 2 else "b") for i in range(len(pc))])
+    res = D.matched_delta(sets, nc, nc, pc, pc, labels, CFG)
+    assert res["n_clusters"] == 2 and res["n_rows"] == int(ok.sum())
+    st = D.matched_level([{"sets": sets, "reason": _sets(nc, na, ids, pc, pa)[1], "nat_cos": nc, "nat_age": na,
+                           "plant_cos": pc, "plant_age": pa, "clusters": labels}], CFG)
+    assert st["n_cartels"] == 2
+
+
+def test_caliper_holds_on_the_upper_side():
+    rng = np.random.default_rng(15)
+    n = 2000
+    age = rng.permutation(n).astype(float)
+    cos = np.where(np.arange(n) % 2 == 0, rng.uniform(0.840, 0.8499, n), rng.uniform(0.8611, 0.90, n))
+    ids = np.arange(n, dtype=np.int64)
+    _, reason = D.matched_sets(cos, age, np.array([0.85]), np.array([1000.5]), {**CFG, "window_frac": 0.3},
+                               nat_ids=ids)
+    assert reason[0] == "younger_above"                               # rows above exist, none within 0.01
+
+
+def test_no_cosine_comes_before_no_age():
+    nc, na, ids, _, _ = _world(16, n_p=3)
+    _, reason = _sets(nc, na, ids, np.array([np.nan, np.nan, 0.85]), np.array([np.nan, 500.0, np.nan]))
+    assert list(reason) == ["no_cosine", "no_cosine", "no_age"]
