@@ -217,15 +217,19 @@ def _field_ages(nat, f, w0, min_events=30, ref_days=None):
     return ages
 
 
-def _pick_recipients(rng, cand, n, anchor, ages, author_sets, seen):
+def _pick_recipients(rng, cand, n, anchor, ages, author_sets, seen, drawn=None):
     """n recipients from cand (one field): for each, draw an age from `ages` and take the unused,
-    author-disjoint paper whose pub day is closest to anchor - age. Returns (ids, pub days)."""
+    author-disjoint paper whose pub day is closest to anchor - age (older or newer). Returns (ids, pub days).
+    drawn: an optional list that receives the drawn ages (diagnostics only; draws nothing more)."""
     cand = cand.sort_values(["t", "work_id"], kind="stable")
     t, ids = cand["t"].to_numpy(), cand["work_id"].to_numpy()
     taken = np.zeros(len(t), dtype=bool)
     seen = set(seen)
     out_id, out_t = [], []
-    for a in rng.choice(ages, size=n):
+    draws = rng.choice(ages, size=n)
+    if drawn is not None:
+        drawn.extend(float(a) for a in draws)
+    for a in draws:
         pos = int(np.searchsorted(t, anchor - a))
         lo, hi = pos - 1, pos
         while lo >= 0 or hi < len(t):  # walk outward from the target day
@@ -279,7 +283,7 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
                   internal_density=0.5, window_days=365, seed=0, t_min=None, field=None,
                   authorships=None, *, recipient_share=0.4, exclude_ids=None,
                   age_matched=False, recipient_pool=None, age_ref_days=None,
-                  age_dst_ids=None) -> InjectionResult:
+                  age_dst_ids=None, diag=None) -> InjectionResult:
     """Plant n_cartels citation cartels on the CIDRE donor/recipient pattern.
 
     events: CONTRACTS.md events frame (event_id, src_id, dst_id, t [, extra columns]).
@@ -300,6 +304,12 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
         w0 - age_ref_days <= t < w0 (None: every event before w0, the former behaviour).
     age_dst_ids: with age_matched, natural ages come only from events whose cited work is in this
         set (plan 2026-11-29, G24: citations of the slice's own works). None: every dated cited work.
+    diag: an optional list; with age_matched, one dict per cartel is appended (cartel, field, pool = the field's
+        eligible recipient papers left after the donors, n_rec, skipped_short = the fields skipped for this cartel
+        because that pool was smaller than n_rec, drawn_age_median). It draws nothing from the generator.
+    With age_matched, a field whose recipient pool (after the donors) holds fewer than n_rec papers is skipped like
+    a field with no donor window (amendment of 2026-12-22, K1's stop: the old code raised there, so every planting
+    it completed is unchanged).
     Returns InjectionResult(events, truth_event_ids, cartels); see the module docstring for
     time consistency, id assignment and the leak argument. Raises ValueError when a cartel
     cannot be placed.
@@ -330,12 +340,22 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
     for c in range(n_cartels):
         size = int(rng.integers(lo, hi + 1))
         n_rec = min(max(int(round(recipient_share * size)), 1), size - 1)
-        placed = None
+        placed, short, pool = None, [], None
         for f in rng.permutation(np.array(fields, dtype=object)):
             cand = info[(info["field"] == f) & ~info["work_id"].isin(used)]
             placed = _pick_members(rng, cand, size - n_rec if age_matched else size, window_days, a_sets, t_last)
+            if placed is not None and age_matched:
+                pool = old[(old["field"] == f) & ~old["work_id"].isin(used | set(placed[1]))]
+                if len(pool) < n_rec:  # the old code raised here; skip the field instead
+                    short.append(str(f))
+                    placed = None
+                    continue
             if placed is not None:
                 break
+        if placed is None and short:
+            raise ValueError(f"cartel {c}: every field with a donor window of {window_days} days has fewer than "
+                             f"{n_rec} eligible recipient papers left ({len(short)} skipped: {', '.join(short[:10])}"
+                             f"{' ...' if len(short) > 10 else ''}; field={field})")
         if placed is None:
             raise ValueError(f"cartel {c}: no window of {window_days} days holds {size} eligible "  # donors only when age_matched
                              f"papers of one field (t_min={t_min}, field={field})")
@@ -345,12 +365,16 @@ def inject_cartel(events, works, n_cartels, size_range=(8, 25), reciprocity=0.7,
             mem = info[info["work_id"].isin(donors)]
             ids, t = mem["work_id"].to_numpy(), mem["t"].to_numpy()
             used.update(donors)
+            drawn = [] if diag is not None else None
             rec_ids, rec_t = _pick_recipients(rng, old[(old["field"] == f) & ~old["work_id"].isin(used)],
                                               n_rec, float(t.mean()), _field_ages(nat, f, w0, ref_days=age_ref_days),
                                               a_sets,
                                               set().union(*[a_sets.get(d, frozenset()) for d in donors])
-                                              if a_sets is not None else set())
+                                              if a_sets is not None else set(), drawn=drawn)
             used.update(rec_ids)
+            if diag is not None:
+                diag.append({"cartel": int(c), "field": str(f), "pool": int(len(pool)), "n_rec": int(n_rec),
+                             "skipped_short": short, "drawn_age_median": float(np.median(drawn))})
             existing = _existing_pairs(events, list(ids) + list(rec_ids))
             for i in range(len(ids)):
                 ok = rec_t < t[i]

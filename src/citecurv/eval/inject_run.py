@@ -65,7 +65,7 @@ def _n_scored(events: pd.DataFrame, ids, k: int) -> int:
 
 def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, context_max_id: int,
                  n_cartels: int = 10, min_scored: int = 40, max_cartels: int = 50, k: int = 3,
-                 groups=GROUPS, period=None) -> PlantedStream:
+                 groups=GROUPS, period=None, diag=None) -> PlantedStream:
     """Plant the six groups of realisation r (module docstring). events: the natural stream (EVENT_COLUMNS);
     works: the slice works (work_id, pub_date, field or concepts, is_retracted_oa); node_ids: the DyGLib nodes;
     exclude_ids: papers never to be members (labelled papers, earlier realisations' members); context_max_id:
@@ -75,7 +75,12 @@ def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, c
     streams planted in the validation period) plants inside [t_lo, t_hi]: inject_cartel gets t_min = t_lo and a
     works frame cut at t_hi as the member pool and as the recipient pool, so every paper that makes a planted
     citation is published in [t_lo, t_hi]; the windows are WINDOW_FRACTIONS x (t_hi - t_lo); meta gains "period".
-    inject.py itself is unchanged."""
+    inject.py was unchanged by `period`; it changed once afterwards (amendment approved by Maor on 2026-12-22 after
+    K1's stop): an age-matched field whose recipient pool is too small is skipped instead of raising, which leaves
+    every planting the old injector completed unchanged.
+
+    diag: an optional list that receives inject_cartel's per-cartel diagnostics of the age-matched groups, each with
+    its group, batch and final cartel_id (ring_report reads them). It changes nothing in the planting."""
     nat = _natural(events)
     nodes = {str(w) for w in node_ids}
     wk = works[works["work_id"].astype(str).isin(nodes)].reset_index(drop=True)
@@ -108,10 +113,14 @@ def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, c
         aged = kind == "age_matched"
         g_rows, n_done, j = [], 0, 0
         while True:
+            call_diag = [] if diag is not None else None
             res = inject_cartel(nat, wk, n_cartels, seed=int(r) * 100 + kk + 10 * j, t_min=t_min,
                                 window_days=window_days[level], exclude_ids=excl, age_matched=aged,
                                 recipient_pool=wk if aged else None, age_ref_days=365 if aged else None,
-                                age_dst_ids=slice_ids if aged else None, **preset)
+                                age_dst_ids=slice_ids if aged else None, diag=call_diag, **preset)
+            for d in call_diag or ():
+                diag.append({**d, "group": g, "batch": int(j),
+                             "cartel_id": int(r) * 10000 + kk * 100 + 10 * j + int(d["cartel"])})
             new = res.events[res.events["event_id"].isin(res.truth_event_ids)][EVENT_COLUMNS].copy()
             c = res.cartels.copy()
             c["cartel_id"] = int(r) * 10000 + kk * 100 + 10 * j + c["cartel_id"].astype(np.int64)
@@ -170,6 +179,82 @@ def plant_groups(events, works, cutoff: int, r: int, *, node_ids, exclude_ids, c
         meta["period"] = [t_lo, t_hi]
     return PlantedStream(events=all_events, truth=truth, cartels=cartels.reset_index(drop=True),
                          members=frozenset(cartels["work_id"].astype(str)), meta=meta)
+
+
+# ----------------------------------------------------------------------------- ring report (K1, report only)
+
+RING_COLUMNS = ("group", "batch", "cartel_id", "field", "field_papers", "n_members", "n_recipients", "n_events",
+                "share_rec_before_first_donor", "median_cited_age", "pool_at_pick", "median_drawn_age",
+                "n_skipped_short")
+DIAG_ONLY = ("pool_at_pick", "median_drawn_age", "n_skipped_short")  # need plant_groups(diag=...): not stored
+
+
+def ring_report(cartels, planted_rows, truth, works, diag=None) -> pd.DataFrame:
+    """One row per cartel (RING_COLUMNS), a report with no gate (amendment of 2026-12-22, Maor's three additions).
+    field_papers: the works of the ring's field in `works` (the caller passes the slice's node works); n_events: its
+    planted rows (truth); share_rec_before_first_donor: its recipients published before its earliest donor;
+    median_cited_age: days from each planted row's cited paper to the row. The DIAG_ONLY columns come from
+    plant_groups' diag and are NaN without it (the stored test streams)."""
+    from citecurv.eval.inject import _first_concept
+
+    w = works.drop_duplicates("work_id")
+    wid = w["work_id"].astype(str).to_numpy()
+    pub = pd.Series(_pub_days(w).to_numpy(dtype=float), index=wid)
+    fld = (w["field"] if "field" in w else w["concepts"].map(_first_concept)).astype(str)
+    field_n = fld.value_counts()
+    c = cartels.assign(work_id=cartels["work_id"].astype(str))
+    c["pub"] = pub.reindex(c["work_id"]).to_numpy()
+    n_ev = truth.groupby("cartel_id").size()
+    rows = planted_rows.merge(truth[["event_id", "cartel_id"]], on="event_id", how="inner")
+    age = (rows["t"].to_numpy(dtype=float) - pub.reindex(rows["dst_id"].astype(str)).to_numpy())
+    med_age = pd.Series(age, index=rows.index).groupby(rows["cartel_id"].to_numpy()).median()
+    by_id = {int(d["cartel_id"]): d for d in (diag or ())}
+    out = []
+    for cid, m in c.groupby("cartel_id", sort=True):
+        don, rec = m[m["role"] == "donor"], m[m["role"] == "recipient"]
+        first = don["pub"].min() if len(don) else np.nan
+        d = by_id.get(int(cid))
+        out.append({"group": m["group"].iloc[0] if "group" in m else None,
+                    "batch": int(m["batch"].iloc[0]) if "batch" in m else -1, "cartel_id": int(cid),
+                    "field": str(m["field"].iloc[0]), "field_papers": int(field_n.get(str(m["field"].iloc[0]), 0)),
+                    "n_members": len(m), "n_recipients": len(rec), "n_events": int(n_ev.get(cid, 0)),
+                    "share_rec_before_first_donor": float((rec["pub"] < first).mean()) if len(rec) else np.nan,
+                    "median_cited_age": float(med_age.get(cid, np.nan)),
+                    "pool_at_pick": float(d["pool"]) if d else np.nan,
+                    "median_drawn_age": float(d["drawn_age_median"]) if d else np.nan,
+                    "n_skipped_short": float(len(d["skipped_short"])) if d else np.nan})
+    return pd.DataFrame(out, columns=list(RING_COLUMNS))
+
+
+def ring_comparison(learning: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
+    """Per age-matched group, the learning rings beside the test rings (medians and the 10th percentile of the
+    sizes; no pass mark). The DIAG_ONLY columns are NaN on the test side: the stored streams cannot give them."""
+    out = []
+    for side, rep in (("learning", learning), ("test", test)):
+        rep = rep[rep["group"].astype(str).str.startswith("age_matched/")]
+        for g, x in rep.groupby("group", sort=True):
+            out.append({"group": g, "side": side, "n_rings": len(x),
+                        "field_papers_median": float(x["field_papers"].median()),
+                        "field_papers_q10": float(x["field_papers"].quantile(0.1)),
+                        "n_events_median": float(x["n_events"].median()),
+                        "n_events_q10": float(x["n_events"].quantile(0.1)),
+                        "rings_with_0_events": int((x["n_events"] == 0).sum()),
+                        "share_rec_before_first_donor_median": float(x["share_rec_before_first_donor"].median()),
+                        "median_cited_age_median": float(x["median_cited_age"].median()),
+                        "median_drawn_age_median": float(x["median_drawn_age"].median()),
+                        "pool_at_pick_median": float(x["pool_at_pick"].median()),
+                        "pool_at_pick_min": float(x["pool_at_pick"].min()),
+                        "skipped_short_total": float(x["n_skipped_short"].sum(min_count=1))})
+    return pd.DataFrame(out)
+
+
+def skipped_summary(diag) -> dict:
+    """{group: {batch: fields skipped for a short recipient pool}} of plant_groups' diag."""
+    out: dict = {}
+    for d in diag:
+        per = out.setdefault(d["group"], {})
+        per[str(d["batch"])] = per.get(str(d["batch"]), 0) + len(d["skipped_short"])
+    return out
 
 
 # ----------------------------------------------------------------------------- checks before the GPU step (D3.0)

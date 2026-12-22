@@ -488,6 +488,14 @@ def test_healthy_run_k0_to_k3b(after_k3b):
     assert snapshot(*stored_roots(w)) == w["before"], "a cell changed a file under a stored root"
     k1 = json.loads((L / "manifest_K1.json").read_text())
     assert k1["realisations"] == [10, 11, 12] and min(k1["counts"].values()) >= 20
+    # K1's ring report (amendment of 2026-12-22): per ring in checks.json, and beside the stored test rings
+    for r in (10, 11, 12):
+        chk = json.loads((L / f"inj{r}" / "checks.json").read_text())
+        assert chk["rings"] and all(np.isfinite(x["pool_at_pick"]) for x in chk["rings"]) and "skipped_short" in chk
+    cmp_ = json.loads((L / "ring_comparison_K1.json").read_text())
+    assert {x["side"] for x in cmp_["rows"]} == {"learning", "test"} and cmp_["test"] == [0, 1, 2]
+    assert any(k.endswith("ring_comparison_K1.json") for k in k1["files"])
+    assert "not computable for the stored test rings" in w["out"]
     drive = w["root"] / "drive"
     for r in (10, 11, 12):
         assert (drive / "tgn" / f"data_inj{r}" / f"ml_full_inj{r}.csv").exists()
