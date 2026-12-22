@@ -173,3 +173,17 @@ stage_u:                  # section 12b, rulings R19 and R20
     there), so its intervals are about +-0.03 to +-0.07 wide while the closest stored comparators lie within about
     0.01 to 0.03 of each other; a real gain of that size will often read NOT ESTABLISHED on the fresh realisations
     alone, reported as 'not shown again at this size', never as a refutation"
+
+matched_reading:          # stage T's replacement, rule v2 of 2026-12-22 (decide.MATCHED_READING): four quadrants
+  window_frac: 0.05       # W = ceil(0.05 N) rows just younger and W just older in cited age (own age in neither)
+  quad: 25                # in each side the 25 nearest below and the 25 nearest at or above the planted row's cosine
+  caliper: 0.01           # every row of the set within 0.01 of the planted row's cosine
+  coverage_min: 0.6666666666666666   # gate 1: at least two thirds of a level's scored planted rows covered
+  min_rows: 40            # gate 2: covered rows
+  min_cartels: 5          # gate 2: cartels with a covered row
+  age_floor: 0.04         # gate 3: z_text + z_age and z_text - z_age within max(0.04, 2.5 SE) of 0.5
+  age_se_mult: 2.5
+  n_draws: 1000           # cluster bootstrap over (realisation, cartel), the sets held fixed
+  seed: 0
+  reasons: [no_cosine, no_age, younger_below, younger_above, older_below, older_above]
+  by_construction: [text_cosine, dst_age]   # read 0.5 by construction: "set by the matching, not a result"

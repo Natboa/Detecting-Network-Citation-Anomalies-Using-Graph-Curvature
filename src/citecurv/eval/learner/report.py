@@ -49,7 +49,14 @@ RECORD_CODE = {  # report.py builds the sides of every record, so a fix there re
     "capped": ("src/citecurv/eval/learner/records_capped.py", "src/citecurv/eval/baselines/run_s44.py",
                "src/citecurv/eval/report_s45.py", "src/citecurv/eval/metrics.py",
                "src/citecurv/eval/learner/report.py"),
+    "matched": ("src/citecurv/eval/learner/records_ring.py", "src/citecurv/eval/report_s45.py",
+                "src/citecurv/eval/learner/report.py"),
 }
+MATCHED_LABEL = "matched on text similarity and balanced in cited age"
+MATCHED_SET_NOTE = "text_cosine and dst_age read 0.5 by construction: set by the matching, not a result"
+MATCHED_AGE_NOTE = ("a method that leans on cited age may be under-rated by about 0.01 (a placebo with an age term "
+                    "read -0.005 to -0.007 on the first test's rows)")
+MATCHED_COVER_NOTE = "a result describes the covered planted rows only"
 SECOND_TEST_LABEL = "second ring test, without the text giveaway"
 TRAINED_ON_RINGS = "trained on rings (learner row)"
 NOT_TRAINED_ON_RINGS = "not trained on rings"
@@ -416,6 +423,8 @@ class _Final:
                 summary["stage_u"][claim] = decide.stage_u_reading(
                     first["claims"][claim]["auroc_intervals"], self._claim_iv(deltas, comps, "auroc"),
                     self._claim_iv(pooled, comps, "auroc"))
+        if self.stage in ("first", "U"):
+            summary["matched"] = self._matched_summary(comp_a)
         if self.stage == "first":
             summary["claims"]["claim_3"] = self._real_track()
             self._capped()
@@ -559,6 +568,98 @@ class _Final:
             lo = self._iv(deltas[("learner_full", lower_row)], "auroc")
             case = decide.share_reading(up, lo)
             out[block] = {"case": case, "sentence": self.cfg["share_wording"][block][case], "upper": up, "lower": lo}
+        return out
+
+    def _matched(self, reals, tag, comp_a):
+        """The raw matched reading (decide.matched_reading's input) of one set of realisations: per level the gates'
+        numbers (decide.matched_level), per comparison learner_full - m the interval (decide.matched_delta), on the
+        sets of records_ring.matched_rows; one record "matched_<tag>" of kind "matched"."""
+        from citecurv.eval.learner.records_ring import matched_rows, matched_scores
+        from citecurv.eval.learner.train import LEVELS
+
+        reals = sorted(reals, key=lambda x: x.r)
+        comps = list(comp_a) + ["learner_cheap", *SHARE_ROWS["curvature"], *SHARE_ROWS["tgn"]]
+
+        def make():
+            rows = {x.r: matched_rows(x.full_run(), x.truth, self.labels, x.frame("text_cosine"), x.frame("dst_age"),
+                                      r=x.r, slice_ids=self.slice_ids) for x in reals}
+            levels, ivs = {}, {m: {} for m in comps}
+            for lv in LEVELS:
+                fold = decide.fold_for_group(f"age_matched/{lv}")
+                streams = [{**rows[x.r]["levels"][lv], "nat_cos": rows[x.r]["nat"]["cos"],
+                            "nat_age": rows[x.r]["nat"]["age"]} for x in reals]
+                levels[lv] = decide.matched_level(streams)
+                full = [self._side(x, "learner_full", fold)[0] for x in reals]
+                for m in comps:
+                    args = {"sets": [], "nat_a": [], "nat_b": [], "plant_a": [], "plant_b": [], "clusters": []}
+                    for x, fa in zip(reals, full):
+                        fb = self._side(x, m, fold)[0]
+                        nat, lvr = rows[x.r]["nat"]["ids"], rows[x.r]["levels"][lv]
+                        args["sets"].append(lvr["sets"])
+                        args["clusters"].append(lvr["clusters"])
+                        args["nat_a"].append(matched_scores(fa, nat))
+                        args["nat_b"].append(matched_scores(fb, nat))
+                        args["plant_a"].append(matched_scores(fa, lvr["plant_ids"]))
+                        args["plant_b"].append(matched_scores(fb, lvr["plant_ids"]))
+                    ivs[m][lv] = decide.matched_delta(**args)
+            claims = {"claim_1": {m: ivs[m] for m in comp_a}, "claim_2": {"learner_cheap": ivs["learner_cheap"]}}
+            shares = {b: {"upper": ivs[up], "lower": ivs[low]} for b, (up, low) in SHARE_ROWS.items()}
+            return {"kind": "matched", "tag": tag, "realisations": [x.r for x in reals], "levels": levels,
+                    "claims": claims, "shares": shares}
+
+        inputs = []
+        for x in reals:
+            inputs += [x.full_dir / "scores.parquet", Path(x.frames["text_cosine"]["path"]),
+                       Path(x.frames["dst_age"]["path"])]
+            for lv in LEVELS:
+                fold = decide.fold_for_group(f"age_matched/{lv}")
+                for m in ["learner_full", *comps]:
+                    inputs += self._side_inputs(x, m, fold)
+        rec = self.store.get(f"matched_{tag}", "matched", {"realisations": [x.r for x in reals], "tag": tag},
+                             sorted(set(inputs), key=str), make)
+        self.records.append(rec)
+        return {k: rec[k] for k in ("levels", "claims", "shares")}
+
+    def _matched_summary(self, comp_a):
+        """Stage first: the first test's matched reading alone. Stage U: the fresh and the six pooled realisations,
+        and the first test's raw reading from its summary (None when that summary has none)."""
+        if self.stage == "first":
+            raw = {"first": self._matched(self.reals, "first", comp_a)}
+            return {"raw": raw, "readings": decide.matched_reading(raw["first"], None, None)}
+        raw = {"fresh": self._matched(self.reals, "fresh", comp_a),
+               "pooled": self._matched(self.reals + self.pooled, "pooled", comp_a)}
+        first = ((self._first_summary().get("matched") or {}).get("raw") or {}).get("first")
+        return {"raw": raw, "readings": decide.matched_reading(first, raw["fresh"], raw["pooled"])}
+
+    def _matched_lines(self, m):
+        out = []
+        rd = m["readings"]
+        for name in ("first", "fresh", "pooled"):
+            r = rd[name]
+            if not r["present"]:
+                continue
+            if r["readable"]:
+                body = ", ".join(f"{c} {o['outcome'].upper()}" for c, o in r["claims"].items())
+                body += "; shares " + ", ".join(f"{b} {case}" for b, case in r["shares"].items())
+            else:
+                body = r["why"]
+            out.append(f"[{MATCHED_LABEL}] {name}: {body}")
+            raw = (m["raw"].get(name) or {}).get("levels") or {}
+            for lv, st in raw.items():
+                mp, mm = st["mix_plus"]["mean_u"], st["mix_minus"]["mean_u"]
+                out.append(f"[{MATCHED_LABEL}] {name} {lv}: covered share {st['coverage']:.3f} "
+                           f"({st['n_covered']} of {st['n_planted']}, {st['n_cartels']} cartels); age and text "
+                           f"residual z_text + z_age {mp if mp is None else round(mp, 4)}, z_text - z_age "
+                           f"{mm if mm is None else round(mm, 4)}")
+        if rd.get("label"):
+            out.append(f"[{MATCHED_LABEL}] {rd['label']}")
+        if rd["evidence_against"]:
+            out.append(f"[{MATCHED_LABEL}] evidence against: {', '.join(rd['evidence_against'])}")
+        for c, v in rd["consistent"].items():
+            if v is not None:
+                out.append(f"[{MATCHED_LABEL}] {c}: " + (v if isinstance(v, str) else (
+                    "consistent" if v else f"not consistent ({rd['breaking'][c]})")))
+        out += [f"[{MATCHED_LABEL}] note: {n}" for n in (MATCHED_SET_NOTE, MATCHED_AGE_NOTE, MATCHED_COVER_NOTE)]
         return out
 
     def _first_summary(self):
@@ -931,6 +1032,8 @@ class _Final:
                 if r["consistent"] is not None:
                     line += "; consistent" if r["consistent"] else f"; not consistent ({r['breaking']})"
                 lines.append(line)
+        if summary.get("matched"):
+            lines += self._matched_lines(summary["matched"])
         return lines
 
     def _amendments(self):

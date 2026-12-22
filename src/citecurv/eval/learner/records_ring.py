@@ -102,3 +102,48 @@ def loso_range(frames_by_left_out: dict, planted: dict, labels, *, slice_ids=Non
     groups = sorted({g for d in per.values() for g in d})
     return {g: (float(np.nanmin([per[k][g] for k in per])), float(np.nanmax([per[k][g] for k in per])))
             for g in groups}
+
+
+def matched_rows(run, truth, labels, cosine_frame, age_frame, *, r, slice_ids, cfg=None) -> dict:
+    """The rows of the matched reading on one realisation (decide.matched_sets, rule v2). run: the `full` run's
+    scores (event_id, split, cold_start, src_id, dst_id); cosine_frame and age_frame: the stored text_cosine and
+    dst_age frames (event_id, score), whose scores are minus the SPECTER2 cosine and minus dst_age's own age, so the
+    matching variables are minus their scores (a negative age stays as it is). Natural rows: the scored test rows of
+    the primary view with retraction-labelled rows dropped (report_s45.group_view), the same for every level. Returns
+    {"nat": {ids, cos, age}, "levels": {level: {plant_ids, plant_cos, plant_age, clusters, sets, reason}}}; clusters
+    are "<r>:<cartel_id>", one per planted row."""
+    from citecurv.eval.learner.decide import matched_sets
+    from citecurv.eval.learner.train import LEVELS
+    from citecurv.eval.report_s45 import group_view, in_slice_mask
+
+    ids_all = run["event_id"].to_numpy(dtype=np.int64)
+    part = ids_all[(run["split"].to_numpy() == "test") & ~run["cold_start"].to_numpy(dtype=bool)]
+    ins = in_slice_mask(run[["event_id", "src_id", "dst_id"]], slice_ids)
+    dummy = pd.DataFrame({"event_id": ids_all, "score": 0.0})
+    cos = -cosine_frame.set_index(cosine_frame["event_id"].to_numpy(dtype=np.int64))["score"].astype(float)
+    age = -age_frame.set_index(age_frame["event_id"].to_numpy(dtype=np.int64))["score"].astype(float)
+    cart = truth.set_index(truth["event_id"].to_numpy(dtype=np.int64))["cartel_id"]
+    out, nat = {"levels": {}}, None
+    for level in LEVELS:
+        v = group_view(dummy, truth, labels, f"age_matched/{level}", part_rows=part, in_slice=ins)
+        vid = v["event_id"].to_numpy(dtype=np.int64)
+        y = v["y"].to_numpy(dtype=np.int64) == 1
+        if nat is None:
+            nid = vid[~y]
+            nat = {"ids": nid, "cos": cos.reindex(nid).to_numpy(dtype=float),
+                   "age": age.reindex(nid).to_numpy(dtype=float)}
+        elif not np.array_equal(np.sort(vid[~y]), np.sort(nat["ids"])):
+            raise ValueError(f"matched_rows: the natural rows of inj{r} differ between levels")
+        pid = vid[y]
+        pc, pa = cos.reindex(pid).to_numpy(dtype=float), age.reindex(pid).to_numpy(dtype=float)
+        sets, reason = matched_sets(nat["cos"], nat["age"], pc, pa, cfg, nat_ids=nat["ids"])
+        out["levels"][level] = {"plant_ids": pid, "plant_cos": pc, "plant_age": pa, "sets": sets, "reason": reason,
+                                "clusters": np.array([f"{r}:{c}" for c in cart.reindex(pid).to_numpy()], dtype=object)}
+    out["nat"] = nat
+    return out
+
+
+def matched_scores(frame, ids) -> np.ndarray:
+    """A method's scores (the scores.parquet layout's `total`) on the given event ids, NaN where it has none."""
+    s = frame.set_index(frame["event_id"].to_numpy(dtype=np.int64))["total"].astype(float)
+    return s.reindex(np.asarray(ids, dtype=np.int64)).to_numpy(dtype=float)

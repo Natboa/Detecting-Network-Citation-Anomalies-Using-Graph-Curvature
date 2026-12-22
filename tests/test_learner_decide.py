@@ -208,6 +208,10 @@ def test_yaml_mirrors_the_code():
     assert st["group_names"] == [f"age_matched/{lv}" for lv in T.LEVELS]
     assert st["matching_variable"] and st["gates"] and "generator" in st
     assert cfg["stage_u"]["rule"] and cfg["stage_u"]["power"]
+    mr = dict(cfg["matched_reading"])
+    assert tuple(mr.pop("reasons")) == D.MATCHED_REASONS
+    assert tuple(mr.pop("by_construction")) == D.MATCHED_BY_CONSTRUCTION
+    assert mr == D.MATCHED_READING and D.MATCHED_READING["coverage_min"] == 2 / 3
 
 
 # ----------------------------------------------------------------------------- inputs

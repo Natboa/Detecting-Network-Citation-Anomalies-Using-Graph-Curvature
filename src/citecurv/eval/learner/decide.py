@@ -907,3 +907,227 @@ def stage_u_reading(first: dict, fresh: dict, pooled: dict) -> dict:
         res["consistent"] = None
     res["breaking"] = breaking
     return res
+
+
+# ----------------------------------------------------------------------------- the matched reading (rule v2)
+#
+# Stage T's replacement (fixed in writing on 2026-12-22, before any method's matched score was computed; checked on
+# the first test's rows at 8cef36d: coverage 0.863 / 0.823 / 0.848, every gate passed). Each scored planted test row
+# of an age-matched level is compared with 100 natural rows of its own stream: the W = ceil(0.05 N) natural rows just
+# younger and the W just older in cited age (rows of its own age in neither side), and in each side the 25 nearest
+# below and the 25 nearest at or above its text cosine, all within 0.01. Natural rows: the scored test rows of the
+# primary view (cited work a slice work), retraction-labelled rows dropped, with a finite cosine and age.
+
+MATCHED_READING = {"window_frac": 0.05, "quad": 25, "caliper": 0.01, "coverage_min": 2 / 3, "min_rows": 40,
+                   "min_cartels": 5, "age_floor": 0.04, "age_se_mult": 2.5, "n_draws": 1000, "seed": 0}
+MATCHED_REASONS = ("no_cosine", "no_age", "younger_below", "younger_above", "older_below", "older_above")
+MATCHED_BY_CONSTRUCTION = ("text_cosine", "dst_age")    # "set by the matching, not a result"
+MATCHED_FIRST_ONLY = "first test only; not blind for the stored methods; fresh and pooled readings follow at stage U"
+MATCHED_NOT_CHECKED = "not checked: the fresh reading cannot be read"
+
+
+def matched_sets(nat_cos, nat_age, plant_cos, plant_age, cfg=None, *, nat_ids) -> tuple:
+    """(sets, reason): sets[i] holds 4 * quad indices into the natural arrays in the order younger-below,
+    younger-above, older-below, older-above (-1 everywhere when row i is not covered); reason[i] is "covered" or the
+    first reason of MATCHED_REASONS. Natural rows sort by (age, event id) and, inside a side, by (cosine, event id)."""
+    cfg = MATCHED_READING if cfg is None else cfg
+    nat_cos, nat_age = np.asarray(nat_cos, dtype=float), np.asarray(nat_age, dtype=float)
+    plant_cos, plant_age = np.asarray(plant_cos, dtype=float), np.asarray(plant_age, dtype=float)
+    nat_ids = np.asarray(nat_ids)
+    q, cal = int(cfg["quad"]), float(cfg["caliper"])
+    pool = np.flatnonzero(np.isfinite(nat_cos) & np.isfinite(nat_age))
+    o = pool[np.lexsort((nat_ids[pool], nat_age[pool]))]
+    a_s = nat_age[o]
+    w = int(np.ceil(float(cfg["window_frac"]) * len(o)))
+    sets = np.full((len(plant_cos), 4 * q), -1, dtype=np.int64)
+    reason = np.array(["covered"] * len(plant_cos), dtype=object)
+    reason[~np.isfinite(plant_cos)] = "no_cosine"
+    reason[np.isfinite(plant_cos) & ~np.isfinite(plant_age)] = "no_age"
+    for i in np.flatnonzero(reason == "covered"):
+        c, a = plant_cos[i], plant_age[i]
+        lo, hi = int(np.searchsorted(a_s, a, "left")), int(np.searchsorted(a_s, a, "right"))
+        got = []
+        for side, idx in (("younger", o[max(0, lo - w):lo]), ("older", o[hi:hi + w])):
+            idx = idx[np.lexsort((nat_ids[idx], nat_cos[idx]))]
+            cs = nat_cos[idx]
+            d = cs - c
+            j = int(np.searchsorted(cs, c, "left"))
+            if j < q or d[j - q] < -cal:
+                reason[i] = f"{side}_below"
+                break
+            if len(idx) - j < q or d[j + q - 1] > cal:
+                reason[i] = f"{side}_above"
+                break
+            got += [idx[j - q:j], idx[j:j + q]]
+        if reason[i] == "covered":
+            sets[i] = np.concatenate(got)
+    return sets, reason
+
+
+def matched_u(sets, nat_score, plant_score) -> np.ndarray:
+    """u(p) = (rows of p's set scored below p + half the ties) / set size, for the covered rows (sets[:, 0] >= 0).
+    NaN scores rank last, as inject_run.clustered_auroc: they take the lowest finite score of the stream minus 1."""
+    nat, plant = np.asarray(nat_score, dtype=float), np.asarray(plant_score, dtype=float)
+    both = np.r_[nat, plant]
+    fin = np.isfinite(both)
+    low = (np.min(both[fin]) - 1.0) if fin.any() else 0.0
+    nat, plant = np.where(np.isfinite(nat), nat, low), np.where(np.isfinite(plant), plant, low)
+    sets = np.asarray(sets)
+    ok = sets[:, 0] >= 0
+    if not ok.any():
+        return np.zeros(0)
+    m = nat[sets[ok]]
+    p = plant[ok][:, None]
+    return ((m < p).sum(1) + 0.5 * (m == p).sum(1)) / m.shape[1]
+
+
+def matched_mean(values, clusters, cfg=None) -> tuple:
+    """(mean, se, lo, hi) of per-row values with whole clusters resampled (n_draws, seed; the arithmetic of
+    inject_run.clustered_auroc); se, lo and hi are None with fewer than 2 clusters, everything None without rows."""
+    cfg = MATCHED_READING if cfg is None else cfg
+    v = np.asarray(values, dtype=float)
+    if not len(v):
+        return None, None, None, None
+    labs, inv = np.unique(np.asarray(clusters), return_inverse=True)
+    if len(labs) < 2:
+        return float(v.mean()), None, None, None
+    s, k = np.bincount(inv, weights=v), np.bincount(inv).astype(float)
+    idx = np.random.default_rng(int(cfg["seed"])).integers(0, len(labs), size=(int(cfg["n_draws"]), len(labs)))
+    b = s[idx].sum(axis=1) / k[idx].sum(axis=1)
+    lo, hi = np.percentile(b, [2.5, 97.5])
+    return float(v.mean()), float(b.std(ddof=1)), float(lo), float(hi)
+
+
+def _per_stream(*args):
+    """Each argument as a list of per-realisation arrays (a single array is one realisation)."""
+    first = args[0]
+    if isinstance(first, (list, tuple)):
+        return [list(a) for a in args]
+    return [[a] for a in args]
+
+
+def matched_delta(sets, nat_a, nat_b, plant_a, plant_b, clusters, cfg=None) -> dict:
+    """M - M': the mean over covered planted rows of u_M(p) - u_M'(p), rows pooled over the realisations (each
+    argument one array, or a list with one array per realisation; clusters: one label per planted row), with the
+    cluster bootstrap; the sets are held fixed. Returns point, lo, hi, se, n_rows, n_clusters."""
+    cfg = MATCHED_READING if cfg is None else cfg
+    sets, nat_a, nat_b, plant_a, plant_b, clusters = _per_stream(sets, nat_a, nat_b, plant_a, plant_b, clusters)
+    d, cl = [], []
+    for s, na_, nb_, pa_, pb_, c in zip(sets, nat_a, nat_b, plant_a, plant_b, clusters):
+        ok = np.asarray(s)[:, 0] >= 0
+        d.append(matched_u(s, na_, pa_) - matched_u(s, nb_, pb_))
+        cl.append(np.asarray(c).astype(str)[ok])
+    d, cl = np.concatenate(d) if d else np.zeros(0), np.concatenate(cl) if cl else np.zeros(0, str)
+    point, se, lo, hi = matched_mean(d, cl, cfg)
+    return {"point": point, "lo": lo, "hi": hi, "se": se, "n_rows": int(len(d)), "n_clusters": int(len(set(cl)))}
+
+
+def _z(nat_cos, nat_age, plant_cos, plant_age):
+    ok = np.isfinite(nat_cos) & np.isfinite(nat_age)
+    mc, sc = float(np.mean(nat_cos[ok])), float(np.std(nat_cos[ok]))
+    la_n, la_p = np.log(np.maximum(nat_age, 1.0)), np.log(np.maximum(plant_age, 1.0))
+    ma, sa = float(np.mean(la_n[ok])), float(np.std(la_n[ok]))
+    return (mc - nat_cos) / sc, (mc - plant_cos) / sc, (ma - la_n) / sa, (ma - la_p) / sa
+
+
+def matched_gates(level_stats: dict, cfg=None) -> tuple:
+    """(passes, reason) of one level: gate 1 coverage, gate 2 counts, gate 3 the two mixed scores of text and age
+    each within max(age_floor, age_se_mult * SE) of 0.5; the first gate that fails names the reason."""
+    cfg = MATCHED_READING if cfg is None else cfg
+    if not float(level_stats["coverage"]) >= float(cfg["coverage_min"]):
+        return False, "coverage"
+    if int(level_stats["n_covered"]) < int(cfg["min_rows"]) or int(level_stats["n_cartels"]) < int(cfg["min_cartels"]):
+        return False, "counts"
+    for k in ("mix_plus", "mix_minus"):
+        m, se = level_stats[k]["mean_u"], level_stats[k]["se"]
+        if m is None or se is None:
+            return False, "age and text"
+        if abs(float(m) - 0.5) > max(float(cfg["age_floor"]), float(cfg["age_se_mult"]) * float(se)):
+            return False, "age and text"
+    return True, None
+
+
+def matched_level(streams: list, cfg=None) -> dict:
+    """One level pooled over its realisations. streams: [{sets, reason, nat_cos, nat_age, plant_cos, plant_age,
+    clusters}] (clusters: one label per planted row). Counts, reasons, coverage, cartels, the age reading (exactly 0.5
+    by construction: any other value raises ValueError, a code fault), the two mixed scores z_text + z_age and
+    z_text - z_age (z on the stream's natural rows with a finite cosine and age) with their SE, natural rows used, and
+    the gate as [passes, reason]."""
+    cfg = MATCHED_READING if cfg is None else cfg
+    n_pl, reasons, age_u, plus, minus, cl, used = 0, {r: 0 for r in MATCHED_REASONS}, [], [], [], [], 0
+    for s in streams:
+        sets, reason = np.asarray(s["sets"]), np.asarray(s["reason"])
+        nc, na = np.asarray(s["nat_cos"], dtype=float), np.asarray(s["nat_age"], dtype=float)
+        pc, pa = np.asarray(s["plant_cos"], dtype=float), np.asarray(s["plant_age"], dtype=float)
+        n_pl += len(reason)
+        for r in MATCHED_REASONS:
+            reasons[r] += int((reason == r).sum())
+        ok = sets[:, 0] >= 0 if len(sets) else np.zeros(0, bool)
+        if not ok.any():
+            continue
+        zt_n, zt_p, za_n, za_p = _z(nc, na, pc, pa)
+        age_u.append(matched_u(sets, -na, -pa))
+        plus.append(matched_u(sets, zt_n + za_n, zt_p + za_p))
+        minus.append(matched_u(sets, zt_n - za_n, zt_p - za_p))
+        cl.append(np.asarray(s["clusters"]).astype(str)[ok])
+        used += int(len(np.unique(sets[ok])))
+    age = np.concatenate(age_u) if age_u else np.zeros(0)
+    if len(age) and not np.all(age == 0.5):
+        raise ValueError(f"matched_level: the age reading is not exactly 0.5 (mean {float(age.mean())!r}): code fault")
+    cl = np.concatenate(cl) if cl else np.zeros(0, str)
+    n_cov = int(len(age))
+    out = {"n_planted": int(n_pl), "n_covered": n_cov, "coverage": n_cov / n_pl if n_pl else 0.0,
+           "n_cartels": int(len(set(cl))), "reasons": reasons, "age_u": 0.5 if n_cov else None,
+           "natural_rows_used": used}
+    for k, parts in (("mix_plus", plus), ("mix_minus", minus)):
+        mean, se, _, _ = matched_mean(np.concatenate(parts) if parts else np.zeros(0), cl, cfg)
+        out[k] = {"mean_u": mean, "se": se}
+    out["gate"] = list(matched_gates(out, cfg))
+    return out
+
+
+def _matched_one(rd) -> dict:
+    if rd is None:
+        return {"present": False, "readable": False, "why": "not computed"}
+    bad = [f"{lv}: {rd['levels'][lv]['gate'][1]}" for lv in LEVELS
+           if lv in rd["levels"] and not rd["levels"][lv]["gate"][0]]
+    bad += [f"{lv}: no planted rows" for lv in LEVELS if lv not in rd["levels"]]
+    if bad:
+        why = "cannot be read: " + "; ".join(bad)
+        return {"present": True, "readable": False, "why": why, "claims": {c: why for c in rd["claims"]},
+                "shares": {b: why for b in rd["shares"]}}
+    return {"present": True, "readable": True,
+            "claims": {c: claim_outcome(iv) for c, iv in rd["claims"].items()},
+            "shares": {b: share_reading(s["upper"], s["lower"]) for b, s in rd["shares"].items()}}
+
+
+def matched_reading(first, fresh, pooled, cfg=None) -> dict:
+    """The matched reading's cases (stage U's rule, ruling R20, with gates). Each reading is None (not computed) or
+    {levels: {level: matched_level(...)}, claims: {claim: {comparator: {level: {point, lo, hi}}}}, shares: {block:
+    {upper, lower}}}. A reading is readable when all three levels pass their gates. Evidence against a claim: only a
+    CONTRADICTED outcome on a readable fresh or pooled reading. The flag "consistent", per claim, only when the first
+    test's outcome is ESTABLISHED: True or False against a readable fresh reading, else MATCHED_NOT_CHECKED. With no
+    fresh and no pooled reading the result carries the label MATCHED_FIRST_ONLY. Nothing raises on a missing reading."""
+    res = {"first": _matched_one(first), "fresh": _matched_one(fresh), "pooled": _matched_one(pooled)}
+    res["evidence_against"] = [f"{c} ({name})" for name in ("fresh", "pooled") if res[name]["readable"]
+                               for c, o in res[name]["claims"].items() if o["outcome"] == "contradicted"]
+    res["consistent"], res["breaking"] = {}, {}
+    claims = (first or {}).get("claims") or {}
+    for c in claims:
+        f = res["first"]
+        if not (f["readable"] and f["claims"][c]["outcome"] == "established"):
+            res["consistent"][c], res["breaking"][c] = None, []
+            continue
+        if not res["fresh"]["readable"]:
+            res["consistent"][c], res["breaking"][c] = MATCHED_NOT_CHECKED, []
+            continue
+        breaking = [{"comparator": m, "level": None, "reason": "contradicted on the fresh realisations"}
+                    for m in res["fresh"]["claims"][c]["contradicted_by"]]
+        for m, iv in claims[c].items():
+            for lv, cell in iv.items():
+                if float(cell["lo"]) > 0 and float(fresh["claims"][c][m][lv]["point"]) <= 0:
+                    breaking.append({"comparator": m, "level": lv, "reason": "fresh point not positive"})
+        res["consistent"][c], res["breaking"][c] = not breaking, breaking
+    if fresh is None and pooled is None:
+        res["label"] = MATCHED_FIRST_ONLY
+    return res

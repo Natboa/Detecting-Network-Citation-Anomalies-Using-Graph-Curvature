@@ -468,7 +468,7 @@ def test_first_summary_holds_every_reading(final):
     assert s["claims"]["claim_1"]["comparators"] == list(D.COMPARISON_A)
     assert set(s["shares"]) == {"curvature", "tgn"}
     assert all(s["shares"][b]["case"] in D.SHARE_CASES for b in s["shares"])
-    assert len(s["lines"]) == 5
+    assert len([ln for ln in s["lines"] if not ln.startswith(f"[{REP.MATCHED_LABEL}]")]) == 5
     d = s["diagnostics"]
     assert set(d["loso_range"]) == set(TEST_GROUPS) and d["gain_importance"]
     assert (final["out"] / "records" / "period_drift.csv").exists()
@@ -669,7 +669,9 @@ def test_records_reused_only_when_inputs_equal(ran):
     REP.run_learner(fresh["final"])
     after = _made(fresh)
     changed = {n for n in before if after[n] != before[n]}
-    assert changed and all("dst_age" in n for n in changed)
+    # the matched reading reads dst_age's age as a matching variable, so its record is remade too
+    assert changed and all("dst_age" in n or n == "matched_first.json" for n in changed)
+    assert "matched_first.json" in changed
 
 
 def test_record_remade_after_report_change(ran):
@@ -903,3 +905,63 @@ def test_later_stage_reads_the_first_summary_of_its_own_freeze(tmp_path):
     (ph / "records" / "summary.json").write_text('{"which": "post hoc"}', encoding="utf-8")
     me = SimpleNamespace(out=tmp_path, base_root=ph)
     assert REP._Final._first_summary(me)["which"] == "post hoc"
+
+
+# ----------------------------------------------------------------------------- the matched reading (rule v2)
+
+
+def test_first_summary_holds_the_matched_reading(final):
+    m = final["summary"]["matched"]
+    assert m["readings"]["label"] == D.MATCHED_FIRST_ONLY and m["readings"]["fresh"]["present"] is False
+    raw = m["raw"]["first"]
+    assert set(raw["levels"]) == set(T.LEVELS)
+    for lv, st in raw["levels"].items():
+        assert st["n_planted"] > 0 and st["n_covered"] + sum(st["reasons"].values()) == st["n_planted"]
+    # the hand-made streams hold 300 natural rows: every level falls on coverage, and nothing raises
+    assert not m["readings"]["first"]["readable"] and "coverage" in m["readings"]["first"]["why"]
+    assert set(raw["claims"]["claim_1"]) == set(D.COMPARISON_A) and set(raw["claims"]["claim_2"]) == {"learner_cheap"}
+    assert set(raw["shares"]) == {"curvature", "tgn"}
+    lines = "\n".join(final["summary"]["lines"])
+    assert REP.MATCHED_LABEL in lines and D.MATCHED_FIRST_ONLY in lines
+    assert REP.MATCHED_AGE_NOTE in lines and "covered share" in lines and REP.MATCHED_SET_NOTE in lines
+    assert rec_named(final, "matched_first")["record_kind"] == "matched"
+
+
+def test_matched_record_code_is_listed():
+    assert "src/citecurv/eval/learner/records_ring.py" in REP.RECORD_CODE["matched"]
+    assert "src/citecurv/eval/learner/report.py" in REP.RECORD_CODE["matched"]
+
+
+def test_stage_u_reads_matched_fresh_and_pooled(fresh):
+    REP.run_learner(_stage_u_spec(fresh))
+    s = json.loads((fresh["out"] / "u" / "records" / "summary.json").read_text(encoding="utf-8"))
+    rd = s["matched"]["readings"]
+    assert rd["first"]["present"] and rd["fresh"]["present"] and rd["pooled"]["present"] and "label" not in rd
+    assert set(s["matched"]["raw"]) == {"fresh", "pooled"}
+    assert any(ln.startswith(f"[{REP.MATCHED_LABEL}] fresh") for ln in s["lines"])
+
+
+def test_matched_wiring_reads_learner_full_minus_the_comparator(fresh, monkeypatch):
+    """With loose sets (every natural row a candidate) and learner_full scoring every planted row on top while each
+    comparator scores it at the bottom, every comparison reads exactly +1: the sides, their order and the natural and
+    planted rows are wired as decide.matched_delta expects."""
+    fin = REP._Final(fresh["final"])
+    fin._guards()
+    fin.reals = [fin._realisation(x) for x in fresh["final"]["realisations"]]
+    fin._learner_frames(fin.reals, list(D.ROWS))
+    for k, v in (("window_frac", 1.0), ("quad", 2), ("caliper", 100.0)):
+        monkeypatch.setitem(D.MATCHED_READING, k, v)
+
+    def side(x, method, fold):
+        run = x.full_run()
+        planted = run["event_id"].isin(x.truth["event_id"]).to_numpy()
+        top = 1e3 if method == "learner_full" else -1e3
+        return pd.DataFrame({"event_id": run["event_id"], "total": np.where(planted, top, 0.0)}), []
+
+    monkeypatch.setattr(fin, "_side", side)
+    monkeypatch.setattr(fin, "_side_inputs", lambda x, m, f: [])
+    raw = fin._matched(fin.reals, "wiring", D.COMPARISON_A)
+    points = [c["point"] for iv in (*raw["claims"]["claim_1"].values(), *raw["claims"]["claim_2"].values())
+              for c in iv.values()]
+    assert len(points) == 3 * (len(D.COMPARISON_A) + 1) and all(p == 1.0 for p in points)
+    assert all(st["n_covered"] > 0 for st in raw["levels"].values())
