@@ -436,7 +436,46 @@ def fresh(w, tmp_path):
     return new
 
 
+K0_PYALEX = ("_____ test_check_key_reports_calls_not_counted _____\n>   import pyalex\n"
+             "E   ModuleNotFoundError: No module named 'pyalex'\n")
+K0_OTHER = "_____ test_default_period_is_unchanged _____\nE   AssertionError: assert 'a' == 'b'\n"
+
+
+def run_k0(w, monkeypatch, sections, lines):
+    """K0 alone on world w, with the suite's output made of the given failure sections and FAILED lines."""
+    import contextlib
+    import io
+    import subprocess
+
+    text = ("=" * 10 + " FAILURES " + "=" * 10 + "\n" + "".join(sections) + "=" * 10 + " short test summary info "
+            + "=" * 10 + "\nPASSED tests/x.py::t\n" + "".join(f"FAILED {t}\n" for t in lines)
+            + f"{len(lines)} failed, 1 passed in 1.0s\n")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: _Done(text))
+    g, released = session(w, monkeypatch)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        run_cell(g, "K0")
+    assert released == ["K0 finished"]
+    return out.getvalue()
+
+
 # ----------------------------------------------------------------------------- K0 to K3b
+
+
+def test_k0_allows_only_the_pyalex_failures(world0, tmp_path, monkeypatch):
+    # broken: K0 failing on the pyalex tests the eval install cannot run (the K0 run of 2026-12-22), or an allowance
+    # that also lets a failure with another cause through
+    pyalex_id = "tests/test_openalex.py::test_check_key_reports_calls_not_counted"
+    other_id = "tests/test_inject_period.py::test_default_period_is_unchanged"
+    out = run_k0(fresh(world0, tmp_path / "a"), monkeypatch, [K0_PYALEX], [pyalex_id])
+    assert "K0 PASS" in out and "failures not allowed: none" in out and pyalex_id in out
+    out = run_k0(fresh(world0, tmp_path / "b"), monkeypatch, [K0_PYALEX, K0_OTHER], [pyalex_id, other_id])
+    assert "K0 FAIL: report to Maor" in out and "K0 PASS" not in out
+    assert f"failures not allowed: ['{other_id}']" in out
+    # the same file with another cause than the missing pyalex is not allowed either
+    other_cause = K0_PYALEX.replace("ModuleNotFoundError: No module named 'pyalex'", "AssertionError: 500 != 429")
+    out = run_k0(fresh(world0, tmp_path / "c"), monkeypatch, [other_cause], [pyalex_id])
+    assert "K0 FAIL: report to Maor" in out
 
 
 def test_healthy_run_k0_to_k3b(after_k3b):

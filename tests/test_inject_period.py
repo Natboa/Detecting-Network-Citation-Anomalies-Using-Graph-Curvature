@@ -23,8 +23,9 @@ CUTOFF = TIR.CUTOFF
 B = 19254
 PERIOD = (B + 1, CUTOFF)
 # sha256 of the planted rows, truth and cartels of _plant(stream) (r = 0, n_cartels 2, min_scored 0), taken from
-# plant_groups at 69c64b7, before `period` existed
-GOLDEN = "274882f1ab9b948092c7f6be3d4f0b4426a5b98f697a216b1f2e24beb496f0c7"
+# plant_groups at 69c64b7, before `period` existed. The CSV text uses "\n" line endings on every system: to_csv's
+# default is os.linesep, which gave a different hash on Windows (CRLF) than on Colab (LF) for the same frames.
+GOLDEN = "8ef4eb1da64bbca39103c565bac22766e6faeba648eed3b6aa72541e780a7dc1"
 
 stream = TIR.stream
 
@@ -41,7 +42,8 @@ def _rows(p):
 
 
 def _sha(p):
-    txt = _rows(p).to_csv(index=False) + p.truth.to_csv(index=False) + p.cartels.to_csv(index=False)
+    kw = {"index": False, "lineterminator": "\n"}
+    txt = _rows(p).to_csv(**kw) + p.truth.to_csv(**kw) + p.cartels.to_csv(**kw)
     return hashlib.sha256(txt.encode()).hexdigest()
 
 
