@@ -24,9 +24,11 @@ anchor {main, delta, groups} (stage "first", optional), n_draws (1000), seed (0)
 
 The retraction-notice rule (records_real, Maor's word of 2026-12-23) applies to every real-case reading: the main,
 unseen and without-flagged views, both interval sets of comparison D, the cluster counts and the floor, the masked
-view, the real capped track and stage S's real points; the summary says how many rows and positives left each one.
-It touches no ring reading and no fit; the control and tier-1 directions (report_s45.validation_sign) stay chosen
-on validation rows with the notices in, and the summary says so.
+view and stage S's real points; the summary says how many rows and positives left each one. It touches no ring
+reading and no fit. Two readings keep the notices, and the summary says so: the control and tier-1 directions
+(report_s45.validation_sign, chosen on the validation rows that are not cold), and the real capped row, which stands
+on the same stored subset rows as the stored methods beside it (its notice count is worked out here, outside the
+capped record, from the rule as installed).
 
 Records go to records/ under the stage's root (out_dir for "first", seed_<k>/, t/, u/), and under posthoc_<n>/ when
 the active freeze is a flagged post hoc one. A record is reused on a rerun only when its settings (including the
@@ -71,6 +73,7 @@ LEARNER_REAL_ONLY = "learner row fitted on real cases only (not trained on rings
 STORED_SOURCE = "stored (results/s44_s45_2026-11)"
 SIGN_LIMIT = ("limit: on the real case the direction of the control and tier-1 rows was chosen on validation rows "
               "with the retraction notices in")
+CAPPED_KEPT = "capped real rows: {n} notices kept in (same rows as the stored methods beside it)"
 TABLES_DIR = "report_tables"  # eval/learner/tables/ holds the feature tables
 SHARE_ROWS = {"curvature": ("learner_no_curv", "learner_no_curv_core"), "tgn": ("learner_no_tgn",
                                                                               "learner_no_tgn_core")}
@@ -319,6 +322,7 @@ class _Final:
         self.records = []
         self._notice_cache = None
         self.notice_summary = {}
+        self.capped_notices = None
 
     # ------------------------------------------------------------------ guards
     def _guards(self):
@@ -445,6 +449,8 @@ class _Final:
             summary["claims"]["claim_3"] = self._real_track()
             self._capped()
             summary["notices"] = self.notice_summary
+            if self.capped_notices is not None:
+                summary["notices_capped_real"] = self.capped_notices
             self._contributions()
             summary["diagnostics"] = self._diagnostics()
         summary["amendments"] = self._amendments()
@@ -753,15 +759,17 @@ class _Final:
                          .to_numpy(), index=run["event_id"].to_numpy(dtype=np.int64))
 
     def _notice_counts(self, run, views):
-        """The rows and positives the notice rule took out of each view's scored test rows, and of the validation
-        rows the directions were chosen on."""
+        """The rows and positives the notice rule took out of each view's scored test rows, and the notices among
+        the validation rows the directions were chosen on (report_s45.validation_sign reads the ones not cold), which
+        stay in."""
         from citecurv.eval.learner.records_real import notice_counts
 
         notice, _ = self._notice(run)
-        scored = run[(run["split"] == "test") & ~run["cold_start"].to_numpy(dtype=bool)]
+        cold = run["cold_start"].to_numpy(dtype=bool)
+        scored = run[(run["split"] == "test") & ~cold]
         got = notice_counts(scored[["event_id"]], self.labels, notice, views)
-        got.update(notice_counts(run.loc[run["split"] == "val", ["event_id"]], self.labels, notice,
-                                 {"validation (directions)": None}))
+        got.update(notice_counts(run.loc[(run["split"] == "val").to_numpy() & ~cold, ["event_id"]], self.labels,
+                                 notice, {"validation (directions)": None}))
         return got
 
     def _real_sides(self, nat, run, table, rows):
@@ -887,11 +895,10 @@ class _Final:
     def _capped(self):
         from citecurv.eval.baselines.run_s44 import load_capped
         from citecurv.eval.learner.records_capped import capped_learner_records
-        from citecurv.eval.learner.records_real import NOTICE_RULE
+        from citecurv.eval.learner.records_real import notice_counts
 
         for c in self.spec.get("capped") or []:
             subset = load_capped(c["dir"])
-            keep, extra, settings = None, [], {"track": c["track"]}
             if c["track"] == "injection":
                 x = next(x for x in self.reals if x.r == int(c["r"]))
                 by_fold = {f: x.learner[("learner_full", f)] for f in decide.FOLDS}
@@ -901,18 +908,17 @@ class _Final:
                 table = pd.read_parquet(nat["table"])
                 by_fold = {"all": train.score(self.booster("learner_full", "all"), table, FEATURES, part="test")}
                 table_path = Path(nat["table"])
-                keep, extra = self._notice()
-                settings["notices"] = NOTICE_RULE
+                # the capped row keeps the notices (the stored rows beside it hold them and cannot be remade); their
+                # count is worked out here on every run, outside the record, so it follows the rule as installed
+                ids = pd.DataFrame({"event_id": np.asarray(subset.event_ids, dtype=np.int64)})
+                cls = pd.DataFrame({"event_id": ids["event_id"], "label": np.asarray(subset.event_class)})
+                self.capped_notices = notice_counts(ids, cls, self._notice()[0], {"capped_real": None})["capped_real"]
             name = f"capped_{c['track']}" + (f"_inj{c['r']}" if c["track"] == "injection" else "")
-            got = self.store.get(name, "capped", settings,
-                                 [Path(c["dir"]) / "subset.npz", table_path, *extra],
-                                 lambda by_fold=by_fold, subset=subset, c=c, keep=keep: {
-                                     "kind": "report", "records": capped_learner_records(by_fold, subset, c["track"],
-                                                                                         row_keep=keep)})
+            got = self.store.get(name, "capped", {"track": c["track"]},
+                                 [Path(c["dir"]) / "subset.npz", table_path],
+                                 lambda by_fold=by_fold, subset=subset, c=c: {
+                                     "kind": "report", "records": capped_learner_records(by_fold, subset, c["track"])})
             self.records.append(got)
-            if keep is not None:
-                left = got["records"][0].get("notices_left") or {}
-                self.notice_summary["capped_real"] = {"rows": left.get("rows"), "positives": left.get("positives")}
 
     def _contributions(self):
         from citecurv.eval.learner.records_ring import contribution_frame
@@ -1146,14 +1152,16 @@ class _Final:
                 lines.append(line)
         if summary.get("notices"):
             lines += self._notice_lines(summary["notices"])
+        if summary.get("notices_capped_real") is not None:
+            lines.append(CAPPED_KEPT.format(n=summary["notices_capped_real"]["rows"]))
         if summary.get("matched"):
             lines += self._matched_lines(summary["matched"])
         return lines
 
     @staticmethod
     def _notice_lines(n):
-        """The rows and positives the retraction-notice rule took out of each real-case view, and the limit of the
-        directions."""
+        """The rows and positives the retraction-notice rule took out of each real-case view (and the notices the
+        validation rows keep), and the limit of the directions."""
         parts = [f"{v} {c['rows']} rows ({c['positives']} positives)" for v, c in n.items()]
         return ["retraction notices left out of the real-case readings (citing work a notice about the cited work): "
                 + "; ".join(parts), SIGN_LIMIT]

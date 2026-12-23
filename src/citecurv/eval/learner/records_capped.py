@@ -6,15 +6,11 @@ carry a score of every fold used (run_s44.evaluate_on_rows). Injection track: on
 groups[g] come from run_s44.capped_record on the scores of the fold that scores g (decide.fold_for_group), whose
 pooled_auroc is the mean of those group AUROCs, and whose top-level `test` and `reweighted` are left empty (the
 capped table's "all" row would otherwise mix models of different folds); plus `learner_full_seen` from fold "all"
-as it comes. Real track: one record from fold "all", on the subset rows the retraction-notice rule keeps (row_keep,
-records_real.notice_keep; the record says how many rows and positives left; the stored rows of the other methods
-beside it keep them). Read as description only: point values per group beside curvgad, dominant and gadnr, no bar
-and no claim (a capped group holds about 33 positives).
+as it comes. Real track: one record from fold "all". Read as description only: point values per group beside
+curvgad, dominant and gadnr, no bar and no claim (a capped group holds about 33 positives).
 """
 
 from __future__ import annotations
-
-import copy
 
 import numpy as np
 import pandas as pd
@@ -28,27 +24,14 @@ def _series(frame) -> pd.Series:
     return pd.Series(frame["score"].to_numpy(dtype=float), index=frame["event_id"].to_numpy(dtype=np.int64))
 
 
-def capped_learner_records(scores_by_fold: dict, subset, track: str, *, row_keep=None) -> list[dict]:
+def capped_learner_records(scores_by_fold: dict, subset, track: str) -> list[dict]:
     """The learner's capped records (module docstring). scores_by_fold: {fold: (event_id, score) frame or Series}
-    covering the subset rows; subset: run_s44.CappedSubset; track: "injection" or "real"; row_keep (real track
-    only): Series event_id -> keep of the retraction-notice rule, an event it does not name staying."""
+    covering the subset rows; subset: run_s44.CappedSubset; track: "injection" or "real"."""
     from citecurv.eval.baselines.run_s44 import capped_record, evaluate_on_rows
 
+    ids = np.asarray(subset.event_ids, dtype=np.int64)
     if track not in ("injection", "real"):
         raise ValueError(f"track must be 'injection' or 'real', not {track!r}")
-    left = None
-    if row_keep is not None:
-        if track != "real":
-            raise ValueError("the retraction-notice rule applies to the real track only")
-        ids = np.asarray(subset.event_ids, dtype=np.int64)
-        k = row_keep.reindex(ids).fillna(True).to_numpy(dtype=bool)
-        cls = np.asarray(subset.event_class)
-        left = {"rows": int((~k).sum()), "positives": int(((~k) & (cls == 1)).sum())}
-        kept = copy.copy(subset)  # the rows only; the graph and the meta stay as stored
-        kept.event_ids, kept.event_class = ids[k], cls[k]
-        kept.event_group, kept.weights = np.asarray(subset.event_group)[k], np.asarray(subset.weights)[k]
-        subset = kept
-    ids = np.asarray(subset.event_ids, dtype=np.int64)
     if "all" not in scores_by_fold:
         raise ValueError("capped_learner_records needs the scores of fold 'all'")
     frames = {f"learner_full[{f}]": pd.DataFrame({"event_id": _series(v).index, "score": _series(v).to_numpy()})
@@ -57,8 +40,6 @@ def capped_learner_records(scores_by_fold: dict, subset, track: str, *, row_keep
     tags = {"learner": True}
     all_rec = capped_record("learner_full", "model", _series(scores_by_fold["all"]), subset, tags=tags)
     if track == "real":
-        if left is not None:
-            all_rec["notices_left"] = left
         return [all_rec]
     groups = list(subset.meta["groups"])
     need = {g: fold_for_group(g) for g in groups}

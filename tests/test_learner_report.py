@@ -5,9 +5,10 @@ copies of the pinned files and of the record code), and hand-made test realisati
 and test rows, retraction labels with via_src) plus planted rows of age_matched/{blatant, moderate, subtle} and
 plain/blatant, a `full` run folder and every stored method of comparison A as a cell or a frame. A natural stream
 with its own `full`, `full_learned` and `no_curvature` cells, xgboost and dst_age frames and a batch map serves the
-real-case track. Its title files hold two retraction notices about the cited work (NOTICES: citing p40 about q10,
-citing p51 about q21), each on one positive and one negative scored test row; the notice about q10 has its positive
-outside the unseen-identities view.
+real-case track. Its title files hold three retraction notices about the cited work (NOTICES: citing p40 about q10,
+citing p51 about q21, citing p8 about q8 and q23, which share a title), each on one positive and one negative
+scored test row; the notice about q10 has its positive outside the unseen-identities view, and the one of p8 also
+sits on two validation rows, one of them cold (VAL_NOTICES).
 """
 
 import json
@@ -40,8 +41,10 @@ FRAMES = {m: "baseline" for m in D.COMPARISON_A if m not in CELLS}
 FRAMES.update(dst_age="control", coupling_share="control", cited_ref_count="control", citing_ref_count="control")
 N_DRAWS = 20
 BATCHES = {"p2": "b1", "p13": "b1", "p24": "b2"}  # citing papers of labelled test rows
-NOTICES = {100: 1, 280: 0, 111: 1, 291: 0}  # event_id -> label of the rows whose citing work is a notice about the
-#                                              cited work (p40 about q10, p51 about q21); none is cold or validation
+# event_id -> label of the scored test rows whose citing work is a notice about the cited work (p40 about q10, p51
+# about q21, p8 about q8 and q23)
+NOTICES = {100: 1, 280: 0, 111: 1, 291: 0, 188: 1, 248: 0}
+VAL_NOTICES = {8: False, 68: True}  # validation rows of the notice of p8: event_id -> cold
 
 
 def fake_repo_full(root: Path) -> Path:
@@ -147,6 +150,8 @@ def write_titles(root: Path, notices=True) -> dict:
         t["p40"] = "Retraction Note: Ricci flow on citation graphs"
         c["q10"] = "RETRACTED ARTICLE: Ricci flow on citation graphs"
         t["p51"], c["q21"] = "Retracted: Graph curvature in practice", "Graph curvature in practice"
+        t["p8"] = "Retraction Note: Spectral methods for citation graphs"
+        c["q8"] = c["q23"] = "Spectral methods for citation graphs"
     d = root / "drive"
     d.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"work_id": list(t), "title": list(t.values()), "pub_date": "2020-01-01"}).to_parquet(
@@ -1181,7 +1186,11 @@ def test_the_planted_notices_sit_where_the_tests_need_them():
     ids = scored["event_id"].tolist()
     assert all(i in ids for i in NOTICES) and all(int(y[i]) == v for i, v in NOTICES.items())
     unseen_ids = set(scored["event_id"][in_unseen])
-    assert 100 not in unseen_ids and {280, 111, 291} <= unseen_ids
+    assert 100 not in unseen_ids and {280, 111, 291, 188, 248} <= unseen_ids
+    ev, labels = natural()
+    v = ev.set_index("event_id")
+    assert all(v.loc[i, "split"] == "val" and bool(v.loc[i, "cold_start"]) == c for i, c in VAL_NOTICES.items())
+    assert all(int(y[i]) == 0 for i in VAL_NOTICES)
 
 
 def test_final_refuses_without_titles(world, tmp_path):
@@ -1194,13 +1203,15 @@ def test_final_refuses_without_titles(world, tmp_path):
 
 
 def test_notice_counts_and_lines_in_the_first_summary(final):
+    # broken: a view's count off, or the validation count over every validation row (validation_sign reads only
+    # the ones that are not cold: row 8 counts, the cold row 68 does not)
     n = final["summary"]["notices"]
-    assert n["main"] == {"rows": 4, "positives": 2} and n["without_flagged"] == {"rows": 4, "positives": 2}
-    assert n["unseen"] == {"rows": 3, "positives": 1} and n["validation (directions)"] == {"rows": 0, "positives": 0}
+    assert n["main"] == {"rows": 6, "positives": 3} and n["without_flagged"] == {"rows": 6, "positives": 3}
+    assert n["unseen"] == {"rows": 5, "positives": 2} and n["validation (directions)"] == {"rows": 1, "positives": 0}
     lines = final["summary"]["lines"]
     assert REP.SIGN_LIMIT in lines
-    assert any(ln.startswith("retraction notices left out") and "main 4 rows (2 positives)" in ln
-               and "unseen 3 rows (1 positives)" in ln for ln in lines)
+    assert any(ln.startswith("retraction notices left out") and "main 6 rows (3 positives)" in ln
+               and "unseen 5 rows (2 positives)" in ln and "validation (directions) 1 rows" in ln for ln in lines)
 
 
 @pytest.fixture(scope="module")
@@ -1226,7 +1237,7 @@ def test_every_real_view_loses_the_notice_rows(final, without_notices):
     # comparison D, the cluster counts of the floor, the masked view), or one that drops more than them
     a, b = _records(final), _records(without_notices)
     scored, y, in_unseen = _scored_natural()
-    lost = {"main": (4, 2), "unseen": (3, 1), "without_flagged": (4, 2)}
+    lost = {"main": (6, 3), "unseen": (5, 2), "without_flagged": (6, 3)}
     rows_a = {(r["method"], r["view"], r["label view"]): r for r in a["real_rows.json"]["rows"]}
     rows_b = {(r["method"], r["view"], r["label view"]): r for r in b["real_rows.json"]["rows"]}
     assert set(rows_a) == set(rows_b) and {k[1] for k in rows_a} == set(lost)
@@ -1249,8 +1260,8 @@ def test_every_real_view_loses_the_notice_rows(final, without_notices):
             n_iv += 1
     assert n_iv == 2 * 2 * len(D.COMPARISON_D)
     ca, cb = final["summary"]["claims"]["claim_3"], without_notices["summary"]["claims"]["claim_3"]
-    assert cb["counts_main"]["n_pos"] - ca["counts_main"]["n_pos"] == 2
-    assert cb["counts_unseen"]["n_pos"] - ca["counts_unseen"]["n_pos"] == 1
+    assert cb["counts_main"]["n_pos"] - ca["counts_main"]["n_pos"] == 3
+    assert cb["counts_unseen"]["n_pos"] - ca["counts_unseen"]["n_pos"] == 2
     mv_a = {(r["method"], r.get("seed")): r for r in a["real_masked_views.json"]["records"]}
     mv_b = {(r["method"], r.get("seed")): r for r in b["real_masked_views.json"]["records"]}
     assert mv_a and set(mv_a) == set(mv_b)
@@ -1300,27 +1311,13 @@ def test_seed_points_leave_the_notices(fresh, monkeypatch):
     spec = _seed_tables(fresh)
     REP.run_learner(spec)
     s1 = json.loads((fresh["out"] / "seed_1" / "records" / "summary.json").read_text(encoding="utf-8"))
-    assert s1["notices"]["unseen"] == {"rows": 3, "positives": 1}
+    assert s1["notices"]["unseen"] == {"rows": 5, "positives": 2}
+    assert s1["notices"]["validation (directions)"] == {"rows": 1, "positives": 0}
     assert any(ln.startswith("retraction notices left out") for ln in s1["lines"]) and REP.SIGN_LIMIT in s1["lines"]
     real_calls = [c for c in seen if c[0] in (want[0], len(sc))]
     assert real_calls and all(c == want for c in real_calls), (want, real_calls)
 
 
-def test_capped_real_track_leaves_the_notices():
-    ids = np.arange(40)
-    sub, frames = _capped_case()
-    sub.meta = {**sub.meta, "track": "real", "groups": ["real"]}
-    sub.event_group = np.where(sub.event_class == 1, "real", "").astype(object)
-    keep = pd.Series(True, index=ids)
-    keep[[0, 1, 20]] = False  # two positives and one negative are notices
-    rec = capped_learner_records({"all": frames["all"]}, sub, "real", row_keep=keep)[0]
-    plain = capped_learner_records({"all": frames["all"]}, sub, "real")[0]
-    assert rec["notices_left"] == {"rows": 3, "positives": 2} and "notices_left" not in plain
-    assert rec["n_rows"] == 37 and plain["n_rows"] == 40
-    assert rec["test"]["n_pos"] == plain["test"]["n_pos"] - 2
-    assert len(sub.event_ids) == 40  # the stored subset is not changed
-    with pytest.raises(ValueError, match="real track only"):
-        capped_learner_records(frames, _capped_case()[0], "injection", row_keep=keep)
 
 
 def _capped_real_dir(root: Path) -> Path:
@@ -1344,14 +1341,24 @@ def _capped_real_dir(root: Path) -> Path:
     return d
 
 
-def test_capped_real_record_leaves_the_notices(fresh):
-    # broken: the report's real capped record scored with the notices in
+def test_capped_real_record_keeps_the_notices_and_counts_them(fresh):
+    # broken: the real capped row filtered (it must stand on the stored rows of the methods beside it), its notice
+    # count taken from the stored record (a later fix of the rule would leave the old count), or no count printed
     d = _capped_real_dir(fresh["tmp"])
-    REP.run_learner({**fresh["final"], "capped": [{"track": "real", "dir": str(d)}]})
+    spec = {**fresh["final"], "capped": [{"track": "real", "dir": str(d)}]}
+    REP.run_learner(spec)
     rec = rec_named(fresh, "capped_real")
     scored, _, _ = _scored_natural()
     r = rec["records"][0]
-    assert r["notices_left"] == {"rows": 4, "positives": 2} and r["n_rows"] == len(scored) - 4
-    assert rec["settings"]["notices"] and any(k.endswith("works.parquet") for k in rec["inputs"])
+    assert r["n_rows"] == len(scored) and "notices_left" not in r
+    assert "notices" not in rec["settings"] and not any(k.endswith("works.parquet") for k in rec["inputs"])
     s = json.loads((fresh["out"] / "records" / "summary.json").read_text(encoding="utf-8"))
-    assert s["notices"]["capped_real"] == {"rows": 4, "positives": 2}
+    assert s["notices_capped_real"] == {"rows": 6, "positives": 3} and "capped_real" not in s["notices"]
+    assert REP.CAPPED_KEPT.format(n=6) in s["lines"]
+    # the same stored record, titles without notices: the record is reused and the count follows the titles
+    write_titles(fresh["tmp"], notices=False)
+    REP.run_learner(spec)
+    again = rec_named(fresh, "capped_real")
+    s2 = json.loads((fresh["out"] / "records" / "summary.json").read_text(encoding="utf-8"))
+    assert again["made_at"] == rec["made_at"] and s2["notices_capped_real"] == {"rows": 0, "positives": 0}
+    assert REP.CAPPED_KEPT.format(n=0) in s2["lines"]
