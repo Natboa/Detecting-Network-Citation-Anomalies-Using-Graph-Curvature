@@ -13,10 +13,13 @@ NOT pinned: a fix here falls under the amendment rule and remakes only the real-
   real-case reading, positive or negative, when its citing work is a notice about the work it cites. T: the citing
   work's title starts with one of NOTICE_WORDS; S: the rest of that title, after the notice word and the filler words
   are taken off, equals the cited work's title, or the cited title without its own notice prefix; both lower-cased
-  with everything but letters and digits taken out. A missing title on either side keeps the row. The markers are the
-  count cell's of 2026-12-22 (k0-k2-results/notice_cell.py) word for word, including its fillers, which carry no word
-  boundary ("Retracted: Research on X" loses the "Re" of "Research" and stays). title_table / read_titles,
-  notice_keep, and_keep, notice_counts, notice_count_check.
+  with everything but letters and digits taken out. A missing title on either side keeps the row. The notice words
+  are the count cell's of 2026-12-22 (k0-k2-results/notice_cell.py); its fillers are taken off as whole words, one at
+  a time (filler fix, Maor's word of 2026-12-23): the citing title matches after the notice word alone or after the
+  notice word and any number of leading fillers, the cited title as it is or with its notice word and every leading
+  filler off. Until that fix the fillers carried no word boundary ("Retracted: Research on X" lost the "Re" of
+  "Research").
+  title_table / read_titles, notice_keep, and_keep, notice_counts, notice_count_check.
 """
 
 from __future__ import annotations
@@ -33,8 +36,10 @@ NOTICE_WORDS = ("retracted", "retraction", "withdrawn", "withdrawal", "removed",
 NOTICE_RULE = "retraction notices left out (T and S, Maor's word of 2026-12-23)"
 _APOS = str.maketrans({"\u2019": "'", "\u2018": "'", "`": "'"})
 _T_RE = re.compile(r"^\W*(" + "|".join(re.escape(x) for x in NOTICE_WORDS) + r")\b", re.I)
-_STRIP = re.compile(r"^\W*(?:" + "|".join(re.escape(x) for x in NOTICE_WORDS) + r")\b"
-                    r"(?:\W+(?:article|notice|note|notification|statement|to|of|for|on|regarding|re))*\W*", re.I)
+NOTICE_FILLERS = ("article", "notice", "note", "notification", "statement", "to", "of", "for", "on", "regarding",
+                  "re")
+_T_HEAD = re.compile(r"^\W*(?:" + "|".join(re.escape(x) for x in NOTICE_WORDS) + r")\b\W*", re.I)
+_FILLER = re.compile(r"(?:" + "|".join(re.escape(x) for x in NOTICE_FILLERS) + r")\b\W*", re.I)
 
 
 def unseen_identity_mask(natural_events, event_labels, cutoff_c) -> pd.Series:
@@ -61,9 +66,21 @@ def _norm(text: str) -> str:
     return " ".join(re.sub(r"[^0-9a-z]+", " ", text.lower()).split())
 
 
-def _core(title: str) -> str:
-    """The title without its leading notice word and fillers (unchanged when it has none), normalised."""
-    return _norm(_STRIP.sub("", title.translate(_APOS), count=1))
+def _cores(title: str) -> list:
+    """The normalised forms of a title: without its leading notice word, then without each further leading filler
+    word, one at a time (each a whole word); a title without a notice word has one form, itself."""
+    t = title.translate(_APOS)
+    m = _T_HEAD.match(t)
+    if not m:
+        return [_norm(t)]
+    rest = t[m.end():]
+    out = [_norm(rest)]
+    f = _FILLER.match(rest)
+    while f and f.end():
+        rest = rest[f.end():]
+        out.append(_norm(rest))
+        f = _FILLER.match(rest)
+    return out
 
 
 def notice_word(title):
@@ -102,16 +119,17 @@ def notice_keep(events, titles: pd.Series) -> pd.Series:
     if len(t_rows):
         cit = src.to_numpy()[t_rows]
         dst = events["dst_id"].astype(str).to_numpy()[t_rows]
-        cit_core = {w: _core(titles[w]) for w in pd.unique(cit)}
+        cit_cores = {w: [c for c in _cores(titles[w]) if c] for w in pd.unique(cit)}
         cited = titles.reindex(pd.Index(pd.unique(dst)))
         cited = cited[cited.notna()]
         plain = {w: _norm(x) for w, x in cited.items()}
-        core = {w: _core(x) for w, x in cited.items()}
+        core = {w: _cores(x)[-1] for w, x in cited.items()}
         for i, (a, b) in enumerate(zip(cit, dst)):
-            c, p = cit_core[a], plain.get(b)
-            if not c or not p:
+            p = plain.get(b)
+            if not p:
                 continue
-            if c == p or (core[b] and c == core[b]):
+            forms = {p, core[b]} - {""}
+            if any(c in forms for c in cit_cores[a]):
                 keep[t_rows[i]] = False
     return pd.Series(keep, index=ids, name="keep")
 
@@ -145,7 +163,7 @@ def notice_count_check(counts: dict, expected: dict) -> None:
     diff = [f"{v} {k}: {(counts.get(v) or {}).get(k)} instead of {n}" for v, want in expected.items()
             for k, n in want.items() if (counts.get(v) or {}).get(k) != n]
     if diff:
-        raise ValueError("the retraction-notice count differs from the count of 2026-12-22: " + "; ".join(diff))
+        raise ValueError("the retraction-notice count differs from the expected count: " + "; ".join(diff))
 
 
 def positive_cluster_counts(events, labels, batches, row_mask) -> dict:

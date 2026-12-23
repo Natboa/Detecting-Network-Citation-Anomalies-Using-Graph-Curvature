@@ -1,5 +1,5 @@
-"""The retraction-notice rule of the real-case reading (Maor's word of 2026-12-23 on the proposal of 2026-12-22) and
-the hashed unseen-identities mask (records_real).
+"""The retraction-notice rule of the real-case reading (Maor's word of 2026-12-23 on the proposal of 2026-12-22, with
+the filler fix) and the hashed unseen-identities mask (records_real).
 
 A citation leaves every real-case reading when its citing work's title starts with a notice word (T) and the rest of
 that title equals the cited work's title (S), both normalised. The reference implementations below are the count
@@ -184,7 +184,8 @@ def test_read_titles_reads_both_files(tmp_path):
 def _random_titles(rng, n_works):
     base = ["graph curvature in practice", "a study of citation cartels", "deep nets for x", "Paper A",
             "Errors in Satellite Clock Models", "Notice of violation", "Removal of noise in images", "",
-            "Ricci flow on citation graphs", "Online scheduling"]
+            "Ricci flow on citation graphs", "Online scheduling", "Research on graphs", "On the theory of cartels",
+            "Toward fair citations", "Note on curvature"]
     prefix = ["", "", "", "Retracted: ", "RETRACTED ARTICLE: ", "Retraction Note: ", "Retraction notice to ",
               "Correction to: ", "Erratum: ", "Publisher\u2019s Note: ", "[Retracted] ", "Withdrawn: ",
               "Expression of Concern: ", "Notice of Retraction: ", "Corrigendum ", "Addendum to ", "removed. "]
@@ -199,9 +200,45 @@ def _random_titles(rng, n_works):
     return titles
 
 
+_FILL = {"article", "notice", "note", "notification", "statement", "to", "of", "for", "on", "regarding", "re"}
+
+
+def _toks(title):
+    return _norm(title.translate(_APOS)).split()
+
+
+def _forms_by_words(title, all_forms):
+    """The filler-fix rule worked out on word lists (an independent reading of records_real._cores)."""
+    w = _toks(title)
+    for word in _WORDS:
+        n = _toks(word)
+        if w[:len(n)] == n:
+            rest, out = w[len(n):], [w[len(n):]]
+            while rest and rest[0] in _FILL:
+                rest = rest[1:]
+                out.append(rest)
+            out = [" ".join(x) for x in out]
+            return out if all_forms else out[-1]
+    return [" ".join(w)] if all_forms else " ".join(w)
+
+
+def reference_fixed(ev, works, cj) -> set:
+    TITLE = pd.concat([cj, works]).dropna(subset=["title"]).drop_duplicates("work_id", keep="last")
+    TITLE = dict(zip(TITLE["work_id"].astype(str), TITLE["title"].astype(str)))
+    out = set()
+    for e, a, b in zip(ev["event_id"], ev["src_id"].astype(str), ev["dst_id"].astype(str)):
+        if a not in TITLE or b not in TITLE or _t_word(TITLE[a]) is None:
+            continue
+        forms = {" ".join(_toks(TITLE[b])), _forms_by_words(TITLE[b], False)} - {""}
+        if any(c and c in forms for c in _forms_by_words(TITLE[a], True)):
+            out.add(int(e))
+    return out
+
+
 @pytest.mark.parametrize("seed", [0, 1, 2])
-def test_same_rows_as_the_count_cell_on_made_up_titles(seed):
-    # broken: any marker, filler, normalisation or join that differs from the count of 2026-12-22
+def test_same_rows_as_a_word_by_word_reading_on_made_up_titles(seed):
+    # broken: any marker, filler, normalisation or join that differs from the rule (the count cell's notice words,
+    # whole-word fillers taken off one at a time)
     rng = np.random.default_rng(seed)
     titles = _random_titles(rng, 300)
     ids = list(titles)
@@ -213,11 +250,33 @@ def test_same_rows_as_the_count_cell_on_made_up_titles(seed):
     ev = pd.DataFrame({"event_id": np.arange(n, dtype=np.int64),
                        "src_id": [ids[i] for i in rng.integers(0, 320, n) % 300],
                        "dst_id": [ids[i] for i in rng.integers(0, 300, n)]})
-    ref = reference_leaving(ev, works, cj)
+    ref = reference_fixed(ev, works, cj)
     keep = notice_keep(ev, title_table(works, cj))
     assert len(ref) > 50, "the made-up stream holds too few notices to compare"
+    assert ref != reference_leaving(ev, works, cj), "the made-up titles do not tell the fix from the count cell"
     assert set(keep.index[~keep.to_numpy()].tolist()) == ref
     assert keep.index.equals(pd.Index(ev["event_id"].to_numpy(dtype=np.int64)))
+
+
+@pytest.mark.parametrize("citing, cited", [
+    ("Retracted: Research on Network Security Awareness", "Research on Network Security Awareness"),
+    ("Retraction Note to: On the Theory of Graph Curvature", "On the Theory of Graph Curvature"),
+    ("Retracted: Online Tourism Recommendation", "Online Tourism Recommendation"),
+    ("Retracted Article: Ricci flow on citation graphs", "Ricci flow on citation graphs"),
+    ("Retraction Note: On the Theory of Graph Curvature", "RETRACTED ARTICLE: On the Theory of Graph Curvature"),
+    ("Retraction: Toward ubiquitous healthcare", "Toward ubiquitous healthcare"),
+])
+def test_fillers_come_off_as_whole_words(citing, cited):
+    # broken: a filler cut out of a word ("Re" of "Research", "On" of "Online", "To" of "Toward"), or only the
+    # notice word with all fillers taken off at once (a title that starts with "On" itself)
+    works, _ = titles_of({"N": citing, "P": cited})
+    assert leaving([(1, "N", "P")], works) == {1}
+
+
+def test_a_filler_inside_a_word_is_not_taken_off_against_a_shorter_title():
+    works, _ = titles_of({"N": "Retracted: Research on X", "P": "search on X", "M": "Retracted: Online Tourism",
+                          "Q": "line Tourism"})
+    assert leaving([(1, "N", "P"), (2, "M", "Q")], works) == set()
 
 
 def test_text_is_worked_out_only_for_the_t_rows(monkeypatch):

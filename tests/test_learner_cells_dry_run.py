@@ -554,12 +554,12 @@ def test_k3b_without_freeze_stops(after_k3a, tmp_path, monkeypatch):
 
 
 def test_k3b_stops_on_a_wrong_notice_count(after_k3a, tmp_path, monkeypatch):
-    # broken: the opening goes ahead when the notice rule's count differs from the count of 2026-12-22 (the cell's
-    # own expected count, 39 rows and 19 positives, is not this world's 1 row)
+    # broken: the opening goes ahead when the notice rule's count differs from the recount of 2026-12-23 (the
+    # cell's own expected count, 42 rows and 21 positives, is not this world's 1 row)
     w = fresh(after_k3a, tmp_path)
     set_yaml(w["root"] / "repo", stage_t__status="deferred")
-    with pytest.raises(RuntimeError, match="STOP: K3b: the retraction-notice count differs from the count of "
-                                           "2026-12-22: main rows: 1 instead of 39; main positives: 0 instead of 19"):
+    with pytest.raises(RuntimeError, match="STOP: K3b: the retraction-notice count differs from the expected "
+                                           "count: main rows: 1 instead of 42; main positives: 0 instead of 21"):
         run_steps(w, [("K3f", {"ALLOW_DIRTY_TREE": "True"}), ("K3b", {"N_DRAWS": str(N_DRAWS)})], monkeypatch)
     assert not (learn(w) / "opened.json").exists() and not (learn(w) / "records" / "summary.json").exists()
 
