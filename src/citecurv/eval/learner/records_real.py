@@ -9,30 +9,143 @@ NOT pinned: a fix here falls under the amendment rule and remakes only the real-
   citing or cited work is an endpoint of a retraction-positive event with t <= C; negatives are kept.
 - positive_cluster_counts / unseen_floor: the floor of the unseen-identities view (40 positive events and 5 positive
   clusters under each clustering).
+- The retraction-notice rule (Maor's word of 2026-12-23 on the proposal of 2026-12-22): a citation leaves every
+  real-case reading, positive or negative, when its citing work is a notice about the work it cites. T: the citing
+  work's title starts with one of NOTICE_WORDS; S: the rest of that title, after the notice word and the filler words
+  are taken off, equals the cited work's title, or the cited title without its own notice prefix; both lower-cased
+  with everything but letters and digits taken out. A missing title on either side keeps the row. The markers are the
+  count cell's of 2026-12-22 (k0-k2-results/notice_cell.py) word for word, including its fillers, which carry no word
+  boundary ("Retracted: Research on X" loses the "Re" of "Research" and stays). title_table / read_titles,
+  notice_keep, and_keep, notice_counts, notice_count_check.
 """
 
 from __future__ import annotations
+
+import re
 
 import numpy as np
 import pandas as pd
 
 from citecurv.eval.learner.decide import REAL_CLUSTERINGS, UNSEEN_FLOOR
 
+NOTICE_WORDS = ("retracted", "retraction", "withdrawn", "withdrawal", "removed", "removal", "expression of concern",
+                "erratum", "corrigendum", "correction", "addendum", "notice of", "publisher's note")
+NOTICE_RULE = "retraction notices left out (T and S, Maor's word of 2026-12-23)"
+_APOS = str.maketrans({"\u2019": "'", "\u2018": "'", "`": "'"})
+_T_RE = re.compile(r"^\W*(" + "|".join(re.escape(x) for x in NOTICE_WORDS) + r")\b", re.I)
+_STRIP = re.compile(r"^\W*(?:" + "|".join(re.escape(x) for x in NOTICE_WORDS) + r")\b"
+                    r"(?:\W+(?:article|notice|note|notification|statement|to|of|for|on|regarding|re))*\W*", re.I)
+
 
 def unseen_identity_mask(natural_events, event_labels, cutoff_c) -> pd.Series:
     """event_id -> keep over natural_events (event_id, src_id, dst_id, t): False exactly for the positives with
-    t > cutoff_c whose citing or cited work is an endpoint of a positive with t <= cutoff_c."""
+    t > cutoff_c whose citing or cited work is an endpoint of a positive with t <= cutoff_c. The known works are
+    looked up by hash (pandas isin): np.isin on text ids loops over every known id (13+ minutes on Drive's stream)."""
     ev = natural_events
     ids = ev["event_id"].to_numpy(dtype=np.int64)
     lab = event_labels.set_index(event_labels["event_id"].to_numpy(dtype=np.int64))["label"]
     y = lab.reindex(ids).fillna(0).to_numpy(dtype=np.int64)
     t = ev["t"].to_numpy(dtype=np.int64)
-    src, dst = ev["src_id"].astype(str).to_numpy(), ev["dst_id"].astype(str).to_numpy()
+    src, dst = ev["src_id"].astype(str), ev["dst_id"].astype(str)
     early = (y == 1) & (t <= int(cutoff_c))
-    known = set(src[early]) | set(dst[early])
+    known = pd.Index(pd.unique(np.concatenate([src.to_numpy()[early], dst.to_numpy()[early]])))
     later = (y == 1) & (t > int(cutoff_c))
-    drop = later & (np.isin(src, list(known)) | np.isin(dst, list(known)))
+    drop = later & (src.isin(known).to_numpy() | dst.isin(known).to_numpy())
     return pd.Series(~drop, index=ids, name="keep")
+
+
+# ----------------------------------------------------------------------------- the retraction-notice rule
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", text.lower()).split())
+
+
+def _core(title: str) -> str:
+    """The title without its leading notice word and fillers (unchanged when it has none), normalised."""
+    return _norm(_STRIP.sub("", title.translate(_APOS), count=1))
+
+
+def notice_word(title):
+    """The notice word a title starts with (lower case), or None (also for a missing title)."""
+    if not isinstance(title, str):
+        return None
+    m = _T_RE.match(title.translate(_APOS))
+    return m.group(1).lower() if m else None
+
+
+def title_table(works: pd.DataFrame, cited_joint: pd.DataFrame) -> pd.Series:
+    """work_id (str) -> title (str) from works.parquet and cited_joint.parquet frames (work_id, title): a missing
+    title is no entry, and a title of works wins over cited_joint's (the count cell's join)."""
+    both = pd.concat([cited_joint[["work_id", "title"]], works[["work_id", "title"]]], ignore_index=True)
+    both = both.dropna(subset=["title"]).drop_duplicates("work_id", keep="last")
+    return pd.Series(both["title"].astype(str).to_numpy(), index=both["work_id"].astype(str).to_numpy())
+
+
+def read_titles(works_path, cited_joint_path) -> pd.Series:
+    """title_table of the two Drive files, reading only their work_id and title columns."""
+    return title_table(pd.read_parquet(works_path, columns=["work_id", "title"]),
+                       pd.read_parquet(cited_joint_path, columns=["work_id", "title"]))
+
+
+def notice_keep(events, titles: pd.Series) -> pd.Series:
+    """event_id -> keep over events (event_id, src_id, dst_id): False exactly for the rows with T and S (module
+    docstring). T is worked out once per distinct citing work; the text of S only on the T rows."""
+    ids = events["event_id"].to_numpy(dtype=np.int64)
+    src = events["src_id"].astype(str)
+    works = pd.Index(pd.unique(src.to_numpy()))
+    cit_titles = titles.reindex(works)
+    has = cit_titles.notna().to_numpy()
+    t_works = works[has][[notice_word(x) is not None for x in cit_titles[has]]]
+    t_rows = np.flatnonzero(src.isin(t_works).to_numpy())
+    keep = np.ones(len(ids), dtype=bool)
+    if len(t_rows):
+        cit = src.to_numpy()[t_rows]
+        dst = events["dst_id"].astype(str).to_numpy()[t_rows]
+        cit_core = {w: _core(titles[w]) for w in pd.unique(cit)}
+        cited = titles.reindex(pd.Index(pd.unique(dst)))
+        cited = cited[cited.notna()]
+        plain = {w: _norm(x) for w, x in cited.items()}
+        core = {w: _core(x) for w, x in cited.items()}
+        for i, (a, b) in enumerate(zip(cit, dst)):
+            c, p = cit_core[a], plain.get(b)
+            if not c or not p:
+                continue
+            if c == p or (core[b] and c == core[b]):
+                keep[t_rows[i]] = False
+    return pd.Series(keep, index=ids, name="keep")
+
+
+def and_keep(view, notice: pd.Series) -> pd.Series:
+    """A view's keep Series (None: every row) joined with the notice rule: an event the rule never saw stays as the
+    view says; with view None, the rule alone."""
+    if view is None:
+        return notice.copy()
+    n = notice.reindex(view.index).fillna(True).to_numpy(dtype=bool)
+    return pd.Series(view.to_numpy(dtype=bool) & n, index=view.index, name="keep")
+
+
+def notice_counts(events, labels, notice: pd.Series, views: dict) -> dict:
+    """{view: {"rows", "positives"}}: the rows of events (the scored test rows) inside each view (Series event_id ->
+    keep, or None for every row) that the notice rule takes out, and the positives among them."""
+    ids = events["event_id"].to_numpy(dtype=np.int64)
+    y = labels.set_index(labels["event_id"].to_numpy(dtype=np.int64))["label"].reindex(ids).fillna(0).to_numpy()
+    gone = ~notice.reindex(ids).fillna(True).to_numpy(dtype=bool)
+    out = {}
+    for name, view in views.items():
+        inside = np.ones(len(ids), dtype=bool) if view is None else view.reindex(ids).fillna(False).to_numpy(dtype=bool)
+        m = gone & inside
+        out[name] = {"rows": int(m.sum()), "positives": int((m & (y == 1)).sum())}
+    return out
+
+
+def notice_count_check(counts: dict, expected: dict) -> None:
+    """ValueError naming every difference between notice_counts' counts and the expected ones ({view: {"rows" and/or
+    "positives": n}}); a view or key the counts lack is a difference."""
+    diff = [f"{v} {k}: {(counts.get(v) or {}).get(k)} instead of {n}" for v, want in expected.items()
+            for k, n in want.items() if (counts.get(v) or {}).get(k) != n]
+    if diff:
+        raise ValueError("the retraction-notice count differs from the count of 2026-12-22: " + "; ".join(diff))
 
 
 def positive_cluster_counts(events, labels, batches, row_mask) -> dict:

@@ -8,7 +8,9 @@ a fake Drive laid out as D3.0, D3 CPU, D1, C6 and C0 left it, on the 9,000-work 
 tests/test_inject_run.py (the 60-work mini fixture cannot hold one cartel), a fake TGN whose outputs depend only on the
 event id and the TGN seed (so the unchanged prefix of an injected stream gets the stored outputs, as on the real run),
 a fake torch for the L4 cells, a fake PyGOD child, and a fake repository with the pinned files (its yaml sets the
-synthetic stream's period, few boosting rounds and shuffles, and alarm thresholds no healthy run reaches).
+synthetic stream's period, few boosting rounds and shuffles, and alarm thresholds no healthy run reaches). One
+scored test row of the natural run has a citing work retitled as a retraction notice about the work it cites, so
+K3b's notice count on this world is 1 row and 0 positives (NOTICE_WORLD).
 
 Why: a mistake in a cell (a wrong keyword, a path no earlier step wrote, a column that is not there, a write into a
 stored root) would otherwise show only on the paid runtime. Each test names the broken behaviour it catches.
@@ -217,7 +219,7 @@ def build_world(root: Path, st: dict) -> dict:
     put(drive / "works.parquet", works)
     put(drive / "event_labels.parquet", st["labels"])
     put(drive / "labels.parquet", pd.DataFrame({"doi_norm": st["label_dois"] + [None]}))
-    put(drive / "cited_joint.parquet", works[["work_id", "pub_date"]])
+    put(drive / "cited_joint.parquet", works[["work_id", "pub_date", "title"]])
     # the DyGLib dataset, the checkpoints and the stored natural TGN outputs of seeds 0 and 1
     can = _canonical_events(ev_)
     to_jodie(can, (np.asarray(st["embeddings"][0]), np.asarray(st["embeddings"][1])), drive / "tgn" / "data", "full")
@@ -242,6 +244,16 @@ def build_world(root: Path, st: dict) -> dict:
     for c in ("full", "no_curvature", "full_learned"):
         shutil.copytree(base / "runs" / f"{c}_0", matrix / f"{c}_0")
     shutil.copytree(base / "runs" / "full_0", g["EVAL"] / "s45" / "base" / "host_0stored" / "runs" / "full_0")
+    # one retraction notice: the citing work of the first scored test row of the natural run is retitled as a notice
+    # about the work that row cites (works.parquet and cited_joint.parquet, as on Drive)
+    sc_ = pd.read_parquet(matrix / "full_0" / "scores.parquet", columns=["event_id", "split", "cold_start"])
+    first = sc_.loc[(sc_["split"] == "test") & ~sc_["cold_start"].to_numpy(dtype=bool), "event_id"].min()
+    e = ev_.loc[ev_["event_id"] == first].iloc[0]
+    titled = works.copy()
+    titled.loc[titled["work_id"] == e["src_id"], "title"] = ("Retraction Note: "
+                                                             + titled.set_index("work_id")["title"][e["dst_id"]])
+    put(drive / "works.parquet", titled)
+    put(drive / "cited_joint.parquet", titled[["work_id", "pub_date", "title"]])
     # D1: the natural xgboost frame and booster, the PyGOD routes, C6's controls and the batch map
     s44 = g["EVAL"] / "s44"
     split = pd.read_parquet(matrix / "full_0" / "scores.parquet", columns=["event_id", "split", "cold_start"])
@@ -419,13 +431,17 @@ def after_k3a(world0, tmp_path_factory):
     return w
 
 
+NOTICE_WORLD = '{"main": {"rows": 1, "positives": 0}, "unseen": {"positives": 0}}'  # K3b's notice count here
+
+
 @pytest.fixture(scope="module")
 def after_k3b(after_k3a, tmp_path_factory):
     w = copy_world(after_k3a, tmp_path_factory.mktemp("k3b") / "w")
     w["before"] = after_k3a["before"]
     set_yaml(w["root"] / "repo", stage_t__status="deferred")  # set after K3a, as the plan orders it (ruling R33)
     with pytest.MonkeyPatch.context() as mp:
-        out, rel = run_steps(w, [("K3f", {"ALLOW_DIRTY_TREE": "True"}), ("K3b", {"N_DRAWS": str(N_DRAWS)})], mp)
+        out, rel = run_steps(w, [("K3f", {"ALLOW_DIRTY_TREE": "True"}),
+                                 ("K3b", {"N_DRAWS": str(N_DRAWS), "NOTICE_EXPECTED": NOTICE_WORLD})], mp)
     w["out"], w["released"] = after_k3a["out"] + out, after_k3a["released"] + rel
     return w
 
@@ -516,6 +532,12 @@ def test_healthy_run_k0_to_k3b(after_k3b):
     assert (L / "opened.json").exists() and (L / "manifest_K3.json").exists()
     summary = json.loads((L / "records" / "summary.json").read_text())
     assert {"claim_1", "claim_2", "claim_3"} <= set(summary["claims"]) and summary["lines"]
+    # the notice rule: counted by the cell before the opening, and left out of the report's real-case views
+    assert "retraction notices leaving (rows, positives): {'main': {'rows': 1, 'positives': 0}" in w["out"]
+    assert summary["notices"]["main"] == {"rows": 1, "positives": 0}
+    assert any(ln.startswith("retraction notices left out") for ln in summary["lines"])
+    spec = json.loads((L / "spec_K3b.json").read_text())
+    assert set(spec["natural"]["titles"]) == {"works", "cited_joint"}
     assert json.loads((L / "records" / "anchor.json").read_text())["status"] == "PASS"
     assert json.loads((L / "same_as_stored_inj0.json").read_text())["status"] == "PASS"
     for name in ("freeze.json", "summary.json", "rehearsal.json", "probes.json"):
@@ -529,6 +551,17 @@ def test_k3b_without_freeze_stops(after_k3a, tmp_path, monkeypatch):
         run_steps(w, [("K3b", {"N_DRAWS": str(N_DRAWS)})], monkeypatch)
     assert not (learn(w) / "opened.json").exists() and not (learn(w) / "tables").exists()
     assert len(list((learn(w) / "errors").glob("error_K3b_*.txt"))) == 1
+
+
+def test_k3b_stops_on_a_wrong_notice_count(after_k3a, tmp_path, monkeypatch):
+    # broken: the opening goes ahead when the notice rule's count differs from the count of 2026-12-22 (the cell's
+    # own expected count, 39 rows and 19 positives, is not this world's 1 row)
+    w = fresh(after_k3a, tmp_path)
+    set_yaml(w["root"] / "repo", stage_t__status="deferred")
+    with pytest.raises(RuntimeError, match="STOP: K3b: the retraction-notice count differs from the count of "
+                                           "2026-12-22: main rows: 1 instead of 39; main positives: 0 instead of 19"):
+        run_steps(w, [("K3f", {"ALLOW_DIRTY_TREE": "True"}), ("K3b", {"N_DRAWS": str(N_DRAWS)})], monkeypatch)
+    assert not (learn(w) / "opened.json").exists() and not (learn(w) / "records" / "summary.json").exists()
 
 
 def test_k3f_needs_an_acknowledged_alarm(after_k3a, tmp_path, monkeypatch):

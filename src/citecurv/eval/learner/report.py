@@ -18,8 +18,15 @@ learning_truth {r: path} (the val-only learning tables, for the NaN gate and the
 planted (folder with truth.parquet and cartels.parquet), table (the stream's feature table with its code record),
 cells {name: run folder; `full` required}, frames {name: {path, family, neutral, sign}}}], pooled_realisations (stage
 "U": the first test's realisations in the same form), natural {table, cells, frames, batches (paper_batch.json),
-cutoff_c} (stages "first" and "S"), capped [{track, r (injection only), dir}] (stage "first", optional), anchor
-{main, delta, groups} (stage "first", optional), n_draws (1000), seed (0), allow_dirty_tree (dry run only).
+cutoff_c, titles {works, cited_joint}: Drive's works.parquet and cited_joint.parquet, read for the retraction-notice
+rule of records_real} (stages "first" and "S"), capped [{track, r (injection only), dir}] (stage "first", optional),
+anchor {main, delta, groups} (stage "first", optional), n_draws (1000), seed (0), allow_dirty_tree (dry run only).
+
+The retraction-notice rule (records_real, Maor's word of 2026-12-23) applies to every real-case reading: the main,
+unseen and without-flagged views, both interval sets of comparison D, the cluster counts and the floor, the masked
+view, the real capped track and stage S's real points; the summary says how many rows and positives left each one.
+It touches no ring reading and no fit; the control and tier-1 directions (report_s45.validation_sign) stay chosen
+on validation rows with the notices in, and the summary says so.
 
 Records go to records/ under the stage's root (out_dir for "first", seed_<k>/, t/, u/), and under posthoc_<n>/ when
 the active freeze is a flagged post hoc one. A record is reused on a rerun only when its settings (including the
@@ -62,6 +69,8 @@ TRAINED_ON_RINGS = "trained on rings (learner row)"
 NOT_TRAINED_ON_RINGS = "not trained on rings"
 LEARNER_REAL_ONLY = "learner row fitted on real cases only (not trained on rings)"
 STORED_SOURCE = "stored (results/s44_s45_2026-11)"
+SIGN_LIMIT = ("limit: on the real case the direction of the control and tier-1 rows was chosen on validation rows "
+              "with the retraction notices in")
 TABLES_DIR = "report_tables"  # eval/learner/tables/ holds the feature tables
 SHARE_ROWS = {"curvature": ("learner_no_curv", "learner_no_curv_core"), "tgn": ("learner_no_tgn",
                                                                               "learner_no_tgn_core")}
@@ -308,6 +317,8 @@ class _Final:
         self.view = "primary" if self.slice_ids is not None else "all"
         self._boosters = {}
         self.records = []
+        self._notice_cache = None
+        self.notice_summary = {}
 
     # ------------------------------------------------------------------ guards
     def _guards(self):
@@ -325,6 +336,13 @@ class _Final:
             raise ValueError(f"stage {self.stage} runs on TGN seed 0 only")
         if self.stage == "T":
             decide.check_stage_t(self.out, self.repo, self.cfg)
+        nat = self.spec.get("natural")
+        if nat and self.stage in ("first", "S"):  # the notice rule reads them after the opening: check before it
+            tt = nat.get("titles") or {}
+            gone = [k for k in ("works", "cited_joint") if not tt.get(k) or not Path(tt[k]).exists()]
+            if gone:
+                raise ValueError(f"stage {self.stage}: natural.titles lacks {gone} (the retraction-notice rule reads "
+                                 "works.parquet and cited_joint.parquet)")
         chk = decide.check_freeze(self.out, self.repo)
         path, fr = decide._active_freeze(self.out)
         self.freeze_check, self.freeze = chk, fr
@@ -426,6 +444,7 @@ class _Final:
         if self.stage == "first":
             summary["claims"]["claim_3"] = self._real_track()
             self._capped()
+            summary["notices"] = self.notice_summary
             self._contributions()
             summary["diagnostics"] = self._diagnostics()
         summary["amendments"] = self._amendments()
@@ -708,6 +727,43 @@ class _Final:
         batches = json.loads(Path(nat["batches"]).read_text(encoding="utf-8")) if nat.get("batches") else None
         return nat, run, table, batches
 
+    def _notice(self, run=None):
+        """(event_id -> keep of the retraction-notice rule over the natural run, the two title files), worked out
+        once per phase."""
+        from citecurv.eval.learner.records_real import notice_keep, read_titles
+
+        if self._notice_cache is None:
+            tt = self.spec["natural"].get("titles") or {}
+            if not tt.get("works") or not tt.get("cited_joint"):
+                raise ValueError("the real track needs natural.titles {works, cited_joint}: the retraction-notice "
+                                 "rule reads them")
+            if run is None:
+                run = self._natural()[1]
+            keep = notice_keep(run[["event_id", "src_id", "dst_id"]], read_titles(tt["works"], tt["cited_joint"]))
+            self._notice_cache = keep, [Path(tt["works"]), Path(tt["cited_joint"])]
+        return self._notice_cache
+
+    def _flagged(self, run):
+        """event_id -> keep of the view without the OpenAlex-flagged works (choice 3), or None without the mask file."""
+        mpath = self.out / "mask_work_ids.parquet"
+        if not mpath.exists():
+            return None
+        flagged = set(pd.read_parquet(mpath)["work_id"].astype(str))
+        return pd.Series(~(run["src_id"].astype(str).isin(flagged) | run["dst_id"].astype(str).isin(flagged))
+                         .to_numpy(), index=run["event_id"].to_numpy(dtype=np.int64))
+
+    def _notice_counts(self, run, views):
+        """The rows and positives the notice rule took out of each view's scored test rows, and of the validation
+        rows the directions were chosen on."""
+        from citecurv.eval.learner.records_real import notice_counts
+
+        notice, _ = self._notice(run)
+        scored = run[(run["split"] == "test") & ~run["cold_start"].to_numpy(dtype=bool)]
+        got = notice_counts(scored[["event_id"]], self.labels, notice, views)
+        got.update(notice_counts(run.loc[run["split"] == "val", ["event_id"]], self.labels, notice,
+                                 {"validation (directions)": None}))
+        return got
+
     def _real_sides(self, nat, run, table, rows):
         from citecurv.eval.report_s45 import FAMILY_RULES, _read_run, as_scores_frame, validation_sign
 
@@ -739,20 +795,30 @@ class _Final:
         if not batches:
             raise ValueError("the real track needs the stored real track's batch map (natural.batches)")
         rows = sorted({r for pair in decide.COMPARISON_D for r in pair if r in decide.ROWS})
+        from citecurv.eval.learner.records_real import NOTICE_RULE, and_keep
+
         sides, inputs = self._real_sides(nat, run, table, rows)
-        mask = unseen_identity_mask(run[["event_id", "src_id", "dst_id", "t"]], self.labels, int(nat["cutoff_c"]))
-        self._real_rows(nat, run, sides, inputs, mask)
+        notice, notice_ins = self._notice(run)
+        unseen = unseen_identity_mask(run[["event_id", "src_id", "dst_id", "t"]], self.labels, int(nat["cutoff_c"]))
+        mask = and_keep(unseen, notice)
+        self._real_rows(nat, run, sides, inputs, unseen)
         scored = run[(run["split"] == "test") & ~run["cold_start"].to_numpy(dtype=bool)]
         counts = positive_cluster_counts(scored[["event_id", "src_id", "dst_id"]], self.labels, batches, mask)
-        counts_main = positive_cluster_counts(scored[["event_id", "src_id", "dst_id"]], self.labels, batches, None)
+        counts_main = positive_cluster_counts(scored[["event_id", "src_id", "dst_id"]], self.labels, batches, notice)
         leads = unseen_floor(counts, self.cfg["unseen_floor"])
+        views = {"main": None, "unseen": unseen}
+        flagged = self._flagged(run)
+        if flagged is not None:
+            views["without_flagged"] = flagged
+        self.notice_summary.update(self._notice_counts(run, views))
         recs = []
         for a, b in decide.COMPARISON_D:
-            for view, row_mask in (("scored", None), ("unseen", mask)):
-                ins = inputs[a] + inputs[b] + [Path(nat["cells"]["full"]) / "scores.parquet"]
+            for view, row_mask in (("scored", notice), ("unseen", mask)):
+                ins = inputs[a] + inputs[b] + [Path(nat["cells"]["full"]) / "scores.parquet"] + notice_ins
                 got = self.store.get(
                     f"real_{view}_{a}__{b}", "real", {"comparison": [a, b], "view": view,
-                                                     "batches_sha256": _sha_or_none(nat["batches"])},
+                                                     "batches_sha256": _sha_or_none(nat["batches"]),
+                                                     "notices": NOTICE_RULE},
                     ins, lambda a=a, b=b, row_mask=row_mask, view=view: {
                         "kind": "report", "pair": [a, b],
                         "intervals": learner_real_intervals([(a, sides[a], b, sides[b])], self.labels,
@@ -779,18 +845,19 @@ class _Final:
     def _real_rows(self, nat, run, sides, inputs, unseen):
         """Every side's own real-case numbers on the main view, the unseen-identities view and (choice 3) the view
         without the OpenAlex-flagged works (review C3)."""
-        from citecurv.eval.learner.records_real import real_rows
+        from citecurv.eval.learner.records_real import NOTICE_RULE, and_keep, real_rows
 
-        masks = {"main": None, "unseen": unseen}
+        notice, notice_ins = self._notice(run)
+        masks = {"main": notice, "unseen": and_keep(unseen, notice)}
         mpath = self.out / "mask_work_ids.parquet"
-        ins = [Path(nat["cells"]["full"]) / "scores.parquet"] + [p for m in sorted(inputs) for p in inputs[m]]
-        if mpath.exists():
-            flagged = set(pd.read_parquet(mpath)["work_id"].astype(str))
-            masks["without_flagged"] = pd.Series(
-                ~(run["src_id"].astype(str).isin(flagged) | run["dst_id"].astype(str).isin(flagged)).to_numpy(),
-                index=run["event_id"].to_numpy(dtype=np.int64))
+        ins = ([Path(nat["cells"]["full"]) / "scores.parquet"] + [p for m in sorted(inputs) for p in inputs[m]]
+               + notice_ins)
+        flagged = self._flagged(run)
+        if flagged is not None:
+            masks["without_flagged"] = and_keep(flagged, notice)
             ins.append(mpath)
-        got = self.store.get("real_rows", "real", {"methods": sorted(sides), "views": sorted(masks)}, ins,
+        got = self.store.get("real_rows", "real", {"methods": sorted(sides), "views": sorted(masks),
+                                                   "notices": NOTICE_RULE}, ins,
                              lambda: {"kind": "real_rows", "rows": real_rows(sides, run, self.labels, masks)})
         self.records.append(got)
         self.real_rows = got["rows"]
@@ -798,18 +865,19 @@ class _Final:
     def _masked_view(self, nat, run, sides):
         """Per-row real records and the masked view of choice 3 (without the OpenAlex-flagged works) through
         report_s45.real_track_records."""
+        from citecurv.eval.learner.records_real import NOTICE_RULE, and_keep
         from citecurv.eval.report_s45 import real_track_records
 
         mpath = self.out / "mask_work_ids.parquet"
-        if not mpath.exists():
+        flagged = self._flagged(run)
+        if flagged is None:
             return
-        flagged = set(pd.read_parquet(mpath)["work_id"].astype(str))
-        keep = pd.Series(~(run["src_id"].astype(str).isin(flagged) | run["dst_id"].astype(str).isin(flagged))
-                         .to_numpy(), index=run["event_id"].to_numpy(dtype=np.int64))
+        notice, notice_ins = self._notice(run)
+        keep = and_keep(flagged, notice)
         frames = {row: {"frame": f, "family": "baseline"} for row, f in self.raw_real.items()}
         batches = json.loads(Path(nat["batches"]).read_text(encoding="utf-8"))
-        got = self.store.get("real_masked_views", "real", {"rows": sorted(frames)},
-                             [Path(nat["cells"]["full"]) / "scores.parquet", mpath],
+        got = self.store.get("real_masked_views", "real", {"rows": sorted(frames), "notices": NOTICE_RULE},
+                             [Path(nat["cells"]["full"]) / "scores.parquet", mpath, *notice_ins],
                              lambda: {"kind": "report", "records": real_track_records(
                                  [Path(nat["cells"]["full"])], frames, self.labels, {"without_flagged": keep},
                                  batches, compare=(), n_draws=self.n_draws, seed=self.seed)})
@@ -819,9 +887,11 @@ class _Final:
     def _capped(self):
         from citecurv.eval.baselines.run_s44 import load_capped
         from citecurv.eval.learner.records_capped import capped_learner_records
+        from citecurv.eval.learner.records_real import NOTICE_RULE
 
         for c in self.spec.get("capped") or []:
             subset = load_capped(c["dir"])
+            keep, extra, settings = None, [], {"track": c["track"]}
             if c["track"] == "injection":
                 x = next(x for x in self.reals if x.r == int(c["r"]))
                 by_fold = {f: x.learner[("learner_full", f)] for f in decide.FOLDS}
@@ -831,12 +901,18 @@ class _Final:
                 table = pd.read_parquet(nat["table"])
                 by_fold = {"all": train.score(self.booster("learner_full", "all"), table, FEATURES, part="test")}
                 table_path = Path(nat["table"])
+                keep, extra = self._notice()
+                settings["notices"] = NOTICE_RULE
             name = f"capped_{c['track']}" + (f"_inj{c['r']}" if c["track"] == "injection" else "")
-            got = self.store.get(name, "capped", {"track": c["track"]},
-                                 [Path(c["dir"]) / "subset.npz", table_path],
-                                 lambda by_fold=by_fold, subset=subset, c=c: {
-                                     "kind": "report", "records": capped_learner_records(by_fold, subset, c["track"])})
+            got = self.store.get(name, "capped", settings,
+                                 [Path(c["dir"]) / "subset.npz", table_path, *extra],
+                                 lambda by_fold=by_fold, subset=subset, c=c, keep=keep: {
+                                     "kind": "report", "records": capped_learner_records(by_fold, subset, c["track"],
+                                                                                         row_keep=keep)})
             self.records.append(got)
+            if keep is not None:
+                left = got["records"][0].get("notices_left") or {}
+                self.notice_summary["capped_real"] = {"rows": left.get("rows"), "positives": left.get("positives")}
 
     def _contributions(self):
         from citecurv.eval.learner.records_ring import contribution_frame
@@ -1005,6 +1081,9 @@ class _Final:
                            "sides' AUROC means over the realisations, read against seed 0's lower bound from "
                            "cartel_delta's paired, cartel-clustered delta (two estimators of one difference)"}
         summary["lines"] = [f"{c}: {s['stability']} (seed {self.k})" for c, s in stability.items()]
+        if self.notice_summary:
+            summary["notices"] = self.notice_summary
+            summary["lines"] += self._notice_lines(self.notice_summary)
         self._write_summary(summary)
         self.records.append(summary)
         return self.records
@@ -1012,14 +1091,17 @@ class _Final:
     def _seed_real_points(self):
         """Real-case points on the unseen-identities view (no interval): learner_full, learner_cheap and the claim 3
         comparators that exist on seed k."""
-        from citecurv.eval.learner.records_real import unseen_identity_mask
+        from citecurv.eval.learner.records_real import and_keep, unseen_identity_mask
         from citecurv.eval.metrics import ranking_metrics
 
         if not self.spec.get("natural"):
             return [], {}
         nat, run, table, _ = self._natural()
         sides, _ = self._real_sides(nat, run, table, ["learner_full", "learner_cheap"])
-        mask = unseen_identity_mask(run[["event_id", "src_id", "dst_id", "t"]], self.labels, int(nat["cutoff_c"]))
+        notice, _ = self._notice(run)
+        unseen = unseen_identity_mask(run[["event_id", "src_id", "dst_id", "t"]], self.labels, int(nat["cutoff_c"]))
+        mask = and_keep(unseen, notice)
+        self.notice_summary.update(self._notice_counts(run, {"unseen": unseen}))
         y_of = self.labels.set_index("event_id")["label"]
         vals = {}
         for name, f in sides.items():
@@ -1062,9 +1144,19 @@ class _Final:
                 if r["consistent"] is not None:
                     line += "; consistent" if r["consistent"] else f"; not consistent ({r['breaking']})"
                 lines.append(line)
+        if summary.get("notices"):
+            lines += self._notice_lines(summary["notices"])
         if summary.get("matched"):
             lines += self._matched_lines(summary["matched"])
         return lines
+
+    @staticmethod
+    def _notice_lines(n):
+        """The rows and positives the retraction-notice rule took out of each real-case view, and the limit of the
+        directions."""
+        parts = [f"{v} {c['rows']} rows ({c['positives']} positives)" for v, c in n.items()]
+        return ["retraction notices left out of the real-case readings (citing work a notice about the cited work): "
+                + "; ".join(parts), SIGN_LIMIT]
 
     def _amendments(self):
         """The dated entries of freeze_amendments.json (plan 7.4 step 6a: the report lists them)."""
