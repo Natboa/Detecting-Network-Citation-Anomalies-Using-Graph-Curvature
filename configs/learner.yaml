@@ -145,7 +145,10 @@ stage_s:                  # section 12b, choice 6
     is printed as description only"
 
 stage_t:                  # section 12b, choice 2; fixed parts. K and the donor rule go to the stage's addendum
-  status: pending         # set after T0: frozen, deferred or withdrawn (K3f refuses any other value)
+  # 2026-12-23: withdrawn on Maor's explicit word, before T0 ever ran. This departs from section 12b, which ties
+  # "withdrawn" to a T0 failure: the reach check M0 and the topic-near check found no setting that works, and
+  # matched_reading (below) takes the stage's place.
+  status: withdrawn       # set after T0: frozen, deferred or withdrawn (K3f refuses any other value)
   generator: null         # the generator module's path, set by the addendum
   matching_variable: "the SPECTER2 cosine of the planted (citing, cited) pair"
   target: "the decile table of that cosine over natural citations of slice works in the 365 days before each window,
