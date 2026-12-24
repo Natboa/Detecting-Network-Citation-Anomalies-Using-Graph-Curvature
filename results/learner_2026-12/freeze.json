@@ -1,0 +1,467 @@
+{
+ "written_at": "2026-12-23T13:42:28+00:00",
+ "post_hoc": false,
+ "pinned": {
+  "configs/learner.yaml": "b3a0f598f21e75b9af42db5a1b02179711f85189eb4e78f69982cdec1794d3c8",
+  "src/citecurv/eval/learner/features.py": "2bc8262e76f3cff41d1b8ac3993dbeb66d0bbd00c033ff2228815f7530d6b0a1",
+  "src/citecurv/eval/learner/train.py": "1e75ea6099a03cdb65021d594cce56aabef1eeb27c2c8b544dd02e544b012c8a",
+  "src/citecurv/eval/learner/decide.py": "821e07005d96acd92a2ed87ad6db9a95fae8b40d358d8d0b5b5a757c39e5125b",
+  "src/citecurv/eval/baselines/tier1_stats.py": "3bd94e7a18a835afa2577408d55dedd6922fd9499fdd407d312daa169c5633a2",
+  "src/citecurv/eval/baselines/tier2_xgb.py": "cd31ff304da3a643c0ada8a5bf0b5dd94424f0c8a3b873dbb1cc3bd083e339c1",
+  "src/citecurv/eval/controls.py": "c2064c0c68019491607d341806fe6387148bac39a4f2de429a2661ddc2e5de17",
+  "src/citecurv/curvature/overlap.py": "c5c3f5b64b73df8d10fed433619bcca06e03aaaa3e3db70df15b83c1161baa79",
+  "src/citecurv/curvature/screen.py": "5c21e509be46b393c41b39f9081e8dc7a5e47f93fa12017eb950729fdfb3892c",
+  "src/citecurv/pipeline.py": "e4a1937ee5aef0aa38ca6bab037e61a0be269171fec764383b975387aa4f5b82"
+ },
+ "boosters": {
+  "learner_full__lolo_blatant": {
+   "path": "boosters/learner_full__lolo_blatant.json",
+   "sha256": "6290b5ec419faf1000df0294dd6b4268b71ab9aa38efb6978ae01d1d76e28187",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_full__lolo_moderate": {
+   "path": "boosters/learner_full__lolo_moderate.json",
+   "sha256": "f1d0e0b2d2db4813757946e57b680895c14c06281ad13893b690bd081770e533",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_full__lolo_subtle": {
+   "path": "boosters/learner_full__lolo_subtle.json",
+   "sha256": "c5267b515ca3a662688de789ca5ae214458a05bc2006c18c6b5574ee06616eef",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_full__all": {
+   "path": "boosters/learner_full__all.json",
+   "sha256": "8bd756f76629ed2f7fcfa4f6778dc442ccfd9469319918a780555f70250d8b0d",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_cheap__lolo_blatant": {
+   "path": "boosters/learner_cheap__lolo_blatant.json",
+   "sha256": "289a72168cb4bc3e2d3c1eff844c702543f639be137268d36116def58c20486a",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_cheap__lolo_moderate": {
+   "path": "boosters/learner_cheap__lolo_moderate.json",
+   "sha256": "b8c54a8384bd3acd816a16422995515711c7c7833852ff1dfa3036390844e2dc",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_cheap__lolo_subtle": {
+   "path": "boosters/learner_cheap__lolo_subtle.json",
+   "sha256": "8fb749a3d3e8d8ac851c3a5b8d0a5ef3aaabec51aa02c3efb87d26688f654dc4",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_cheap__all": {
+   "path": "boosters/learner_cheap__all.json",
+   "sha256": "79effce2d2dbdc84625ab144e611d0999a053a03d3cbe6de76569d2ffbfd93dc",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_tier2__lolo_blatant": {
+   "path": "boosters/learner_tier2__lolo_blatant.json",
+   "sha256": "d8b0376ff32a37c67a78f610345117479fc885e78987605bd259743a67c99e01",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_tier2__lolo_moderate": {
+   "path": "boosters/learner_tier2__lolo_moderate.json",
+   "sha256": "adabe2274eda0083d610c086562209272ac69c53953945c75b9f9415338af419",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_tier2__lolo_subtle": {
+   "path": "boosters/learner_tier2__lolo_subtle.json",
+   "sha256": "6798dc89a129c0da974e8e980c84bb566f80873c20fb8d2ebc0b6f961b711da8",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_tier2__all": {
+   "path": "boosters/learner_tier2__all.json",
+   "sha256": "925f704048b7769043526ca89e376878405cebd8d0e7007edc4f777efab6284d",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv__lolo_blatant": {
+   "path": "boosters/learner_no_curv__lolo_blatant.json",
+   "sha256": "73d1adc486965bbf30f7b12164b3f8da4a7c05f960490124eb847e2d9a6dea69",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv__lolo_moderate": {
+   "path": "boosters/learner_no_curv__lolo_moderate.json",
+   "sha256": "02802123d0118cdf522167ab3a226eb000f32cfda4e9e93625f83d484ba1d88a",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv__lolo_subtle": {
+   "path": "boosters/learner_no_curv__lolo_subtle.json",
+   "sha256": "461b68a3a458430e9198c6e9c8a3adf1ab5984aef377de8b067e060e63c21787",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv__all": {
+   "path": "boosters/learner_no_curv__all.json",
+   "sha256": "64eb6b15d27b92b66e7efb693db746903308953d8835a9c64554ecd622163e3e",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv_core__lolo_blatant": {
+   "path": "boosters/learner_no_curv_core__lolo_blatant.json",
+   "sha256": "aa544ed631bec1230d7d4292a11e6f419d8fe347781c9f0b63bcffef3efa6922",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv_core__lolo_moderate": {
+   "path": "boosters/learner_no_curv_core__lolo_moderate.json",
+   "sha256": "af48ad3643b46fbacc0a96741e01d059ce71650eac8f5826402860136f451950",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv_core__lolo_subtle": {
+   "path": "boosters/learner_no_curv_core__lolo_subtle.json",
+   "sha256": "26b24b616056c87794d6df72e1e378563215a5de13b208ce34578e928920c1ec",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_curv_core__all": {
+   "path": "boosters/learner_no_curv_core__all.json",
+   "sha256": "4dd32056acd27a25b46fdc53c1b7da6afe50fc7e07cdbba0d0c1603c0489d611",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn__lolo_blatant": {
+   "path": "boosters/learner_no_tgn__lolo_blatant.json",
+   "sha256": "1f5900a9700ee2b7c46f32d386645be39ff7fb33ffb17b3b27edc1b50114514c",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn__lolo_moderate": {
+   "path": "boosters/learner_no_tgn__lolo_moderate.json",
+   "sha256": "5895d7f5355102249a67a1d211e3b03c32a2954eed0763a6f751e49c20615bc9",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn__lolo_subtle": {
+   "path": "boosters/learner_no_tgn__lolo_subtle.json",
+   "sha256": "b652bd6e7c821d7fe24551a1da9a7a15870be60d2f141c8f693d69ec18072fbf",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn__all": {
+   "path": "boosters/learner_no_tgn__all.json",
+   "sha256": "bb00b26a9bc9a07f851f21e8bda6e306fae5b1cd824ee1c838f45abf6161995a",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn_core__lolo_blatant": {
+   "path": "boosters/learner_no_tgn_core__lolo_blatant.json",
+   "sha256": "7b72da2a2f45efc73c438dacfab63e0955e79eaa773d93e223efa37517aed3d7",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn_core__lolo_moderate": {
+   "path": "boosters/learner_no_tgn_core__lolo_moderate.json",
+   "sha256": "63814eeff64209e47d841a7a0996394edbc66630b1933532956a5f5d318200ac",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn_core__lolo_subtle": {
+   "path": "boosters/learner_no_tgn_core__lolo_subtle.json",
+   "sha256": "ee3654f9169b8220a1cfbd215e1bb908bc676191fae7f8d8db53e3878275991e",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_no_tgn_core__all": {
+   "path": "boosters/learner_no_tgn_core__all.json",
+   "sha256": "9666785dbce14e3758b46c8c7708607481649cc0111fccd151a2dabb0b28df05",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_rings_only__lolo_blatant": {
+   "path": "boosters/learner_rings_only__lolo_blatant.json",
+   "sha256": "bf41896b855288061d6e5e593a0a2a54b04af9eb85fe232ac16666cfd357c7b2",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_rings_only__lolo_moderate": {
+   "path": "boosters/learner_rings_only__lolo_moderate.json",
+   "sha256": "47b4edee35a74a5192fd3403b5a48c064b164d2182161cf3f4d91d7aadbe8aac",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_rings_only__lolo_subtle": {
+   "path": "boosters/learner_rings_only__lolo_subtle.json",
+   "sha256": "01b4cf2b6e5704dc25246e72096b87cf920da5eced635b8fc92757376e879bdd",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_rings_only__all": {
+   "path": "boosters/learner_rings_only__all.json",
+   "sha256": "ed8aa015323b1972b02f4a14e19f4fc01f34eebaf303f997238655d1967e636b",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_real_only__lolo_blatant": {
+   "path": "boosters/learner_real_only__lolo_blatant.json",
+   "sha256": "dcca039047e2638f03eef8eda6b4c4145ffff7f3b60f4e0ec460c49aa2815e40",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_real_only__lolo_moderate": {
+   "path": "boosters/learner_real_only__lolo_moderate.json",
+   "sha256": "c74d2e17fb5fd7ac22da3ff331f9cf640de543682ca2e4dde0ceee0d76314429",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_real_only__lolo_subtle": {
+   "path": "boosters/learner_real_only__lolo_subtle.json",
+   "sha256": "8ea379686ff6784c57c2978ac0674a7bb37148af58563a1f4fcb73a63ad3f8bb",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_real_only__all": {
+   "path": "boosters/learner_real_only__all.json",
+   "sha256": "629c836c27ccc914f859176814f4e8a614617d38d44f1cb6d897caa8d03d128f",
+   "streams": [
+    10,
+    11,
+    12
+   ]
+  },
+  "learner_full__lolo_blatant__without_10": {
+   "path": "boosters/learner_full__lolo_blatant__without_10.json",
+   "sha256": "acf55ff76b9c7326ffa0bdcc499b70911523a801cac0248264741284ca59d580",
+   "streams": [
+    11,
+    12
+   ]
+  },
+  "learner_full__lolo_blatant__without_11": {
+   "path": "boosters/learner_full__lolo_blatant__without_11.json",
+   "sha256": "57a75f3a4ddbb9ebca785eb0b97ae349a43b59d5fc67ca952be3a8dce892b18d",
+   "streams": [
+    10,
+    12
+   ]
+  },
+  "learner_full__lolo_blatant__without_12": {
+   "path": "boosters/learner_full__lolo_blatant__without_12.json",
+   "sha256": "9a03384708f3bf65b237f07bff4f8c6a352eeb42a0ca331d1aa7b052b72b1888",
+   "streams": [
+    10,
+    11
+   ]
+  },
+  "learner_full__lolo_moderate__without_10": {
+   "path": "boosters/learner_full__lolo_moderate__without_10.json",
+   "sha256": "e934ddbe1b0ac317cb2ce5f3d6c6a4435853f222472084d53c78eda5343d9d2f",
+   "streams": [
+    11,
+    12
+   ]
+  },
+  "learner_full__lolo_moderate__without_11": {
+   "path": "boosters/learner_full__lolo_moderate__without_11.json",
+   "sha256": "db88fdf1bd95485e0682db085ef05b829cd24cc435541b5770484ec7ed91572a",
+   "streams": [
+    10,
+    12
+   ]
+  },
+  "learner_full__lolo_moderate__without_12": {
+   "path": "boosters/learner_full__lolo_moderate__without_12.json",
+   "sha256": "3813e3b7eb69cee337663f60aba3387e55ac2b8878eb568dba1d2ba2b5fd8eee",
+   "streams": [
+    10,
+    11
+   ]
+  },
+  "learner_full__lolo_subtle__without_10": {
+   "path": "boosters/learner_full__lolo_subtle__without_10.json",
+   "sha256": "a561a2eb1b55d63a7faf51083f2058d24b5186017ff1ca96f1365b9fe5221e61",
+   "streams": [
+    11,
+    12
+   ]
+  },
+  "learner_full__lolo_subtle__without_11": {
+   "path": "boosters/learner_full__lolo_subtle__without_11.json",
+   "sha256": "99ba26e180ba87ec77b8d28ff740d73ef75ffece28b5af9775faad8af338170f",
+   "streams": [
+    10,
+    12
+   ]
+  },
+  "learner_full__lolo_subtle__without_12": {
+   "path": "boosters/learner_full__lolo_subtle__without_12.json",
+   "sha256": "990e3192b22888c39fc9d30c9018523c93c64f2c9190f2bf374f2ba84ff8e304",
+   "streams": [
+    10,
+    11
+   ]
+  },
+  "learner_full__all__without_10": {
+   "path": "boosters/learner_full__all__without_10.json",
+   "sha256": "50d89dbf8c89dafbc8341fee2042abe9eb8c5d05f0fe5728f7137a8283ad7eef",
+   "streams": [
+    11,
+    12
+   ]
+  },
+  "learner_full__all__without_11": {
+   "path": "boosters/learner_full__all__without_11.json",
+   "sha256": "0eb3a4646b054e6afc3ce402ecb3475f770c41913c43b7055ac439543891356b",
+   "streams": [
+    10,
+    12
+   ]
+  },
+  "learner_full__all__without_12": {
+   "path": "boosters/learner_full__all__without_12.json",
+   "sha256": "7254ffd724c15a0383c39a9e6dc1236e7a4e7cb2deaab1b9a0351deb8ee28285",
+   "streams": [
+    10,
+    11
+   ]
+  }
+ },
+ "tables": {
+  "10": {
+   "path": "inj10/table_val.parquet",
+   "sha256": "f28a57bdaf20bd7e1bed0ef7b8417b7bac276409069fbefd0b9f528aefcd3f78"
+  },
+  "11": {
+   "path": "inj11/table_val.parquet",
+   "sha256": "adff61a05752235a18e6ac6dbff3a9ee998aaa2b42f56cd2a5a0b27f0cec84e4"
+  },
+  "12": {
+   "path": "inj12/table_val.parquet",
+   "sha256": "9d711a324b63545417e70ee78e1da7895d0b118c443e245c0af3f6fca58778dd"
+  }
+ },
+ "mask_work_ids": {
+  "path": "mask_work_ids.parquet",
+  "sha256": "551b04fdf72ff9b433e8fd90e09764864c9ae148ce31362910379f8bfe687792"
+ },
+ "nthread": 1,
+ "versions": {
+  "xgboost": "3.3.0",
+  "numpy": "2.0.2",
+  "pandas": "2.2.2"
+ },
+ "alarm_ack": [],
+ "alarms": [],
+ "stage_t": {
+  "status": "withdrawn"
+ }
+}
