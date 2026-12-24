@@ -1,0 +1,268 @@
+{
+ "phase": "final",
+ "stage": "first",
+ "out_dir": "/content/drive/MyDrive/citecurv/full/eval/learner",
+ "repo_root": "/content/citecurv",
+ "commit": "996dc3529fa70fd87a7902238384716d044d0eb3",
+ "tgn_seed": 0,
+ "labels": "/content/drive/MyDrive/citecurv/full/event_labels.parquet",
+ "slice_works": "/content/drive/MyDrive/citecurv/full/eval/learner/slice_works.parquet",
+ "learning_tables": {
+  "10": "/content/drive/MyDrive/citecurv/full/eval/learner/inj10/table_val.parquet",
+  "11": "/content/drive/MyDrive/citecurv/full/eval/learner/inj11/table_val.parquet",
+  "12": "/content/drive/MyDrive/citecurv/full/eval/learner/inj12/table_val.parquet"
+ },
+ "learning_truth": {
+  "10": "/content/drive/MyDrive/citecurv/full/eval/learner/inj10/truth.parquet",
+  "11": "/content/drive/MyDrive/citecurv/full/eval/learner/inj11/truth.parquet",
+  "12": "/content/drive/MyDrive/citecurv/full/eval/learner/inj12/truth.parquet"
+ },
+ "realisations": [
+  {
+   "r": 0,
+   "planted": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0",
+   "table": "/content/drive/MyDrive/citecurv/full/eval/learner/tables/inj0.parquet",
+   "cells": {
+    "full": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/runs/full_0",
+    "no_curvature": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/runs/no_curvature_0",
+    "full_learned": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/runs/full_learned_0",
+    "no_temporal": "/content/drive/MyDrive/citecurv/full/eval/c0_idea1/inj0/runs/no_temporal_0"
+   },
+   "frames": {
+    "xgboost": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/xgboost.parquet",
+     "family": "baseline"
+    },
+    "cola": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/cola.parquet",
+     "family": "baseline"
+    },
+    "tier1_venue_gini": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/tier1_venue_gini.parquet",
+     "family": "tier1",
+     "neutral": 0.999346602332127
+    },
+    "tier1_rank_avg": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/tier1_rank_avg.parquet",
+     "family": "tier1",
+     "neutral": 0.5
+    },
+    "tier1_burst_z": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/tier1_burst_z.parquet",
+     "family": "tier1",
+     "neutral": 0.48507125007266594
+    },
+    "tier1_ref_overlap": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/tier1_ref_overlap.parquet",
+     "family": "tier1",
+     "neutral": -0.044444444444444446
+    },
+    "dst_age": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/dst_age.parquet",
+     "family": "control"
+    },
+    "coupling_share": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/coupling_share.parquet",
+     "family": "control"
+    },
+    "cited_ref_count": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/cited_ref_count.parquet",
+     "family": "control"
+    },
+    "citing_ref_count": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/citing_ref_count.parquet",
+     "family": "control"
+    },
+    "text_cosine": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/c0_idea1/inj0/scores/text_cosine.parquet",
+     "family": "control",
+     "sign": 1
+    }
+   }
+  },
+  {
+   "r": 1,
+   "planted": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1",
+   "table": "/content/drive/MyDrive/citecurv/full/eval/learner/tables/inj1.parquet",
+   "cells": {
+    "full": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/runs/full_0",
+    "no_curvature": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/runs/no_curvature_0",
+    "full_learned": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/runs/full_learned_0",
+    "no_temporal": "/content/drive/MyDrive/citecurv/full/eval/c0_idea1/inj1/runs/no_temporal_0"
+   },
+   "frames": {
+    "xgboost": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/xgboost.parquet",
+     "family": "baseline"
+    },
+    "cola": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/cola.parquet",
+     "family": "baseline"
+    },
+    "tier1_venue_gini": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/tier1_venue_gini.parquet",
+     "family": "tier1",
+     "neutral": 0.999346602332127
+    },
+    "tier1_rank_avg": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/tier1_rank_avg.parquet",
+     "family": "tier1",
+     "neutral": 0.5
+    },
+    "tier1_burst_z": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/tier1_burst_z.parquet",
+     "family": "tier1",
+     "neutral": 0.48507125007266594
+    },
+    "tier1_ref_overlap": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/tier1_ref_overlap.parquet",
+     "family": "tier1",
+     "neutral": -0.044444444444444446
+    },
+    "dst_age": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/dst_age.parquet",
+     "family": "control"
+    },
+    "coupling_share": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/coupling_share.parquet",
+     "family": "control"
+    },
+    "cited_ref_count": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/cited_ref_count.parquet",
+     "family": "control"
+    },
+    "citing_ref_count": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/citing_ref_count.parquet",
+     "family": "control"
+    },
+    "text_cosine": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/c0_idea1/inj1/scores/text_cosine.parquet",
+     "family": "control",
+     "sign": 1
+    }
+   }
+  },
+  {
+   "r": 2,
+   "planted": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2",
+   "table": "/content/drive/MyDrive/citecurv/full/eval/learner/tables/inj2.parquet",
+   "cells": {
+    "full": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/runs/full_0",
+    "no_curvature": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/runs/no_curvature_0",
+    "full_learned": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/runs/full_learned_0",
+    "no_temporal": "/content/drive/MyDrive/citecurv/full/eval/c0_idea1/inj2/runs/no_temporal_0"
+   },
+   "frames": {
+    "xgboost": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/xgboost.parquet",
+     "family": "baseline"
+    },
+    "cola": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/cola.parquet",
+     "family": "baseline"
+    },
+    "tier1_venue_gini": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/tier1_venue_gini.parquet",
+     "family": "tier1",
+     "neutral": 0.999346602332127
+    },
+    "tier1_rank_avg": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/tier1_rank_avg.parquet",
+     "family": "tier1",
+     "neutral": 0.5
+    },
+    "tier1_burst_z": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/tier1_burst_z.parquet",
+     "family": "tier1",
+     "neutral": 0.48507125007266594
+    },
+    "tier1_ref_overlap": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/tier1_ref_overlap.parquet",
+     "family": "tier1",
+     "neutral": -0.044444444444444446
+    },
+    "dst_age": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/dst_age.parquet",
+     "family": "control"
+    },
+    "coupling_share": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/coupling_share.parquet",
+     "family": "control"
+    },
+    "cited_ref_count": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/cited_ref_count.parquet",
+     "family": "control"
+    },
+    "citing_ref_count": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/citing_ref_count.parquet",
+     "family": "control"
+    },
+    "text_cosine": {
+     "path": "/content/drive/MyDrive/citecurv/full/eval/c0_idea1/inj2/scores/text_cosine.parquet",
+     "family": "control",
+     "sign": 1
+    }
+   }
+  }
+ ],
+ "natural": {
+  "table": "/content/drive/MyDrive/citecurv/full/eval/learner/tables/natural.parquet",
+  "cells": {
+   "full": "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0",
+   "full_learned": "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_learned_0",
+   "no_curvature": "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/no_curvature_0"
+  },
+  "frames": {
+   "xgboost": {
+    "path": "/content/drive/MyDrive/citecurv/full/eval/s44/scores/xgboost.parquet",
+    "family": "baseline",
+    "neutral": null
+   },
+   "dst_age": {
+    "path": "/content/drive/MyDrive/citecurv/full/eval/report_inputs_orcdir/ctl_dst_age.parquet",
+    "family": "control",
+    "neutral": null
+   }
+  },
+  "batches": "/content/drive/MyDrive/citecurv/full/eval/report_inputs_orcdir/paper_batch.json",
+  "cutoff_c": 19446,
+  "titles": {
+   "works": "/content/drive/MyDrive/citecurv/full/works.parquet",
+   "cited_joint": "/content/drive/MyDrive/citecurv/full/cited_joint.parquet"
+  }
+ },
+ "capped": [
+  {
+   "track": "injection",
+   "r": 0,
+   "dir": "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/capped"
+  },
+  {
+   "track": "injection",
+   "r": 1,
+   "dir": "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/capped"
+  },
+  {
+   "track": "injection",
+   "r": 2,
+   "dir": "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/capped"
+  },
+  {
+   "track": "real",
+   "dir": "/content/drive/MyDrive/citecurv/full/eval/s44/capped"
+  }
+ ],
+ "anchor": {
+  "main": "/content/citecurv/results/s44_s45_2026-11/injection_main.csv",
+  "delta": "/content/citecurv/results/s44_s45_2026-11/injection_delta.csv",
+  "groups": [
+   "age_matched/blatant",
+   "age_matched/moderate",
+   "age_matched/subtle"
+  ]
+ },
+ "stored_tables": "/content/citecurv/results/s44_s45_2026-11",
+ "n_draws": 1000,
+ "seed": 0,
+ "batches_sha256": "bcdc9497bdaf9853ffb932c53d685079d5a4d3f84a04f50ed5be5f36e327e03a"
+}

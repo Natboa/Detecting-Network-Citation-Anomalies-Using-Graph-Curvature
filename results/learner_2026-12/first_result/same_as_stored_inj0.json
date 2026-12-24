@@ -1,0 +1,53 @@
+{
+ "status": "PASS",
+ "value": {
+  "overlap_share": {
+   "n_missing": 0,
+   "n_rows": 7959092,
+   "n_differ": 0,
+   "max_abs_diff": 0.0
+  },
+  "emb_cosine": {
+   "n_missing": 0,
+   "n_rows": 7959092,
+   "n_differ": 0,
+   "max_abs_diff": 0.0
+  },
+  "n_cited_age_nan": 66072,
+  "dst_age": {
+   "n_missing": 0,
+   "n_nan_by_r5": 66072,
+   "n_nan_by_r5_not_nan": 0,
+   "n_rows": 7893020,
+   "n_differ": 0,
+   "max_abs_diff": 0.0
+  },
+  "coupling_share": {
+   "n_missing": 0,
+   "n_rows": 7959092,
+   "n_differ": 0,
+   "max_abs_diff": 0.0
+  },
+  "cited_ref_count": {
+   "n_missing": 0,
+   "n_rows": 7959092,
+   "n_differ": 0,
+   "max_abs_diff": 0.0
+  },
+  "citing_ref_count": {
+   "n_missing": 0,
+   "n_rows": 7959092,
+   "n_differ": 0,
+   "max_abs_diff": 0.0
+  }
+ },
+ "rule": "the table's features equal the stored frames (signs undone) within 1e-12",
+ "cosine_recomputed": {
+  "status": "PASS",
+  "value": {
+   "n_rows": 200000,
+   "max_abs_diff": 0.0
+  },
+  "rule": "the text cosine recomputed by the pinned embedding pass equals D3 CPU's stored cosine (sample of inj0)"
+ }
+}

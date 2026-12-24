@@ -1,0 +1,2104 @@
+{
+ "stage": "first",
+ "claims": {
+  "claim_1": {
+   "verdict": {
+    "outcome": "established",
+    "failed": [],
+    "contradicted_by": [],
+    "per_comparator": {
+     "full": "established",
+     "no_curvature": "established",
+     "no_temporal": "established",
+     "full_learned": "established",
+     "xgboost": "established",
+     "cola": "established",
+     "tier1_venue_gini": "established",
+     "tier1_rank_avg": "established",
+     "tier1_burst_z": "established",
+     "tier1_ref_overlap": "established",
+     "dst_age": "established",
+     "coupling_share": "established",
+     "cited_ref_count": "established",
+     "citing_ref_count": "established",
+     "text_cosine": "established"
+    }
+   },
+   "ap_reading": {
+    "outcome": "not established",
+    "failed": [
+     "full",
+     "no_curvature",
+     "full_learned",
+     "text_cosine"
+    ],
+    "contradicted_by": [],
+    "per_comparator": {
+     "full": "not established",
+     "no_curvature": "not established",
+     "no_temporal": "established",
+     "full_learned": "not established",
+     "xgboost": "established",
+     "cola": "established",
+     "tier1_venue_gini": "established",
+     "tier1_rank_avg": "established",
+     "tier1_burst_z": "established",
+     "tier1_ref_overlap": "established",
+     "dst_age": "established",
+     "coupling_share": "established",
+     "cited_ref_count": "established",
+     "citing_ref_count": "established",
+     "text_cosine": "not established"
+    }
+   },
+   "auroc_intervals": {
+    "full": {
+     "blatant": {
+      "point": 0.1343096251144888,
+      "lo": 0.09075643509531299,
+      "hi": 0.17575792056035036
+     },
+     "moderate": {
+      "point": 0.06365984450036344,
+      "lo": 0.007557975194289414,
+      "hi": 0.12093515317339773
+     },
+     "subtle": {
+      "point": 0.022384083868716355,
+      "lo": -0.031032872748982195,
+      "hi": 0.07976495292186384
+     }
+    },
+    "no_curvature": {
+     "blatant": {
+      "point": 0.12502262247296636,
+      "lo": 0.08956953839357167,
+      "hi": 0.1600229691963397
+     },
+     "moderate": {
+      "point": 0.05919183400560164,
+      "lo": 0.009344974247408475,
+      "hi": 0.10211436094656484
+     },
+     "subtle": {
+      "point": 0.04454104102069454,
+      "lo": -0.011585898635038503,
+      "hi": 0.10041401606848653
+     }
+    },
+    "no_temporal": {
+     "blatant": {
+      "point": 0.20787466955039618,
+      "lo": 0.15716738174900838,
+      "hi": 0.25224014188300703
+     },
+     "moderate": {
+      "point": 0.1181364522229634,
+      "lo": 0.05621872048154811,
+      "hi": 0.18448682316823048
+     },
+     "subtle": {
+      "point": 0.1245285206643176,
+      "lo": 0.0596839407671069,
+      "hi": 0.19768850198392146
+     }
+    },
+    "full_learned": {
+     "blatant": {
+      "point": 0.27049382314858017,
+      "lo": 0.22112625673468048,
+      "hi": 0.31965478035894196
+     },
+     "moderate": {
+      "point": 0.19317915682094586,
+      "lo": 0.12191881987728977,
+      "hi": 0.25819819507940844
+     },
+     "subtle": {
+      "point": 0.15025748332530056,
+      "lo": 0.07739876137700666,
+      "hi": 0.22196145869543205
+     }
+    },
+    "xgboost": {
+     "blatant": {
+      "point": 0.29437910492466407,
+      "lo": 0.2602204140966435,
+      "hi": 0.32622558888728875
+     },
+     "moderate": {
+      "point": 0.19190748574986713,
+      "lo": 0.1485897976398809,
+      "hi": 0.23005261761011547
+     },
+     "subtle": {
+      "point": 0.09817708836994973,
+      "lo": 0.050521551450973895,
+      "hi": 0.15135835938024028
+     }
+    },
+    "cola": {
+     "blatant": {
+      "point": 0.3271353158489814,
+      "lo": 0.2888157238048349,
+      "hi": 0.3694900883172825
+     },
+     "moderate": {
+      "point": 0.2478985713982805,
+      "lo": 0.18172747801577935,
+      "hi": 0.31101228092972755
+     },
+     "subtle": {
+      "point": 0.30323407362541244,
+      "lo": 0.23275249411738344,
+      "hi": 0.379884456933986
+     }
+    },
+    "tier1_venue_gini": {
+     "blatant": {
+      "point": 0.1559116712216159,
+      "lo": 0.13224696010046263,
+      "hi": 0.17758516918260733
+     },
+     "moderate": {
+      "point": 0.07312242004213027,
+      "lo": 0.03319033347976364,
+      "hi": 0.11046515990729719
+     },
+     "subtle": {
+      "point": 0.07725102889861078,
+      "lo": 0.021941441764885924,
+      "hi": 0.12122328794615639
+     }
+    },
+    "tier1_rank_avg": {
+     "blatant": {
+      "point": 0.2813217608532835,
+      "lo": 0.24555428310226907,
+      "hi": 0.3142725885282064
+     },
+     "moderate": {
+      "point": 0.0969072731333715,
+      "lo": 0.05848147869367704,
+      "hi": 0.1297458932032204
+     },
+     "subtle": {
+      "point": 0.04018352836118696,
+      "lo": 0.00212051133347337,
+      "hi": 0.08534796844193572
+     }
+    },
+    "tier1_burst_z": {
+     "blatant": {
+      "point": 0.43013900316661785,
+      "lo": 0.38628791881202246,
+      "hi": 0.4741685716597498
+     },
+     "moderate": {
+      "point": 0.4274111682912477,
+      "lo": 0.37860537201140315,
+      "hi": 0.485467017844746
+     },
+     "subtle": {
+      "point": 0.4712835594551481,
+      "lo": 0.4077404171191579,
+      "hi": 0.5458975473428685
+     }
+    },
+    "tier1_ref_overlap": {
+     "blatant": {
+      "point": 0.5034430336277683,
+      "lo": 0.45594964248062214,
+      "hi": 0.5464195355144461
+     },
+     "moderate": {
+      "point": 0.22742595323096265,
+      "lo": 0.17078192780294768,
+      "hi": 0.2704487251866519
+     },
+     "subtle": {
+      "point": 0.05296339568186001,
+      "lo": 0.0038086111049853784,
+      "hi": 0.10141946515643896
+     }
+    },
+    "dst_age": {
+     "blatant": {
+      "point": 0.31902550463927215,
+      "lo": 0.27963979822431745,
+      "hi": 0.3562025402813525
+     },
+     "moderate": {
+      "point": 0.3476301274514825,
+      "lo": 0.2918141422948312,
+      "hi": 0.4049117611273271
+     },
+     "subtle": {
+      "point": 0.41141164959424,
+      "lo": 0.3380598863960025,
+      "hi": 0.4856119246105823
+     }
+    },
+    "coupling_share": {
+     "blatant": {
+      "point": 0.1644367904378063,
+      "lo": 0.1435498996099504,
+      "hi": 0.1862441739554537
+     },
+     "moderate": {
+      "point": 0.1948660294529146,
+      "lo": 0.1465139625809664,
+      "hi": 0.24692016307964185
+     },
+     "subtle": {
+      "point": 0.14388653181597086,
+      "lo": 0.08840426761798675,
+      "hi": 0.20916224437846984
+     }
+    },
+    "cited_ref_count": {
+     "blatant": {
+      "point": 0.22994494231187973,
+      "lo": 0.1870309594261945,
+      "hi": 0.2775139570162633
+     },
+     "moderate": {
+      "point": 0.23572641400126637,
+      "lo": 0.17891790966816412,
+      "hi": 0.2886387544767608
+     },
+     "subtle": {
+      "point": 0.2226833387610395,
+      "lo": 0.13944155301409109,
+      "hi": 0.3057250510809295
+     }
+    },
+    "citing_ref_count": {
+     "blatant": {
+      "point": 0.293766541154836,
+      "lo": 0.24819911439952502,
+      "hi": 0.3346288931651766
+     },
+     "moderate": {
+      "point": 0.23417220577027884,
+      "lo": 0.18397455105201885,
+      "hi": 0.29243594594226774
+     },
+     "subtle": {
+      "point": 0.16588434388076162,
+      "lo": 0.11181918954455451,
+      "hi": 0.2302419452908424
+     }
+    },
+    "text_cosine": {
+     "blatant": {
+      "point": 0.15494598076908192,
+      "lo": 0.10829181324881405,
+      "hi": 0.20589799891224286
+     },
+     "moderate": {
+      "point": 0.13599401989879342,
+      "lo": 0.06488370482315543,
+      "hi": 0.20299326998478542
+     },
+     "subtle": {
+      "point": 0.1299489845243658,
+      "lo": 0.05595391623406462,
+      "hi": 0.206691733806638
+     }
+    }
+   },
+   "ap_intervals": {
+    "full": {
+     "blatant": {
+      "point": 0.06403518118896152,
+      "lo": 0.0429003910215087,
+      "hi": 0.09607443445231949
+     },
+     "moderate": {
+      "point": 0.010206643214854694,
+      "lo": -0.006977778426645353,
+      "hi": 0.03180750417906093
+     },
+     "subtle": {
+      "point": -0.005838480523903497,
+      "lo": -0.028589768332191824,
+      "hi": -5.132654726523859e-06
+     }
+    },
+    "no_curvature": {
+     "blatant": {
+      "point": 0.06542125287697977,
+      "lo": 0.0442573423097588,
+      "hi": 0.09702422374423023
+     },
+     "moderate": {
+      "point": 0.011442550381879623,
+      "lo": -0.004735895881056586,
+      "hi": 0.0336727007829757
+     },
+     "subtle": {
+      "point": -0.00568725646967052,
+      "lo": -0.028008715138616913,
+      "hi": 5.3789122444386224e-05
+     }
+    },
+    "no_temporal": {
+     "blatant": {
+      "point": 0.08254076701259003,
+      "lo": 0.06065456701596155,
+      "hi": 0.11858804779412242
+     },
+     "moderate": {
+      "point": 0.015664407360553495,
+      "lo": 0.005747876579543,
+      "hi": 0.0353569569298361
+     },
+     "subtle": {
+      "point": 0.0008563101377079389,
+      "lo": 0.00032758541372531657,
+      "hi": 0.002206866752660846
+     }
+    },
+    "full_learned": {
+     "blatant": {
+      "point": 0.08041528670860672,
+      "lo": 0.059000452636662204,
+      "hi": 0.1145815375118928
+     },
+     "moderate": {
+      "point": 0.015285359315145443,
+      "lo": 0.0029600199132398656,
+      "hi": 0.03722585062977857
+     },
+     "subtle": {
+      "point": -0.004180591907914323,
+      "lo": -0.025223980722949492,
+      "hi": 0.0013232678712614347
+     }
+    },
+    "xgboost": {
+     "blatant": {
+      "point": 0.08392878973361681,
+      "lo": 0.06168762981816194,
+      "hi": 0.12025743511007388
+     },
+     "moderate": {
+      "point": 0.017436499527423436,
+      "lo": 0.00783225261565343,
+      "hi": 0.03911311020449114
+     },
+     "subtle": {
+      "point": 0.0006147055693479299,
+      "lo": -0.00041222123717945744,
+      "hi": 0.001961886985817582
+     }
+    },
+    "cola": {
+     "blatant": {
+      "point": 0.08361376653001522,
+      "lo": 0.0611772205922352,
+      "hi": 0.12008252764748777
+     },
+     "moderate": {
+      "point": 0.017877055285859936,
+      "lo": 0.0082200946515385,
+      "hi": 0.03977167879031872
+     },
+     "subtle": {
+      "point": 0.0010815171627124478,
+      "lo": 0.0007155790635434077,
+      "hi": 0.0025329134462519147
+     }
+    },
+    "tier1_venue_gini": {
+     "blatant": {
+      "point": 0.08263999296972034,
+      "lo": 0.0605137458731357,
+      "hi": 0.11915433202670608
+     },
+     "moderate": {
+      "point": 0.017356693333358587,
+      "lo": 0.007780177048104398,
+      "hi": 0.03916586605819367
+     },
+     "subtle": {
+      "point": 0.0008301271976125154,
+      "lo": 0.0004980888727490056,
+      "hi": 0.002230175587089943
+     }
+    },
+    "tier1_rank_avg": {
+     "blatant": {
+      "point": 0.0840785875849894,
+      "lo": 0.06187931599443883,
+      "hi": 0.12066416406227531
+     },
+     "moderate": {
+      "point": 0.017195420908978354,
+      "lo": 0.007415811964589741,
+      "hi": 0.03888163778779141
+     },
+     "subtle": {
+      "point": 0.0003150724141009788,
+      "lo": -0.0005970964769417814,
+      "hi": 0.0012900047852581948
+     }
+    },
+    "tier1_burst_z": {
+     "blatant": {
+      "point": 0.08453427029878045,
+      "lo": 0.062162791897644495,
+      "hi": 0.12123364507288405
+     },
+     "moderate": {
+      "point": 0.01830797760471739,
+      "lo": 0.008675769892316136,
+      "hi": 0.04041033982086092
+     },
+     "subtle": {
+      "point": 0.0011599725180633875,
+      "lo": 0.0008439716818333082,
+      "hi": 0.0026377787089509916
+     }
+    },
+    "tier1_ref_overlap": {
+     "blatant": {
+      "point": 0.08489714159575419,
+      "lo": 0.06253105920063108,
+      "hi": 0.12163760486170706
+     },
+     "moderate": {
+      "point": 0.017950218874794196,
+      "lo": 0.008338024279126988,
+      "hi": 0.03991717360691893
+     },
+     "subtle": {
+      "point": 0.0006754985866459741,
+      "lo": 0.00031138773909876954,
+      "hi": 0.0021127110905252676
+     }
+    },
+    "dst_age": {
+     "blatant": {
+      "point": 0.08393833393814365,
+      "lo": 0.06165664075556554,
+      "hi": 0.12028996161393803
+     },
+     "moderate": {
+      "point": 0.018212697425468133,
+      "lo": 0.008557198778208496,
+      "hi": 0.04029822587869174
+     },
+     "subtle": {
+      "point": 0.00113938097046911,
+      "lo": 0.0008001002469287991,
+      "hi": 0.0026049370669327943
+     }
+    },
+    "coupling_share": {
+     "blatant": {
+      "point": 0.0826891090786412,
+      "lo": 0.060426339420854694,
+      "hi": 0.11895381991547381
+     },
+     "moderate": {
+      "point": 0.017887109872842186,
+      "lo": 0.008290738679537234,
+      "hi": 0.039922812126136284
+     },
+     "subtle": {
+      "point": 0.0009933405291448795,
+      "lo": 0.0006674644983439901,
+      "hi": 0.0024547001655596972
+     }
+    },
+    "cited_ref_count": {
+     "blatant": {
+      "point": 0.08173571311587094,
+      "lo": 0.05892926584636939,
+      "hi": 0.1180220836271694
+     },
+     "moderate": {
+      "point": 0.01780815330514739,
+      "lo": 0.008095156438079232,
+      "hi": 0.03934387442610971
+     },
+     "subtle": {
+      "point": 0.0009652058815359103,
+      "lo": 0.0005879397621462224,
+      "hi": 0.002330284152437437
+     }
+    },
+    "citing_ref_count": {
+     "blatant": {
+      "point": 0.08388500008204754,
+      "lo": 0.06113571988801261,
+      "hi": 0.12064520554111607
+     },
+     "moderate": {
+      "point": 0.017478633160104527,
+      "lo": 0.007637574047560762,
+      "hi": 0.038803674388478746
+     },
+     "subtle": {
+      "point": 0.0007328901498656455,
+      "lo": -0.0006556972233853646,
+      "hi": 0.0021631892231583293
+     }
+    },
+    "text_cosine": {
+     "blatant": {
+      "point": 0.05900087897101715,
+      "lo": 0.035347707083950866,
+      "hi": 0.09273632704674913
+     },
+     "moderate": {
+      "point": 0.011303647192969064,
+      "lo": -3.1634398117808335e-05,
+      "hi": 0.03088390596593587
+     },
+     "subtle": {
+      "point": -0.0015233039437397933,
+      "lo": -0.011128139415188776,
+      "hi": 0.0012780792373725163
+     }
+    }
+   },
+   "comparators": [
+    "full",
+    "no_curvature",
+    "no_temporal",
+    "full_learned",
+    "xgboost",
+    "cola",
+    "tier1_venue_gini",
+    "tier1_rank_avg",
+    "tier1_burst_z",
+    "tier1_ref_overlap",
+    "dst_age",
+    "coupling_share",
+    "cited_ref_count",
+    "citing_ref_count",
+    "text_cosine"
+   ]
+  },
+  "claim_2": {
+   "verdict": {
+    "outcome": "established",
+    "failed": [],
+    "contradicted_by": [],
+    "per_comparator": {
+     "learner_cheap": "established"
+    }
+   },
+   "ap_reading": {
+    "outcome": "not established",
+    "failed": [
+     "learner_cheap"
+    ],
+    "contradicted_by": [],
+    "per_comparator": {
+     "learner_cheap": "not established"
+    }
+   },
+   "auroc_intervals": {
+    "learner_cheap": {
+     "blatant": {
+      "point": 0.07694241386993829,
+      "lo": 0.06306987929586835,
+      "hi": 0.0901316915636246
+     },
+     "moderate": {
+      "point": 0.03779395844390555,
+      "lo": 0.021638933495378727,
+      "hi": 0.05208058660261481
+     },
+     "subtle": {
+      "point": 0.02237455174045895,
+      "lo": -0.0009063680328702545,
+      "hi": 0.049718136619501585
+     }
+    }
+   },
+   "ap_intervals": {
+    "learner_cheap": {
+     "blatant": {
+      "point": 0.06800829624721771,
+      "lo": 0.0493989185571759,
+      "hi": 0.0967109110692542
+     },
+     "moderate": {
+      "point": 0.0034599739119324188,
+      "lo": -0.009882662387142565,
+      "hi": 0.023095079572858713
+     },
+     "subtle": {
+      "point": -0.0005756443209434708,
+      "lo": -0.004927682254246576,
+      "hi": 0.0005722239851661465
+     }
+    }
+   },
+   "comparators": [
+    "learner_cheap"
+   ]
+  },
+  "claim_3": {
+   "counts_unseen": {
+    "n_pos": 1308,
+    "src": 98,
+    "dst": 1253,
+    "batch": 46
+   },
+   "counts_main": {
+    "n_pos": 2234,
+    "src": 723,
+    "dst": 1651,
+    "batch": 282
+   },
+   "unseen_leads": true,
+   "headline_view": "unseen",
+   "verdict": {
+    "outcome": "not established",
+    "failed": [
+     "xgboost"
+    ],
+    "contradicted_by": [],
+    "per_comparator": {
+     "xgboost": "not established",
+     "dst_age": "established",
+     "full": "established",
+     "full_learned": "established",
+     "no_curvature": "established"
+    }
+   },
+   "ap_reading": {
+    "outcome": "not established",
+    "failed": [
+     "xgboost",
+     "full",
+     "full_learned",
+     "no_curvature"
+    ],
+    "contradicted_by": [],
+    "per_comparator": {
+     "xgboost": "not established",
+     "dst_age": "established",
+     "full": "not established",
+     "full_learned": "not established",
+     "no_curvature": "not established"
+    }
+   },
+   "auroc_intervals": {
+    "xgboost": {
+     "src": {
+      "point": 0.01592049076180102,
+      "lo": -0.018310059601453828,
+      "hi": 0.04948085673676358
+     },
+     "dst": {
+      "point": 0.01592049076180102,
+      "lo": 0.0011377031635180475,
+      "hi": 0.03215677897521135
+     },
+     "batch": {
+      "point": 0.01592049076180102,
+      "lo": -0.0281969954608774,
+      "hi": 0.04540392527476918
+     }
+    },
+    "dst_age": {
+     "src": {
+      "point": 0.1139245672765763,
+      "lo": 0.06806270695557905,
+      "hi": 0.1636191527534989
+     },
+     "dst": {
+      "point": 0.1139245672765763,
+      "lo": 0.09832577499942341,
+      "hi": 0.12953220784923353
+     },
+     "batch": {
+      "point": 0.1139245672765763,
+      "lo": 0.08432894269863321,
+      "hi": 0.16779799987107633
+     }
+    },
+    "full": {
+     "src": {
+      "point": 0.08592377199680745,
+      "lo": 0.04005316310772159,
+      "hi": 0.1306504037077175
+     },
+     "dst": {
+      "point": 0.08592377199680745,
+      "lo": 0.06993024792626763,
+      "hi": 0.10390436160575042
+     },
+     "batch": {
+      "point": 0.08592377199680745,
+      "lo": 0.03242718219018228,
+      "hi": 0.13068274240347016
+     }
+    },
+    "full_learned": {
+     "src": {
+      "point": 0.05659364617020657,
+      "lo": 0.011121743676800442,
+      "hi": 0.1011027699201169
+     },
+     "dst": {
+      "point": 0.05659364617020657,
+      "lo": 0.03874805335954838,
+      "hi": 0.07401429393362664
+     },
+     "batch": {
+      "point": 0.05659364617020657,
+      "lo": 0.02063925056532336,
+      "hi": 0.10264006352998682
+     }
+    },
+    "no_curvature": {
+     "src": {
+      "point": 0.10248808936589471,
+      "lo": 0.04842774976265638,
+      "hi": 0.15471536749087422
+     },
+     "dst": {
+      "point": 0.10248808936589471,
+      "lo": 0.0834370085740782,
+      "hi": 0.12091994768345124
+     },
+     "batch": {
+      "point": 0.10248808936589471,
+      "lo": 0.022637429434816947,
+      "hi": 0.16384685428229778
+     }
+    }
+   },
+   "ap_intervals": {
+    "xgboost": {
+     "src": {
+      "point": 0.00023802415111377415,
+      "lo": -0.0003239080582079257,
+      "hi": 0.0008126715298933158
+     },
+     "dst": {
+      "point": 0.00023802415111377415,
+      "lo": -9.858226947183853e-05,
+      "hi": 0.0006500017504012279
+     },
+     "batch": {
+      "point": 0.00023802415111377415,
+      "lo": -0.00043565846634928385,
+      "hi": 0.0007830109537799896
+     }
+    },
+    "dst_age": {
+     "src": {
+      "point": 0.00113906391506393,
+      "lo": 0.000565117308241757,
+      "hi": 0.0019109983010374935
+     },
+     "dst": {
+      "point": 0.00113906391506393,
+      "lo": 0.0008613345859098107,
+      "hi": 0.0015608767195889844
+     },
+     "batch": {
+      "point": 0.00113906391506393,
+      "lo": 0.0003551854981754106,
+      "hi": 0.0021781836264234983
+     }
+    },
+    "full": {
+     "src": {
+      "point": 0.0009783310030942486,
+      "lo": 0.00027729104136334627,
+      "hi": 0.0017749411589047836
+     },
+     "dst": {
+      "point": 0.0009783310030942486,
+      "lo": 0.000683984916161191,
+      "hi": 0.0013751388940094055
+     },
+     "batch": {
+      "point": 0.0009783310030942486,
+      "lo": -0.00013277180611384978,
+      "hi": 0.0023399238948220314
+     }
+    },
+    "full_learned": {
+     "src": {
+      "point": 0.0008071858313551286,
+      "lo": 0.00013516257645865593,
+      "hi": 0.0016298838690993892
+     },
+     "dst": {
+      "point": 0.0008071858313551286,
+      "lo": 0.0004928937155470599,
+      "hi": 0.0012624973616638085
+     },
+     "batch": {
+      "point": 0.0008071858313551286,
+      "lo": -1.8138674199542286e-05,
+      "hi": 0.00185675310143163
+     }
+    },
+    "no_curvature": {
+     "src": {
+      "point": 0.0010298342927916667,
+      "lo": 0.00026341143428704357,
+      "hi": 0.0018873845240325931
+     },
+     "dst": {
+      "point": 0.0010298342927916667,
+      "lo": 0.0007351159597972825,
+      "hi": 0.0014385438696909573
+     },
+     "batch": {
+      "point": 0.0010298342927916667,
+      "lo": -0.00019132145581232389,
+      "hi": 0.0025347394733637022
+     }
+    }
+   },
+   "comparators": [
+    "xgboost",
+    "dst_age",
+    "full",
+    "full_learned",
+    "no_curvature"
+   ]
+  }
+ },
+ "shares": {
+  "curvature": {
+   "case": "not_established",
+   "sentence": "a share of the curvature features is not established: with s_curvdyn removed as well the gap is U, with s_curvdyn kept it is L, and the part between the two cannot be told apart from the TGN's projection inside s_curvdyn",
+   "upper": {
+    "blatant": {
+     "point": 0.03472564101159026,
+     "lo": 0.02273631353042681,
+     "hi": 0.0462122903182492
+    },
+    "moderate": {
+     "point": 0.011455555187574783,
+     "lo": -0.007622229914725819,
+     "hi": 0.027918297335915925
+    },
+    "subtle": {
+     "point": 0.006305180346110406,
+     "lo": -0.012730889283755549,
+     "hi": 0.027148064256910468
+    }
+   },
+   "lower": {
+    "blatant": {
+     "point": 0.02543900917188735,
+     "lo": 0.013215248117383421,
+     "hi": 0.03724227452210621
+    },
+    "moderate": {
+     "point": 0.012375527953783919,
+     "lo": -0.0074609120862478015,
+     "hi": 0.030488375775914626
+    },
+    "subtle": {
+     "point": 0.013571174929309327,
+     "lo": -0.007400460098156601,
+     "hi": 0.03577207956229875
+    }
+   }
+  },
+  "tgn": {
+   "case": "not_established",
+   "sentence": "a share of the TGN score is not established: with s_curvdyn removed as well the gap is U, with s_curvdyn kept it is L, and the part between the two cannot be told apart from the curvature inside s_curvdyn",
+   "upper": {
+    "blatant": {
+     "point": 0.0072463150593120584,
+     "lo": 0.003801456681036327,
+     "hi": 0.01082843083134629
+    },
+    "moderate": {
+     "point": 0.006413166471589343,
+     "lo": -0.0036832770382439115,
+     "hi": 0.014668970566381159
+    },
+    "subtle": {
+     "point": -0.0092471949868545,
+     "lo": -0.0271603359680631,
+     "hi": 0.010038375511547187
+    }
+   },
+   "lower": {
+    "blatant": {
+     "point": -0.001190477401743421,
+     "lo": -0.005149376010832774,
+     "hi": 0.0032894309371213916
+    },
+    "moderate": {
+     "point": 0.0011327629990318742,
+     "lo": -0.0039607450397332634,
+     "hi": 0.006094622441768608
+    },
+    "subtle": {
+     "point": -0.003394648902604788,
+     "lo": -0.01274286439684887,
+     "hi": 0.0049445795869837
+    }
+   }
+  }
+ },
+ "freeze": {
+  "status": "PASS",
+  "freeze_file": "freeze.json",
+  "post_hoc": false,
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "nthread": 1,
+  "versions": {
+   "xgboost": "3.3.0",
+   "numpy": "2.0.2",
+   "pandas": "2.2.2"
+  },
+  "versions_now": {
+   "xgboost": "3.3.0",
+   "numpy": "2.0.2",
+   "pandas": "2.2.2"
+  }
+ },
+ "notices": {
+  "main": {
+   "rows": 42,
+   "positives": 21
+  },
+  "unseen": {
+   "rows": 21,
+   "positives": 0
+  },
+  "without_flagged": {
+   "rows": 22,
+   "positives": 21
+  },
+  "validation (directions)": {
+   "rows": 25,
+   "positives": 15
+  }
+ },
+ "notices_capped_real": {
+  "rows": 1,
+  "positives": 1
+ },
+ "diagnostics": {
+  "period_drift": "period_drift.csv",
+  "planted_feature_shift": "planted_feature_shift.csv",
+  "nan_gate": {
+   "s_embed": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "s_geom": {
+    "learning": 0.0725659467624316,
+    "test": 0.0714059410833337
+   },
+   "overlap_share": {
+    "learning": 0.0725659467624316,
+    "test": 0.0714059410833337
+   },
+   "forman_f": {
+    "learning": 0.0725659467624316,
+    "test": 0.0714059410833337
+   },
+   "s_curvdyn": {
+    "learning": 0.0725659467624316,
+    "test": 0.0714059410833337
+   },
+   "s_temp": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "cited_age_days": {
+    "learning": 0.0725659467624316,
+    "test": 0.0714059410833337
+   },
+   "in_deg_src": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "out_deg_src": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "in_deg_dst": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "out_deg_dst": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "venue_gini": {
+    "learning": 0.0039823141636740125,
+    "test": 0.0035755376158751956
+   },
+   "burst_z": {
+    "learning": 0.045437494373143136,
+    "test": 0.05371316712051658
+   },
+   "ref_overlap": {
+    "learning": 0.0,
+    "test": 0.0
+   },
+   "emb_cosine": {
+    "learning": 0.018358558324247,
+    "test": 0.017823489114177693
+   },
+   "cited_ref_count": {
+    "learning": 0.0725659467624316,
+    "test": 0.0714059410833337
+   },
+   "citing_ref_count": {
+    "learning": 0.0,
+    "test": 0.0
+   }
+  },
+  "gain_importance": {
+   "s_embed": 2899.568603515625,
+   "s_geom": 2304.70068359375,
+   "overlap_share": 13482.384765625,
+   "forman_f": 1894.4605712890625,
+   "s_curvdyn": 2895.464111328125,
+   "s_temp": 3035.221923828125,
+   "cited_age_days": 5282.62060546875,
+   "in_deg_src": 1298.278564453125,
+   "out_deg_src": 6111.33837890625,
+   "in_deg_dst": 5341.19580078125,
+   "out_deg_dst": 12177.8544921875,
+   "venue_gini": 3001.47021484375,
+   "burst_z": 3830.755126953125,
+   "ref_overlap": 2798.4931640625,
+   "emb_cosine": 1992.947265625,
+   "cited_ref_count": 2794.9814453125
+  },
+  "loso_range": {
+   "age_matched/blatant": [
+    0.8948790588467493,
+    0.9096277507260652
+   ],
+   "age_matched/moderate": [
+    0.8474901696987077,
+    0.8600200288575796
+   ],
+   "age_matched/subtle": [
+    0.8451214105826992,
+    0.8725782460994722
+   ],
+   "plain/blatant": [
+    0.8226961663620163,
+    0.9299324815843146
+   ],
+   "plain/moderate": [
+    0.8954709795835082,
+    0.9357698942532598
+   ],
+   "plain/subtle": [
+    0.8981015145774344,
+    0.9115944330238815
+   ]
+  },
+  "cited_age_nan": {
+   "0": 59715,
+   "1": 59730,
+   "2": 59732
+  }
+ },
+ "amendments": [
+  {
+   "date": "2026-12-23",
+   "commit": "628b101a61bc8a1f12d8d59e2da920d948a25ce2",
+   "what": "src/citecurv/eval/learner/records_real.py: the retraction-notice rule takes its filler words (article, notice, note, notification, statement, to, of, for, on, regarding, re) off as whole words, one at a time, and a citing title matches when any of its forms (after the notice word alone, or after it and any number of leading fillers) equals the cited title as it is or without its notice word and every leading filler; the notice words are unchanged; notice_count_check's message names \"the expected count\" instead of a date. tests/test_learner_notices.py: tests of the whole-word fillers. tests/test_learner_cells_dry_run.py: the wrong-count test follows the new count and message. notebooks/50_eval.ipynb: NOTICE_EXPECTED of the K3b cell becomes the recount's count with the fix (main 42 rows and 21 positives, unseen 0 positives; was 39, 19 and 0). results/s44_s45_2026-11/NOTE.md: the sentence on the citing_ref_count control (the rule takes all 14 of these 14 out; was 12), with the counts of the main and cold-start views (21 of 2,255 and 136 of 1,525) and one sentence on the first count.",
+   "why": "The fillers of the rule of 2026-12-22 carried no word boundary, so a filler took the first letters of the next word ('Retracted: Research on X' lost the 'Re' of 'Research'), and notices whose title starts with such a word stayed in the real-case readings: 2 of the 14 notices the citing_ref_count control ranks among its first 100 citations. The notice rule itself (8f90283, 11e3675) stood before the freeze: K3f ran at 11e3675. This entry is for the filler fix only. In the whole stream the fix takes out 23 more rows, every one a notice of the paper it cites, and puts none back (recount of 2026-12-23, k0-k2-results/notice_recount_output_2.txt). records_real.py is not a pinned file.",
+   "word": "Maor's approval (\"I approve\", typed in Hebrew) on card 2026-12-23-0331-final-project-notice-fix.md, 2026-12-23 13:16:02"
+  }
+ ],
+ "lines": [
+  "claim_1: ESTABLISHED (AP reading: NOT ESTABLISHED); the two readings differ and neither is picked",
+  "claim_2: ESTABLISHED (AP reading: NOT ESTABLISHED); the two readings differ and neither is picked",
+  "claim_3: NOT ESTABLISHED (AP reading: NOT ESTABLISHED); not enough evidence against xgboost",
+  "curvature share: a share of the curvature features is not established: with s_curvdyn removed as well the gap is U, with s_curvdyn kept it is L, and the part between the two cannot be told apart from the TGN's projection inside s_curvdyn",
+  "tgn share: a share of the TGN score is not established: with s_curvdyn removed as well the gap is U, with s_curvdyn kept it is L, and the part between the two cannot be told apart from the curvature inside s_curvdyn",
+  "amendment 2026-12-23 (628b101a61bc8a1f12d8d59e2da920d948a25ce2): src/citecurv/eval/learner/records_real.py: the retraction-notice rule takes its filler words (article, notice, note, notification, statement, to, of, for, on, regarding, re) off as whole words, one at a time, and a citing title matches when any of its forms (after the notice word alone, or after it and any number of leading fillers) equals the cited title as it is or without its notice word and every leading filler; the notice words are unchanged; notice_count_check's message names \"the expected count\" instead of a date. tests/test_learner_notices.py: tests of the whole-word fillers. tests/test_learner_cells_dry_run.py: the wrong-count test follows the new count and message. notebooks/50_eval.ipynb: NOTICE_EXPECTED of the K3b cell becomes the recount's count with the fix (main 42 rows and 21 positives, unseen 0 positives; was 39, 19 and 0). results/s44_s45_2026-11/NOTE.md: the sentence on the citing_ref_count control (the rule takes all 14 of these 14 out; was 12), with the counts of the main and cold-start views (21 of 2,255 and 136 of 1,525) and one sentence on the first count.; why: The fillers of the rule of 2026-12-22 carried no word boundary, so a filler took the first letters of the next word ('Retracted: Research on X' lost the 'Re' of 'Research'), and notices whose title starts with such a word stayed in the real-case readings: 2 of the 14 notices the citing_ref_count control ranks among its first 100 citations. The notice rule itself (8f90283, 11e3675) stood before the freeze: K3f ran at 11e3675. This entry is for the filler fix only. In the whole stream the fix takes out 23 more rows, every one a notice of the paper it cites, and puts none back (recount of 2026-12-23, k0-k2-results/notice_recount_output_2.txt). records_real.py is not a pinned file.; word: Maor's approval (\"I approve\", typed in Hebrew) on card 2026-12-23-0331-final-project-notice-fix.md, 2026-12-23 13:16:02",
+  "retraction notices left out of the real-case readings (citing work a notice about the cited work): main 42 rows (21 positives); unseen 21 rows (0 positives); without_flagged 22 rows (21 positives); validation (directions) 25 rows (15 positives)",
+  "limit: on the real case the direction of the control and tier-1 rows was chosen on validation rows with the retraction notices in",
+  "capped real rows: 1 notices kept in (same rows as the stored methods beside it)",
+  "[matched on text similarity and balanced in cited age] first (first test; not blind for the stored methods) claim_1: ESTABLISHED; covered share blatant 0.863 (1257 of 1457), moderate 0.823 (330 of 401), subtle 0.848 (112 of 132); a method that leans on cited age may be under-rated by about 0.01 (a placebo with an age term read -0.005 to -0.007 on the first test's rows)",
+  "[matched on text similarity and balanced in cited age] first (first test; not blind for the stored methods) claim_2: ESTABLISHED; covered share blatant 0.863 (1257 of 1457), moderate 0.823 (330 of 401), subtle 0.848 (112 of 132); a method that leans on cited age may be under-rated by about 0.01 (a placebo with an age term read -0.005 to -0.007 on the first test's rows)",
+  "[matched on text similarity and balanced in cited age] first (first test; not blind for the stored methods) curvature share: a share of the curvature features is not established: with s_curvdyn removed as well the gap is U, with s_curvdyn kept it is L, and the part between the two cannot be told apart from the TGN's projection inside s_curvdyn",
+  "[matched on text similarity and balanced in cited age] first (first test; not blind for the stored methods) tgn share: the TGN score adds no measurable signal to the combined learner on the planted rings",
+  "[matched on text similarity and balanced in cited age] first blatant: covered share 0.863 (1257 of 1457, 30 cartels, natural rows used 103097); age and text residual z_text + z_age 0.4998, z_text - z_age 0.4983; lost: no_cosine 0, no_age 38, younger_below 154, younger_above 1, older_below 7, older_above 0",
+  "[matched on text similarity and balanced in cited age] first moderate: covered share 0.823 (330 of 401, 29 cartels, natural rows used 31197); age and text residual z_text + z_age 0.4998, z_text - z_age 0.4985; lost: no_cosine 0, no_age 26, younger_below 40, younger_above 0, older_below 5, older_above 0",
+  "[matched on text similarity and balanced in cited age] first subtle: covered share 0.848 (112 of 132, 37 cartels, natural rows used 11036); age and text residual z_text + z_age 0.5005, z_text - z_age 0.4996; lost: no_cosine 0, no_age 8, younger_below 10, younger_above 0, older_below 2, older_above 0",
+  "[matched on text similarity and balanced in cited age] first blatant inj0: covered share 0.904 (416 of 460); lost: no_cosine 0, no_age 9, younger_below 33, younger_above 0, older_below 2, older_above 0",
+  "[matched on text similarity and balanced in cited age] first blatant inj1: covered share 0.925 (543 of 587); lost: no_cosine 0, no_age 19, younger_below 23, younger_above 0, older_below 2, older_above 0",
+  "[matched on text similarity and balanced in cited age] first blatant inj2: covered share 0.727 (298 of 410); lost: no_cosine 0, no_age 10, younger_below 98, younger_above 1, older_below 3, older_above 0",
+  "[matched on text similarity and balanced in cited age] first moderate inj0: covered share 0.768 (116 of 151); lost: no_cosine 0, no_age 5, younger_below 27, younger_above 0, older_below 3, older_above 0",
+  "[matched on text similarity and balanced in cited age] first moderate inj1: covered share 0.943 (133 of 141); lost: no_cosine 0, no_age 5, younger_below 3, younger_above 0, older_below 0, older_above 0",
+  "[matched on text similarity and balanced in cited age] first moderate inj2: covered share 0.743 (81 of 109); lost: no_cosine 0, no_age 16, younger_below 10, younger_above 0, older_below 2, older_above 0",
+  "[matched on text similarity and balanced in cited age] first subtle inj0: covered share 0.841 (37 of 44); lost: no_cosine 0, no_age 1, younger_below 6, younger_above 0, older_below 0, older_above 0",
+  "[matched on text similarity and balanced in cited age] first subtle inj1: covered share 0.762 (32 of 42); lost: no_cosine 0, no_age 4, younger_below 4, younger_above 0, older_below 2, older_above 0",
+  "[matched on text similarity and balanced in cited age] first subtle inj2: covered share 0.935 (43 of 46); lost: no_cosine 0, no_age 3, younger_below 0, younger_above 0, older_below 0, older_above 0",
+  "[matched on text similarity and balanced in cited age] first test only; not blind for the stored methods; fresh and pooled readings follow at stage U",
+  "[matched on text similarity and balanced in cited age] claim_1: not checked: the fresh reading cannot be read",
+  "[matched on text similarity and balanced in cited age] claim_2: not checked: the fresh reading cannot be read",
+  "[matched on text similarity and balanced in cited age] note: text_cosine and dst_age read 0.5 by construction: set by the matching, not a result",
+  "[matched on text similarity and balanced in cited age] note: a method that leans on cited age may be under-rated by about 0.01 (a placebo with an age term read -0.005 to -0.007 on the first test's rows)",
+  "[matched on text similarity and balanced in cited age] note: a result describes the covered planted rows only"
+ ],
+ "matched": {
+  "raw": {
+   "first": {
+    "levels": {
+     "blatant": {
+      "n_planted": 1457,
+      "n_covered": 1257,
+      "coverage": 0.8627316403568978,
+      "n_cartels": 30,
+      "reasons": {
+       "no_cosine": 0,
+       "no_age": 38,
+       "younger_below": 154,
+       "younger_above": 1,
+       "older_below": 7,
+       "older_above": 0
+      },
+      "age_u": 0.5,
+      "natural_rows_used": 103097,
+      "mix_plus": {
+       "mean_u": 0.49982498011137627,
+       "se": 0.0005732950753493117
+      },
+      "mix_minus": {
+       "mean_u": 0.4982975338106604,
+       "se": 0.0008010610593268329
+      },
+      "gate": [
+       true,
+       null
+      ]
+     },
+     "moderate": {
+      "n_planted": 401,
+      "n_covered": 330,
+      "coverage": 0.8229426433915212,
+      "n_cartels": 29,
+      "reasons": {
+       "no_cosine": 0,
+       "no_age": 26,
+       "younger_below": 40,
+       "younger_above": 0,
+       "older_below": 5,
+       "older_above": 0
+      },
+      "age_u": 0.5,
+      "natural_rows_used": 31197,
+      "mix_plus": {
+       "mean_u": 0.4998484848484848,
+       "se": 0.0013585592384537156
+      },
+      "mix_minus": {
+       "mean_u": 0.49854545454545457,
+       "se": 0.001200298047405441
+      },
+      "gate": [
+       true,
+       null
+      ]
+     },
+     "subtle": {
+      "n_planted": 132,
+      "n_covered": 112,
+      "coverage": 0.8484848484848485,
+      "n_cartels": 37,
+      "reasons": {
+       "no_cosine": 0,
+       "no_age": 8,
+       "younger_below": 10,
+       "younger_above": 0,
+       "older_below": 2,
+       "older_above": 0
+      },
+      "age_u": 0.5,
+      "natural_rows_used": 11036,
+      "mix_plus": {
+       "mean_u": 0.5005357142857143,
+       "se": 0.001313691666454274
+      },
+      "mix_minus": {
+       "mean_u": 0.49955357142857143,
+       "se": 0.0019690026751366663
+      },
+      "gate": [
+       true,
+       null
+      ]
+     }
+    },
+    "per_realisation": {
+     "blatant": {
+      "0": {
+       "n_planted": 460,
+       "n_covered": 416,
+       "coverage": 0.9043478260869565,
+       "n_cartels": 10,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 9,
+        "younger_below": 33,
+        "younger_above": 0,
+        "older_below": 2,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 35185,
+       "mix_plus": {
+        "mean_u": 0.5004807692307692,
+        "se": 0.0007784269143529914
+       },
+       "mix_minus": {
+        "mean_u": 0.499110576923077,
+        "se": 0.0008539142326358626
+       },
+       "gate": [
+        true,
+        null
+       ]
+      },
+      "1": {
+       "n_planted": 587,
+       "n_covered": 543,
+       "coverage": 0.9250425894378195,
+       "n_cartels": 10,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 19,
+        "younger_below": 23,
+        "younger_above": 0,
+        "older_below": 2,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 44553,
+       "mix_plus": {
+        "mean_u": 0.5002209944751381,
+        "se": 0.000985135414370096
+       },
+       "mix_minus": {
+        "mean_u": 0.4972007366482505,
+        "se": 0.0015364372497833783
+       },
+       "gate": [
+        true,
+        null
+       ]
+      },
+      "2": {
+       "n_planted": 410,
+       "n_covered": 298,
+       "coverage": 0.7268292682926829,
+       "n_cartels": 10,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 10,
+        "younger_below": 98,
+        "younger_above": 1,
+        "older_below": 3,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 23359,
+       "mix_plus": {
+        "mean_u": 0.49818791946308716,
+        "se": 0.0011163137837225902
+       },
+       "mix_minus": {
+        "mean_u": 0.49916107382550334,
+        "se": 0.001598194328541099
+       },
+       "gate": [
+        true,
+        null
+       ]
+      }
+     },
+     "moderate": {
+      "0": {
+       "n_planted": 151,
+       "n_covered": 116,
+       "coverage": 0.7682119205298014,
+       "n_cartels": 10,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 5,
+        "younger_below": 27,
+        "younger_above": 0,
+        "older_below": 3,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 10518,
+       "mix_plus": {
+        "mean_u": 0.49603448275862067,
+        "se": 0.002786871580255755
+       },
+       "mix_minus": {
+        "mean_u": 0.4986206896551724,
+        "se": 0.0022905993070658904
+       },
+       "gate": [
+        true,
+        null
+       ]
+      },
+      "1": {
+       "n_planted": 141,
+       "n_covered": 133,
+       "coverage": 0.9432624113475178,
+       "n_cartels": 9,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 5,
+        "younger_below": 3,
+        "younger_above": 0,
+        "older_below": 0,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 13027,
+       "mix_plus": {
+        "mean_u": 0.5030075187969926,
+        "se": 0.001424290374922485
+       },
+       "mix_minus": {
+        "mean_u": 0.5000751879699248,
+        "se": 0.0017196329519014101
+       },
+       "gate": [
+        true,
+        null
+       ]
+      },
+      "2": {
+       "n_planted": 109,
+       "n_covered": 81,
+       "coverage": 0.7431192660550459,
+       "n_cartels": 10,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 16,
+        "younger_below": 10,
+        "younger_above": 0,
+        "older_below": 2,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 7652,
+       "mix_plus": {
+        "mean_u": 0.5001234567901235,
+        "se": 0.0018074063063388242
+       },
+       "mix_minus": {
+        "mean_u": 0.49592592592592594,
+        "se": 0.002298287539188623
+       },
+       "gate": [
+        true,
+        null
+       ]
+      }
+     },
+     "subtle": {
+      "0": {
+       "n_planted": 44,
+       "n_covered": 37,
+       "coverage": 0.8409090909090909,
+       "n_cartels": 11,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 1,
+        "younger_below": 6,
+        "younger_above": 0,
+        "older_below": 0,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 3646,
+       "mix_plus": {
+        "mean_u": 0.4986486486486486,
+        "se": 0.002375238725567929
+       },
+       "mix_minus": {
+        "mean_u": 0.49945945945945946,
+        "se": 0.002971629253363881
+       },
+       "gate": [
+        false,
+        "counts"
+       ]
+      },
+      "1": {
+       "n_planted": 42,
+       "n_covered": 32,
+       "coverage": 0.7619047619047619,
+       "n_cartels": 10,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 4,
+        "younger_below": 4,
+        "younger_above": 0,
+        "older_below": 2,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 3128,
+       "mix_plus": {
+        "mean_u": 0.5025,
+        "se": 0.0015811095362103075
+       },
+       "mix_minus": {
+        "mean_u": 0.50125,
+        "se": 0.002632411149427539
+       },
+       "gate": [
+        false,
+        "counts"
+       ]
+      },
+      "2": {
+       "n_planted": 46,
+       "n_covered": 43,
+       "coverage": 0.9347826086956522,
+       "n_cartels": 16,
+       "reasons": {
+        "no_cosine": 0,
+        "no_age": 3,
+        "younger_below": 0,
+        "younger_above": 0,
+        "older_below": 0,
+        "older_above": 0
+       },
+       "age_u": 0.5,
+       "natural_rows_used": 4262,
+       "mix_plus": {
+        "mean_u": 0.5006976744186047,
+        "se": 0.0022804281879510156
+       },
+       "mix_minus": {
+        "mean_u": 0.4983720930232559,
+        "se": 0.004130460018577755
+       },
+       "gate": [
+        true,
+        null
+       ]
+      }
+     }
+    },
+    "claims": {
+     "claim_1": {
+      "full": {
+       "blatant": {
+        "point": 0.21629276054097057,
+        "lo": 0.15577183363196984,
+        "hi": 0.2673543248333816,
+        "se": 0.028595237531891752,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.09612121212121214,
+        "lo": 0.04692226148409894,
+        "hi": 0.1466580255681818,
+        "se": 0.026368824839630992,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.06276785714285715,
+        "lo": -0.004589843749999994,
+        "hi": 0.13060427115987464,
+        "se": 0.03476066549536559,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "no_curvature": {
+       "blatant": {
+        "point": 0.23439140811455847,
+        "lo": 0.18092255096153015,
+        "hi": 0.28663534486177766,
+        "se": 0.028000639880319516,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.13684848484848483,
+        "lo": 0.08202202304279374,
+        "hi": 0.18894623008927008,
+        "se": 0.026827917200578782,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.09008928571428569,
+        "lo": 0.02961769203094081,
+        "hi": 0.1500798483455882,
+        "se": 0.030537812251301952,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "no_temporal": {
+       "blatant": {
+        "point": 0.2454216388225935,
+        "lo": 0.16742362381670436,
+        "hi": 0.3068013771244792,
+        "se": 0.034785243137023344,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.11553030303030302,
+        "lo": 0.05127098950716398,
+        "hi": 0.19045034848724848,
+        "se": 0.0356341398005786,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.15232142857142855,
+        "lo": 0.0606491098872951,
+        "hi": 0.24568941326530616,
+        "se": 0.046463082921307415,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "full_learned": {
+       "blatant": {
+        "point": 0.3784009546539379,
+        "lo": 0.31947732966786574,
+        "hi": 0.42519425146338913,
+        "se": 0.02636564760736778,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.27587878787878783,
+        "lo": 0.20006421065493643,
+        "hi": 0.34982959166641375,
+        "se": 0.03824359860764983,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.2391071428571428,
+        "lo": 0.14718701603982298,
+        "hi": 0.3324117324561403,
+        "se": 0.0473094000247418,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "xgboost": {
+       "blatant": {
+        "point": 0.3453062848050915,
+        "lo": 0.31132108579541956,
+        "hi": 0.3756138780063958,
+        "se": 0.01671726107382218,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.2177272727272727,
+        "lo": 0.16688332850311546,
+        "hi": 0.2686784873949579,
+        "se": 0.02623934912619508,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.11446428571428571,
+        "lo": 0.06833634641873279,
+        "hi": 0.16473831901181527,
+        "se": 0.025183739031845273,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "cola": {
+       "blatant": {
+        "point": 0.34760540970564835,
+        "lo": 0.29587447517798315,
+        "hi": 0.3951999545152868,
+        "se": 0.025897718505962248,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.26766666666666666,
+        "lo": 0.19161146616541355,
+        "hi": 0.33558899576583207,
+        "se": 0.037483428351547894,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.3324553571428571,
+        "lo": 0.258116084302605,
+        "hi": 0.4079506072874493,
+        "se": 0.03894249692696679,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "tier1_venue_gini": {
+       "blatant": {
+        "point": 0.16662291169451074,
+        "lo": 0.1387012223702006,
+        "hi": 0.19139482026755164,
+        "se": 0.01347792472267047,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.06309090909090909,
+        "lo": 0.007081444457158315,
+        "hi": 0.12490053747297619,
+        "se": 0.029647803893664237,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.03495535714285714,
+        "lo": -0.022596404261615854,
+        "hi": 0.08971974825625696,
+        "se": 0.028025179834579677,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "tier1_rank_avg": {
+       "blatant": {
+        "point": 0.3620485282418457,
+        "lo": 0.31668305571543504,
+        "hi": 0.40600637730190264,
+        "se": 0.022968089431398123,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.1295909090909091,
+        "lo": 0.07353225329595726,
+        "hi": 0.17609979078753973,
+        "se": 0.02580831060706468,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.02633928571428571,
+        "lo": -0.021301719235726737,
+        "hi": 0.07276593406593405,
+        "se": 0.023838197729584325,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "tier1_burst_z": {
+       "blatant": {
+        "point": 0.4038345266507558,
+        "lo": 0.3606606432748862,
+        "hi": 0.4488568252415214,
+        "se": 0.022579780239396705,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.4303636363636363,
+        "lo": 0.37625849084645835,
+        "hi": 0.4901831996808567,
+        "se": 0.030052025285947106,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.42459821428571426,
+        "lo": 0.35159021577380944,
+        "hi": 0.49750347222222224,
+        "se": 0.037412403838662976,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "tier1_ref_overlap": {
+       "blatant": {
+        "point": 0.5402227525855211,
+        "lo": 0.4864621500429126,
+        "hi": 0.5832593625871569,
+        "se": 0.025142702578644052,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.26334848484848483,
+        "lo": 0.19572743265646936,
+        "hi": 0.3235484147315191,
+        "se": 0.03302664057423178,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.08138392857142855,
+        "lo": 0.03767447540983605,
+        "hi": 0.1280757927137797,
+        "se": 0.024033033563745324,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "dst_age": {
+       "blatant": {
+        "point": 0.37984884645982503,
+        "lo": 0.35380779765696624,
+        "hi": 0.40114185888087056,
+        "se": 0.012272820170636944,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.347969696969697,
+        "lo": 0.3038562577962578,
+        "hi": 0.3887995060275915,
+        "se": 0.022064143252411784,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.33758928571428576,
+        "lo": 0.29612211807800043,
+        "hi": 0.37927608444187394,
+        "se": 0.021022000239540005,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "coupling_share": {
+       "blatant": {
+        "point": 0.16273667462211616,
+        "lo": 0.13931599926688573,
+        "hi": 0.18708416437181566,
+        "se": 0.01219851191404901,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.18619696969696972,
+        "lo": 0.15329289301858362,
+        "hi": 0.21699644952261232,
+        "se": 0.016656543014106275,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.144375,
+        "lo": 0.09111503623188404,
+        "hi": 0.20183255530973448,
+        "se": 0.028070524555785566,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "cited_ref_count": {
+       "blatant": {
+        "point": 0.15526252983293556,
+        "lo": 0.11749976549856328,
+        "hi": 0.19146338081462605,
+        "se": 0.018701528767583492,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.1538787878787879,
+        "lo": 0.11022298106877548,
+        "hi": 0.19542823508522728,
+        "se": 0.021528926894955988,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.17124999999999999,
+        "lo": 0.10028757261934831,
+        "hi": 0.24650001160739152,
+        "se": 0.03770832526398531,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "citing_ref_count": {
+       "blatant": {
+        "point": 0.2404256165473349,
+        "lo": 0.20327694818037975,
+        "hi": 0.27776682273055975,
+        "se": 0.019020858746506882,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.2090151515151515,
+        "lo": 0.14447385455240114,
+        "hi": 0.2727534116593458,
+        "se": 0.03246416618697878,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.1452232142857143,
+        "lo": 0.07837785503581962,
+        "hi": 0.21114367010309282,
+        "se": 0.03285317593302141,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "text_cosine": {
+       "blatant": {
+        "point": 0.37984884645982503,
+        "lo": 0.35380779765696624,
+        "hi": 0.40114185888087056,
+        "se": 0.012272820170636944,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.347969696969697,
+        "lo": 0.3038562577962578,
+        "hi": 0.3887995060275915,
+        "se": 0.022064143252411784,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.33758928571428576,
+        "lo": 0.29612211807800043,
+        "hi": 0.37927608444187394,
+        "se": 0.021022000239540005,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      }
+     },
+     "claim_2": {
+      "learner_cheap": {
+       "blatant": {
+        "point": 0.12066030230708034,
+        "lo": 0.10075191171803312,
+        "hi": 0.13993439286399387,
+        "se": 0.009958260119504165,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.030242424242424237,
+        "lo": 0.005657654947340042,
+        "hi": 0.05600040650406503,
+        "se": 0.013027555819767764,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.008839285714285713,
+        "lo": -0.019626818366517664,
+        "hi": 0.03869741974197419,
+        "se": 0.014462096913192926,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      }
+     }
+    },
+    "shares": {
+     "curvature": {
+      "upper": {
+       "blatant": {
+        "point": 0.043587907716786,
+        "lo": 0.02686166252529009,
+        "hi": 0.05803178735732586,
+        "se": 0.008298297542376461,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.007999999999999998,
+        "lo": -0.01902184500282327,
+        "hi": 0.034720637150886045,
+        "se": 0.014111337413031803,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": -0.0016071428571428571,
+        "lo": -0.020421736725663713,
+        "hi": 0.018893707482993197,
+        "se": 0.010317246740407114,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "lower": {
+       "blatant": {
+        "point": 0.03390612569610183,
+        "lo": 0.018088005117185366,
+        "hi": 0.04874899592759455,
+        "se": 0.007918121737908105,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.006151515151515151,
+        "lo": -0.01780555880289923,
+        "hi": 0.030682461620256528,
+        "se": 0.01308916711065748,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.004821428571428574,
+        "lo": -0.016250529661016942,
+        "hi": 0.02734571495109455,
+        "se": 0.011330761271202573,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      }
+     },
+     "tgn": {
+      "upper": {
+       "blatant": {
+        "point": 0.0061813842482100236,
+        "lo": -0.0006357998536052111,
+        "hi": 0.012111211560364467,
+        "se": 0.003169292251311486,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": 0.0015454545454545463,
+        "lo": -0.013999469015492247,
+        "hi": 0.01574768852253494,
+        "se": 0.007532266407062696,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": -0.007232142857142854,
+        "lo": -0.03071002885135541,
+        "hi": 0.017482027318475916,
+        "se": 0.012657091294705542,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      },
+      "lower": {
+       "blatant": {
+        "point": 0.0005648369132856011,
+        "lo": -0.004839963291050245,
+        "hi": 0.006583717561515959,
+        "se": 0.0030033112274716416,
+        "n_rows": 1257,
+        "n_clusters": 30
+       },
+       "moderate": {
+        "point": -0.0012121212121212113,
+        "lo": -0.00889292770918528,
+        "hi": 0.006677587681779299,
+        "se": 0.003957051615626705,
+        "n_rows": 330,
+        "n_clusters": 29
+       },
+       "subtle": {
+        "point": 0.0021428571428571417,
+        "lo": -0.009821100917431188,
+        "hi": 0.015843354773433543,
+        "se": 0.006566446054395924,
+        "n_rows": 112,
+        "n_clusters": 37
+       }
+      }
+     }
+    }
+   }
+  },
+  "readings": {
+   "first": {
+    "present": true,
+    "readable": true,
+    "claims": {
+     "claim_1": {
+      "outcome": "established",
+      "failed": [],
+      "contradicted_by": [],
+      "per_comparator": {
+       "full": "established",
+       "no_curvature": "established",
+       "no_temporal": "established",
+       "full_learned": "established",
+       "xgboost": "established",
+       "cola": "established",
+       "tier1_venue_gini": "established",
+       "tier1_rank_avg": "established",
+       "tier1_burst_z": "established",
+       "tier1_ref_overlap": "established",
+       "dst_age": "established",
+       "coupling_share": "established",
+       "cited_ref_count": "established",
+       "citing_ref_count": "established",
+       "text_cosine": "established"
+      }
+     },
+     "claim_2": {
+      "outcome": "established",
+      "failed": [],
+      "contradicted_by": [],
+      "per_comparator": {
+       "learner_cheap": "established"
+      }
+     }
+    },
+    "shares": {
+     "curvature": "not_established",
+     "tgn": "null"
+    }
+   },
+   "fresh": {
+    "present": false,
+    "readable": false,
+    "why": "not computed"
+   },
+   "pooled": {
+    "present": false,
+    "readable": false,
+    "why": "not computed"
+   },
+   "evidence_against": [],
+   "consistent": {
+    "claim_1": "not checked: the fresh reading cannot be read",
+    "claim_2": "not checked: the fresh reading cannot be read"
+   },
+   "breaking": {
+    "claim_1": [],
+    "claim_2": []
+   },
+   "label": "first test only; not blind for the stored methods; fresh and pooled readings follow at stage U"
+  }
+ }
+}

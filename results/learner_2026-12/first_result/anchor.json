@@ -1,0 +1,10 @@
+{
+ "status": "PASS",
+ "value": {
+  "main_rows": 24,
+  "delta_rows": 12,
+  "n_differs": 0,
+  "differs": []
+ },
+ "rule": "the C0 run reproduces D4's rows of full and of full - dst_age (same rows, views, draws, seed)"
+}
