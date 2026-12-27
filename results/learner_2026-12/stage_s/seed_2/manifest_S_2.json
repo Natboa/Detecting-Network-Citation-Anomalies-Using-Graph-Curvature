@@ -1,0 +1,36 @@
+{
+ "files": {
+  "eval/learner/seed_2/tables/inj0.parquet": "61ac183a5c97f1a577235fdfd981598b7069804eef72f45f6ab2e95593d7c066",
+  "eval/learner/seed_2/tables/inj0.code.json": "992e189c3e12b7bc993d555670a0119c1c0e790f3e79a7b2878f8648a5ef5b4d",
+  "eval/learner/seed_2/tables/inj1.parquet": "05476fa9a1a715bdf890fcc52f640bfc03904a7620b802e6baeff1b22c5fcff5",
+  "eval/learner/seed_2/tables/inj1.code.json": "992e189c3e12b7bc993d555670a0119c1c0e790f3e79a7b2878f8648a5ef5b4d",
+  "eval/learner/seed_2/tables/inj2.parquet": "712a01455b5e5f8b0327766f581f941a563ae9cd3417100d49b7e191e8befa7a",
+  "eval/learner/seed_2/tables/inj2.code.json": "992e189c3e12b7bc993d555670a0119c1c0e790f3e79a7b2878f8648a5ef5b4d",
+  "eval/learner/seed_2/tables/natural.parquet": "bd92022afea31358e317850ea9f4fa35b296b9d570dc71489c1a478112c951c5",
+  "eval/learner/seed_2/tables/natural.code.json": "992e189c3e12b7bc993d555670a0119c1c0e790f3e79a7b2878f8648a5ef5b4d",
+  "eval/learner/seed_2/records/seed_points.csv": "33de3193348d784a83aa21ab218ca175a3a664e93af9539e4bb94c80d26d3a14",
+  "eval/learner/seed_2/records/summary.json": "0abdcacd89df1100fcf7fe25979855e8e9f6dcb9a6623ae1423ea7d418856007",
+  "eval/learner/seed_2/spec_S2.json": "4314c58b88e612f066e1f29d29fb666bf40ca661e2a12db6c21fe9a4ce6afd30",
+  "eval/learner/seed_2/gates_S2.json": "75e1da56f9c4a3934fb9a5fb64eb29180c90ca43dc8a5aa48bafe523afd8a88f"
+ },
+ "commit": "996dc3529fa70fd87a7902238384716d044d0eb3",
+ "written_utc": "2026-12-27 12:26:16",
+ "step": "S2",
+ "seed": 2,
+ "host": "0b9ba271",
+ "gates": {
+  "inj0_calibration_full": "PASS",
+  "inj0_calibration_no_curvature": "PASS",
+  "inj1_calibration_full": "PASS",
+  "inj1_calibration_no_curvature": "PASS",
+  "inj2_calibration_full": "PASS",
+  "inj2_calibration_no_curvature": "PASS"
+ },
+ "cross_host": "PASS",
+ "n_records": 1,
+ "reading_part": {
+  "note": "the model cells, gates and cross-host check ran on host 0b9ba271, in a runtime lost after gates_S2.json (no inj2 table and no error file on Drive); the four tables, spec_S2.json and run_learner ran in this runtime with cell 62's own lines (no TGN set, no model cell, no new base cell)",
+  "first_runtime_host": "0b9ba271",
+  "second_runtime_host": "5992219f"
+ }
+}

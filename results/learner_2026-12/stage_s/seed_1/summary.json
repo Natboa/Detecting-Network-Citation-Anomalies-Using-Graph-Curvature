@@ -1,0 +1,63 @@
+{
+ "stage": "S",
+ "tgn_seed": 1,
+ "stability": {
+  "claim_1": {
+   "outcome_seed0": "established",
+   "stability": "stable",
+   "breaking": [],
+   "n_sign_differs": 0,
+   "n_cells": 42
+  },
+  "claim_2": {
+   "outcome_seed0": "established",
+   "stability": "stable",
+   "breaking": [],
+   "n_sign_differs": 0,
+   "n_cells": 3
+  },
+  "claim_3": {
+   "outcome_seed0": "not established",
+   "stability": "not applicable",
+   "breaking": [],
+   "n_sign_differs": 0,
+   "n_cells": 4
+  }
+ },
+ "n_points": 62,
+ "freeze": {
+  "status": "PASS",
+  "freeze_file": "freeze.json",
+  "post_hoc": false,
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "nthread": 1,
+  "versions": {
+   "xgboost": "3.3.0",
+   "numpy": "2.0.2",
+   "pandas": "2.2.2"
+  },
+  "versions_now": {
+   "xgboost": "3.3.0",
+   "numpy": "2.0.2",
+   "pandas": "2.2.2"
+  }
+ },
+ "note": "points only: no interval is computed on a further seed; a point is the difference of the two sides' AUROC means over the realisations, read against seed 0's lower bound from cartel_delta's paired, cartel-clustered delta (two estimators of one difference)",
+ "lines": [
+  "claim_1: stable (seed 1)",
+  "claim_2: stable (seed 1)",
+  "claim_3: not applicable (seed 1)",
+  "retraction notices left out of the real-case readings (citing work a notice about the cited work): unseen 21 rows (0 positives); validation (directions) 25 rows (15 positives)",
+  "limit: on the real case the direction of the control and tier-1 rows was chosen on validation rows with the retraction notices in"
+ ],
+ "notices": {
+  "unseen": {
+   "rows": 21,
+   "positives": 0
+  },
+  "validation (directions)": {
+   "rows": 25,
+   "positives": 15
+  }
+ }
+}

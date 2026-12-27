@@ -1,0 +1,118 @@
+{
+ "base": "/content/drive/MyDrive/citecurv/full/eval/learner/base/host_0b9ba271/runs/full_0",
+ "stored": [
+  "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_166b3261/runs/full_0",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_c364c519/runs/full_0",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_db2fa404/runs/full_0",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_e1cb8f6c/runs/full_0"
+ ],
+ "host": "0b9ba271",
+ "status": "PASS",
+ "tolerance": {
+  "s_embed": 0.0,
+  "s_geom": 0.0,
+  "s_temp": 0.0,
+  "s_curvdyn": 0.0
+ },
+ "this_host": {
+  "s_embed": 0.0,
+  "s_geom": 0.0,
+  "s_temp": 0.0,
+  "s_curvdyn": 0.0
+ },
+ "per_stored_run": {
+  "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_166b3261/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_c364c519/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_db2fa404/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_e1cb8f6c/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  }
+ },
+ "stored_spread": {
+  "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_166b3261/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_c364c519/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_db2fa404/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/matrix/real_orcdir/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_e1cb8f6c/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_166b3261/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_c364c519/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_166b3261/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_db2fa404/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_166b3261/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_e1cb8f6c/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_c364c519/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_db2fa404/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_c364c519/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_e1cb8f6c/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  },
+  "/content/drive/MyDrive/citecurv/full/eval/s45/base/host_db2fa404/runs/full_0 | /content/drive/MyDrive/citecurv/full/eval/s45/base/host_e1cb8f6c/runs/full_0": {
+   "s_embed": 0.0,
+   "s_geom": 0.0,
+   "s_temp": 0.0,
+   "s_curvdyn": 0.0
+  }
+ }
+}

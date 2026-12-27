@@ -1,0 +1,56 @@
+{
+ "inj0_calibration_full": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/inj0/runs/full_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/base/host_0b9ba271/runs/full_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "inj0_calibration_no_curvature": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/inj0/runs/no_curvature_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/base/host_0b9ba271/runs/no_curvature_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "inj1_calibration_full": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/inj1/runs/full_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/base/host_0b9ba271/runs/full_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "inj1_calibration_no_curvature": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/inj1/runs/no_curvature_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/base/host_0b9ba271/runs/no_curvature_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "inj2_calibration_full": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/inj2/runs/full_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/base/host_0b9ba271/runs/full_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "inj2_calibration_no_curvature": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/inj2/runs/no_curvature_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/seed_2/base/host_0b9ba271/runs/no_curvature_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ }
+}
