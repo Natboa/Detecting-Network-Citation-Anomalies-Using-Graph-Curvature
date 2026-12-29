@@ -1,0 +1,122 @@
+{
+ "kind": "report",
+ "method": "learner_full - no_curvature",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "no_curvature"
+ ],
+ "scope": "scored",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "age_matched/subtle": {
+   "primary": {
+    "ap": {
+     "delta": -0.003452589705363374,
+     "lo": -0.019264413847772877,
+     "hi": 0.0017366669289448757,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.011102212542803112,
+      "4": -0.00022578760519903094,
+      "5": -0.0006950790997794785
+     }
+    },
+    "auroc": {
+     "delta": -0.017235326605747482,
+     "lo": -0.06280316808172162,
+     "hi": 0.023485472217830313,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.014431075419268469,
+      "4": -0.03379084053099546,
+      "5": 0.00020093907626828056
+     }
+    },
+    "n_clusters": 46,
+    "n_left_out": 14,
+    "n_pos": 149,
+    "n_rows": 963793,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": -0.0004625549183796592,
+     "lo": -0.009260462144963883,
+     "hi": 0.003354185847588777,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.0026077754846159256,
+      "4": 0.0005030148473870656,
+      "5": 0.0002379525201050352
+     }
+    },
+    "auroc": {
+     "delta": 0.12149822067714576,
+     "lo": 0.07281037933140692,
+     "hi": 0.16530086444071843,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.09912925712957732,
+      "4": 0.11380285525193523,
+      "5": 0.1501190942619577
+     }
+    },
+    "n_clusters": 46,
+    "n_left_out": 14,
+    "n_pos": 149,
+    "n_rows": 2498872,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__lolo_subtle.json": "c5267b515ca3a662688de789ca5ae214458a05bc2006c18c6b5574ee06616eef",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/no_curvature_0/scores.parquet": "2dadd2002d30b57b3ce2e56edd96a16c3fa3135216c49b9fdf3b09f4e9b1a60d",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/no_curvature_0/scores.parquet": "925e4d5e43faafc5dd3fa08ec6aca42425cd1b9a48595776a6af2efa856a91e5",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/no_curvature_0/scores.parquet": "bf04baea0243d53495adb3268b810a43b3eadfbdee6f194e826173f6af559c72",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "lolo_subtle",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "no_curvature"
+  ],
+  "group": "age_matched/subtle",
+  "realisations": [
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_main_learner_full__no_curvature__age_matched/subtle",
+ "made_at": "2026-12-28T06:37:08.130082+00:00"
+}

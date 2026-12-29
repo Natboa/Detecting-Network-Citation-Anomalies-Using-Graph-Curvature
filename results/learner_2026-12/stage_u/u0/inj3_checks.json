@@ -1,0 +1,179 @@
+{
+ "r": 3,
+ "checks": {
+  "groups": {
+   "age_matched/blatant": {
+    "n_planted": 725,
+    "n_scored": 571,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.6782860861513375,
+     "cited_ref_count": 0.6322163741270878,
+     "citing_ref_count": 0.6239332342109678,
+     "dst_age": 0.5288787918329948,
+     "ref_known": 0.46004669616798427
+    },
+    "controls_all": {
+     "coupling_share": 0.6422251597006295,
+     "cited_ref_count": 0.6162421799120422,
+     "citing_ref_count": 0.6382738115055708,
+     "dst_age": 0.7008504596725325,
+     "ref_known": 0.4841447866865977
+    },
+    "dst_age_auroc_primary": 0.5288787918329948,
+    "ks_age_primary": 0.13597252006605803,
+    "dst_age_se_primary": 0.051068107976524224,
+    "share_recipients_dated_jan1": 0.011235955056179775,
+    "share_of_draws_above_cap": 0.39246425171101007
+   },
+   "age_matched/moderate": {
+    "n_planted": 173,
+    "n_scored": 109,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.681827268370038,
+     "cited_ref_count": 0.5894969895990153,
+     "citing_ref_count": 0.6720017042263574,
+     "dst_age": 0.4123757086221921,
+     "ref_known": 0.46125172838251216
+    },
+    "controls_all": {
+     "coupling_share": 0.6455267907219235,
+     "cited_ref_count": 0.5722225236626515,
+     "citing_ref_count": 0.6858556594397848,
+     "dst_age": 0.6384616071774163,
+     "ref_known": 0.4853498189011256
+    },
+    "dst_age_auroc_primary": 0.4123757086221921,
+    "ks_age_primary": 0.16163467948117236,
+    "dst_age_se_primary": 0.04879012700962372,
+    "share_recipients_dated_jan1": 0.07017543859649122,
+    "share_of_draws_above_cap": 0.395604360400673
+   },
+   "age_matched/subtle": {
+    "n_planted": 139,
+    "n_scored": 46,
+    "n_cartels": 20,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.7012724818068474,
+     "cited_ref_count": 0.5248462771157937,
+     "citing_ref_count": 0.6308455269608424,
+     "dst_age": 0.5923409341906197,
+     "ref_known": 0.4899713135440598
+    },
+    "controls_all": {
+     "coupling_share": 0.6615723646385456,
+     "cited_ref_count": 0.5139239461649697,
+     "citing_ref_count": 0.6455472917999748,
+     "dst_age": 0.7634827960865588,
+     "ref_known": 0.5140694040626733
+    },
+    "dst_age_auroc_primary": 0.5923409341906197,
+    "ks_age_primary": 0.2299879382339035,
+    "dst_age_se_primary": 0.041857380602506274,
+    "share_recipients_dated_jan1": 0.0967741935483871,
+    "share_of_draws_above_cap": 0.38945548811038627
+   },
+   "plain/blatant": {
+    "n_planted": 955,
+    "n_scored": 497,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.46017113988095015,
+     "cited_ref_count": 0.6299324108557086,
+     "citing_ref_count": 0.5410179509604661,
+     "dst_age": 0.9991034908710378,
+     "ref_known": 0.5117104439788425
+    },
+    "controls_all": {
+     "coupling_share": 0.4217093226206399,
+     "cited_ref_count": 0.6109337758616213,
+     "citing_ref_count": 0.5585150447312173,
+     "dst_age": 0.9983104562768772,
+     "ref_known": 0.5358085344974559
+    },
+    "dst_age_auroc_primary": 0.9991034908710378,
+    "ks_age_primary": 0.9984714002409646
+   },
+   "plain/moderate": {
+    "n_planted": 257,
+    "n_scored": 40,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.6477508024370425,
+     "cited_ref_count": 0.7513384587604955,
+     "citing_ref_count": 0.6294847357950742,
+     "dst_age": 0.9979830888922788,
+     "ref_known": 0.5117104439788425
+    },
+    "controls_all": {
+     "coupling_share": 0.6094187251321284,
+     "cited_ref_count": 0.7294417590544866,
+     "citing_ref_count": 0.6440914117147035,
+     "dst_age": 0.9976184473083268,
+     "ref_known": 0.5358085344974559
+    },
+    "dst_age_auroc_primary": 0.9979830888922788,
+    "ks_age_primary": 0.9956570332711724
+   },
+   "plain/subtle": {
+    "n_planted": 344,
+    "n_scored": 14,
+    "n_cartels": 50,
+    "short": true,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.6189226818497792,
+     "cited_ref_count": 0.4689529024938369,
+     "citing_ref_count": 0.511772041612426,
+     "dst_age": 0.7828835742460516,
+     "ref_known": 0.4045675868359853
+    },
+    "controls_all": {
+     "coupling_share": 0.5908618729625883,
+     "cited_ref_count": 0.46551583671136754,
+     "citing_ref_count": 0.5303083161558708,
+     "dst_age": 0.7893588149797763,
+     "ref_known": 0.42866567735459876
+    },
+    "dst_age_auroc_primary": 0.7828835742460516,
+    "ks_age_primary": 0.9816350102269862
+   }
+  },
+  "age_band": [
+   0.4,
+   0.6
+  ],
+  "age_backstop": [
+   0.3,
+   0.7
+  ],
+  "directions": {
+   "coupling_share": 1,
+   "cited_ref_count": -1,
+   "citing_ref_count": -1,
+   "dst_age": 1,
+   "ref_known": 1
+  },
+  "rows": "scored test rows (not cold at k); retraction-labelled rows dropped from the negatives"
+ },
+ "stop_reasons": [],
+ "noted": [],
+ "files": {
+  "truth.parquet": "167acd52b6c88285b67a1734e95d63cdd26951dae1051fa36586dbfec47246a8",
+  "cartels.parquet": "c1e0b6a1a6f0617d2fe5a7e3d457100395b73146bf6145ef3c157edf08eea627",
+  "planted_events.parquet": "f11a73fd3ccfdd97143afaf91e3d7e4ccc3aa376d10f14bdfb96ccd73477d454",
+  "members.parquet": "ca22fb42ffd05dfcb2325a591043ead881f30d12285a48f706a03175613051b4"
+ },
+ "planted_sha256": "f11a73fd3ccfdd97143afaf91e3d7e4ccc3aa376d10f14bdfb96ccd73477d454"
+}

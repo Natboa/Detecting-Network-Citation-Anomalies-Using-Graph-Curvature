@@ -1,0 +1,23 @@
+{
+ "python": "3.13.18",
+ "torch": "2.14.1+cu130",
+ "cuda": "13.0",
+ "gpu": "NVIDIA L4",
+ "tgn_seed": 0,
+ "same_stack": false,
+ "drift_tol": {
+  "p_link": 1e-12,
+  "z_src": 1e-12,
+  "z_dst": 1e-12
+ },
+ "cross_stack_max": {
+  "p_link": 0.0,
+  "z_src": 0.0,
+  "z_dst": 0.0
+ },
+ "gated": [
+  "p_link",
+  "z_src",
+  "z_dst"
+ ]
+}

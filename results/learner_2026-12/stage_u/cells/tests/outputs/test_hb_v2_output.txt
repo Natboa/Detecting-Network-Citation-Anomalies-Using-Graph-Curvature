@@ -1,0 +1,38 @@
+PASS  c68 text: run_pygod is called once, at line 147                                                                  
+PASS  c68 text: orig is assigned at 63 and 164 only                                                                    
+PASS  c68 text: every read of orig is before line 147 (lines 66, 82, 82)                                               
+PASS  c68 text: line 147 sits in the `for r in RS` loop (74 to 163); 164 is after it                                   
+PASS  c68 text: the loop reads orig only at line 82, before CoLA (so a second realisation would need it)               
+PASS  c68 text: no function, lambda or class in the cell, and no globals()/eval (no hidden later read)                 
+PASS  side cell: the X2 release refuses at its start unless STEP is X2                                                 
+PASS  side cell: the release is installed only under `if STEP == "X2"`                                                 
+PASS  X2: side cell wraps run_pygod, keeping the original as __wrapped__                                               
+PASS  X2: cell 68's line 82 still read orig (before CoLA)                                                              
+PASS  X2: orig is None when CoLA's child starts                                                                        
+PASS  X2: orig's arrays are freed when the child starts (weak references dead)                                         
+PASS  X2: the original is called once and its result object comes back unchanged                                       
+PASS  X2: one printed line of MemAvailable before and after                                                            
+PASS  X2: the same line in the heartbeat file                                                                          
+PASS  X2: cell 68 goes on to frames.json and its manifest, then cancels the watchdog                                   
+PASS  X2: no score in the output                                                                                       
+PASS  X2: a second run leaves the wrapper as it is (no double wrap)                                                    
+PASS  X2: RS of two refuses, orig kept, the child not started                                                          
+PASS  X2: RS not defined refuses too                                                                                   
+PASS  X2: no orig held (continue cell) -> no refusal, the child runs once, its result unchanged, one line              
+PASS  U0: run_pygod left as it is, heartbeat and watcher started                                                       
+PASS  X1: run_pygod left as it is, heartbeat and watcher started                                                       
+PASS  X3: run_pygod left as it is, heartbeat and watcher started                                                       
+PASS  unknown step refuses before anything starts                                                                      
+PASS  watcher start: python -I -c <the cell's source>, the kernel's pid                                                
+PASS  watcher start: its file is u/watch_X1_<stamp>.txt, beside the heartbeat                                          
+PASS  watcher start: mount /content/drive, /proc, /content, every 60 s, 10 checks, 30 h                                
+PASS  watcher start: own session, cwd /, no pipes, fds closed, not waited for                                          
+PASS  watcher: lines while mounted, step and pid named                                                                 
+PASS  watcher: alive True, then alive False after the kernel's /proc entry is gone                                     
+PASS  watcher: Dirty 2.0, Writeback 0.5, Shmem 1.0 GB, largest other process drivefs pid 77 25.0 GB (kernel left out)  
+PASS  watcher: MemAvailable 40.0 GB and oom_kill 3 read from /proc                                                     
+PASS  watcher: the file is not held open between lines (renamed 10 or more times of 12)                                
+PASS  watcher: ends by its hours cap with code 0                                                                       
+PASS  watcher: no mount, no file, ends after 3 checks with code 0                                                      
+
+36 of 36 PASS

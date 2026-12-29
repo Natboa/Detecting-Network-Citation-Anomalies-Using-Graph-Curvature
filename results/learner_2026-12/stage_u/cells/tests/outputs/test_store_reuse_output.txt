@@ -1,0 +1,7 @@
+PASS first pass makes every record | 33 of 33
+PASS second pass, inputs untouched: every record reused | made 0 of 33
+PASS pandas writes the same frame to the same parquet bytes (this laptop's pandas and pyarrow) | f3e760c449f9 / f3e760c449f9
+PASS table rewritten with the same bytes: every record reused | made 0
+PASS table inj4 with other bytes: its 9 injection records and the 6 interval records that read it are made again, the rest reused | made 15 of 33
+PASS other settings (n_draws): every record made again | made 33 of 33
+TOTAL 6 of 6

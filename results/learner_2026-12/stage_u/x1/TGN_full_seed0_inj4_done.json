@@ -1,0 +1,36 @@
+{
+ "r": 4,
+ "tgn_seed": 0,
+ "planted_sha256": "cc7e2476cf6c474fbeec6e3bfec3186566428aa20c130cd7c5244b841050e42b",
+ "scores_sha256": "1cad4778e385bca87a9bd1be4acd5357534a681e5a62e20af5c1479bbedabb20",
+ "embeddings_sha256": "b48631d0a87615de47304d813b251c064044acd0b82037f04bb44cd77304eaa8",
+ "p_link_check": null,
+ "stack": {
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "gpu": "NVIDIA L4",
+  "tgn_seed": 0,
+  "same_stack": false,
+  "drift_tol": {
+   "p_link": 1e-12,
+   "z_src": 1e-12,
+   "z_dst": 1e-12
+  },
+  "cross_stack_max": {
+   "p_link": 0.0,
+   "z_src": 0.0,
+   "z_dst": 0.0
+  },
+  "gated": [
+   "p_link",
+   "z_src",
+   "z_dst"
+  ]
+ },
+ "infer_kw": {
+  "batch_size": 200,
+  "max_batch_size": null
+ },
+ "seconds": 1262.2557451725006
+}

@@ -1,0 +1,41 @@
+PASS good: no refusal
+PASS good: no marker printed
+PASS good: one download of the zip
+PASS good: zip holds exactly the files to copy and COPY_LIST.txt
+PASS good: no feature table and no runs file in the zip
+PASS good: every member's bytes equal Drive's
+PASS good: one FILE line per file
+PASS good: records, tables, spec EQUAL to manifest_X3
+PASS good: gates and frames EQUAL to manifest_X2
+PASS good: manifests, heartbeat, watch, cross_host, opened, same_as_stored NOT LISTED
+PASS good: ZIP line sha256 equals the zip file
+PASS good: the tables were checked on Drive
+PASS verify: good zip ALL EQUAL, exit 0
+PASS verify: prints no marker
+PASS verify: a wrong page sha256 fails
+PASS verify: a non-empty folder refuses
+PASS verify: a changed member fails
+PASS refuses: second run, zip exists
+PASS good: Drive unchanged by two runs
+PASS good: download=False asks no download
+PASS refuses: no manifest_X3
+PASS refuses: manifest of another step
+PASS refuses: manifest of another stage
+PASS refuses: a listed record differs
+PASS refuses: a listed feature table differs
+PASS refuses: a listed feature table missing
+PASS refuses: spec_X3.json differs
+PASS refuses: a record not in the manifest
+PASS refuses: a report table not in the manifest
+PASS refuses: a .tmp under records
+PASS refuses: manifest_X2 of inj4 missing
+PASS refuses: gates_X2 of inj5 missing
+PASS refuses: same_as_stored missing
+PASS refuses: opened.json missing
+PASS refuses: frames.json differs from manifest_X2
+PASS refuses: zip exists already
+PASS refuses: files larger than max_bytes
+PASS setup: the stub zip is larger than its files
+PASS refuses: zip larger than max_bytes, files not
+PASS default limit is 10_000_000 bytes
+TOTAL 40 of 40 PASS

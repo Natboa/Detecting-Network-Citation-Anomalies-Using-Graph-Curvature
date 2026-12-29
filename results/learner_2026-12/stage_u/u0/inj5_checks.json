@@ -1,0 +1,183 @@
+{
+ "r": 5,
+ "checks": {
+  "groups": {
+   "age_matched/blatant": {
+    "n_planted": 470,
+    "n_scored": 358,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.7215532585126684,
+     "cited_ref_count": 0.6461458820348904,
+     "citing_ref_count": 0.6283745059290257,
+     "dst_age": 0.6460426424152812,
+     "ref_known": 0.48237598297214135
+    },
+    "controls_all": {
+     "coupling_share": 0.6814561083640335,
+     "cited_ref_count": 0.6265531529729492,
+     "citing_ref_count": 0.6437802853682961,
+     "dst_age": 0.7839162487595693,
+     "ref_known": 0.5064769096763759
+    },
+    "dst_age_auroc_primary": 0.6460426424152812,
+    "ks_age_primary": 0.2601684155428082,
+    "dst_age_se_primary": 0.032588624252813454,
+    "share_recipients_dated_jan1": 0.0136986301369863,
+    "share_of_draws_above_cap": 0.3985753222439636
+   },
+   "age_matched/moderate": {
+    "n_planted": 212,
+    "n_scored": 126,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.6988106677830662,
+     "cited_ref_count": 0.6447534334278062,
+     "citing_ref_count": 0.47509501651522235,
+     "dst_age": 0.5004906855845793,
+     "ref_known": 0.48789606810116504
+    },
+    "controls_all": {
+     "coupling_share": 0.658241099003393,
+     "cited_ref_count": 0.6250932405590128,
+     "citing_ref_count": 0.4934891309441529,
+     "dst_age": 0.7082492927191075,
+     "ref_known": 0.5119969948053996
+    },
+    "dst_age_auroc_primary": 0.5004906855845793,
+    "ks_age_primary": 0.09567265693710991,
+    "dst_age_se_primary": 0.05874768505731775,
+    "share_recipients_dated_jan1": 0.016129032258064516,
+    "share_of_draws_above_cap": 0.40189226627301583
+   },
+   "age_matched/subtle": {
+    "n_planted": 114,
+    "n_scored": 45,
+    "n_cartels": 20,
+    "short": false,
+    "cartels_with_0_events": 1,
+    "controls_primary": {
+     "coupling_share": 0.6312828138803968,
+     "cited_ref_count": 0.6136429642266872,
+     "citing_ref_count": 0.6487518186214383,
+     "dst_age": 0.5106961921543478,
+     "ref_known": 0.46726114746624436
+    },
+    "controls_all": {
+     "coupling_share": 0.5909798252786126,
+     "cited_ref_count": 0.5910788626127793,
+     "citing_ref_count": 0.6611908785868184,
+     "dst_age": 0.6987619132614913,
+     "ref_known": 0.49136207417047895
+    },
+    "dst_age_auroc_primary": 0.5106961921543478,
+    "ks_age_primary": 0.1646586595436894,
+    "dst_age_se_primary": 0.03577981650637584,
+    "share_recipients_dated_jan1": 0.1111111111111111,
+    "share_of_draws_above_cap": 0.38930940674306463
+   },
+   "plain/blatant": {
+    "n_planted": 1082,
+    "n_scored": 581,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.486289482005696,
+     "cited_ref_count": 0.6969091907961434,
+     "citing_ref_count": 0.556926853242765,
+     "dst_age": 0.9990358088253978,
+     "ref_known": 0.5117055919106889
+    },
+    "controls_all": {
+     "coupling_share": 0.45198025995124924,
+     "cited_ref_count": 0.6704782290544111,
+     "citing_ref_count": 0.5745999546655505,
+     "dst_age": 0.9982687927997664,
+     "ref_known": 0.5358065186149233
+    },
+    "dst_age_auroc_primary": 0.9990358088253978,
+    "ks_age_primary": 0.9984683108457291
+   },
+   "plain/moderate": {
+    "n_planted": 249,
+    "n_scored": 49,
+    "n_cartels": 10,
+    "short": false,
+    "cartels_with_0_events": 0,
+    "controls_primary": {
+     "coupling_share": 0.700786321738842,
+     "cited_ref_count": 0.6966858384066672,
+     "citing_ref_count": 0.631904339188713,
+     "dst_age": 0.9977239726888159,
+     "ref_known": 0.5117055919106889
+    },
+    "controls_all": {
+     "coupling_share": 0.6592978641342299,
+     "cited_ref_count": 0.66909325913178,
+     "citing_ref_count": 0.6462404737692374,
+     "dst_age": 0.9974651603188763,
+     "ref_known": 0.5358065186149233
+    },
+    "dst_age_auroc_primary": 0.9977239726888159,
+    "ks_age_primary": 0.9954952150279875
+   },
+   "plain/subtle": {
+    "n_planted": 285,
+    "n_scored": 13,
+    "n_cartels": 50,
+    "short": true,
+    "cartels_with_0_events": 1,
+    "controls_primary": {
+     "coupling_share": 0.7698222752049796,
+     "cited_ref_count": 0.6888815077032278,
+     "citing_ref_count": 0.8126492235466315,
+     "dst_age": 0.9937582948535149,
+     "ref_known": 0.5117055919106889
+    },
+    "controls_all": {
+     "coupling_share": 0.7250350048315487,
+     "cited_ref_count": 0.6562166281192535,
+     "citing_ref_count": 0.8194918520314993,
+     "dst_age": 0.9952778918617842,
+     "ref_known": 0.5358065186149233
+    },
+    "dst_age_auroc_primary": 0.9937582948535149,
+    "ks_age_primary": 0.9879177121794194
+   }
+  },
+  "age_band": [
+   0.4,
+   0.6
+  ],
+  "age_backstop": [
+   0.3,
+   0.7
+  ],
+  "directions": {
+   "coupling_share": 1,
+   "cited_ref_count": -1,
+   "citing_ref_count": -1,
+   "dst_age": 1,
+   "ref_known": 1
+  },
+  "rows": "scored test rows (not cold at k); retraction-labelled rows dropped from the negatives"
+ },
+ "stop_reasons": [],
+ "noted": [
+  "age_matched/blatant: dst_age AUROC 0.646 on the primary view, outside [0.40, 0.60]; interval [0.581, 0.711] overlaps the band (noted, G28)",
+  "age_matched/subtle: 1 cartels with 0 events (noted, G27: an empty cartel plants nothing)",
+  "plain/subtle: 1 cartels with 0 events (noted, G27: an empty cartel plants nothing)"
+ ],
+ "files": {
+  "truth.parquet": "4d3f1a70d48603d7edb049d392da9259f771a3e011027172b3eec653dc1c1de8",
+  "cartels.parquet": "d5899bcd8f0a65cea0647ec28aa6c49e5707864a0287cff76d67b5f22f9c02b4",
+  "planted_events.parquet": "cc8eecacea4829d2a00ebf4364a70a735172117cb0256b617779abf1452f7bed",
+  "members.parquet": "652da3e94c5e9491b8cc7b35f1665ddb66c4d8a281c3593199011582ac729c19"
+ },
+ "planted_sha256": "cc8eecacea4829d2a00ebf4364a70a735172117cb0256b617779abf1452f7bed"
+}

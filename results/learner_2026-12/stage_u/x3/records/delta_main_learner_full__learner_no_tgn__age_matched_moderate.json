@@ -1,0 +1,120 @@
+{
+ "kind": "report",
+ "method": "learner_full - learner_no_tgn",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "learner_no_tgn"
+ ],
+ "scope": "scored",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "age_matched/moderate": {
+   "primary": {
+    "ap": {
+     "delta": -0.0024975164427106736,
+     "lo": -0.013375401795741863,
+     "hi": 0.0020447775241456585,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.0006299860226492374,
+      "4": 0.0025469477560930223,
+      "5": -0.010177510463671931
+     }
+    },
+    "auroc": {
+     "delta": -0.007490050392174124,
+     "lo": -0.01672624798810451,
+     "hi": 0.0023539551607080203,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.007452520053178646,
+      "4": -0.0031705285986048937,
+      "5": -0.012331219428357132
+     }
+    },
+    "n_clusters": 29,
+    "n_left_out": 1,
+    "n_pos": 344,
+    "n_rows": 963988,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": -0.002202788751200693,
+     "lo": -0.012600684489550016,
+     "hi": 0.002163056808945029,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.0004969439970544942,
+      "4": 0.002597709666794825,
+      "5": -0.009432058942469268
+     }
+    },
+    "auroc": {
+     "delta": -0.00548541543463031,
+     "lo": -0.011952473403527864,
+     "hi": 0.001283564805372779,
+     "excludes_0": false,
+     "per_realisation": {
+      "3": -0.004681509387791216,
+      "4": -0.0017591934830414324,
+      "5": -0.010518890988439167
+     }
+    },
+    "n_clusters": 29,
+    "n_left_out": 1,
+    "n_pos": 344,
+    "n_rows": 2499067,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__lolo_moderate.json": "f1d0e0b2d2db4813757946e57b680895c14c06281ad13893b690bd081770e533",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_no_tgn__lolo_moderate.json": "5895d7f5355102249a67a1d211e3b03c32a2954eed0763a6f751e49c20615bc9",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "lolo_moderate",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "learner_no_tgn"
+  ],
+  "group": "age_matched/moderate",
+  "realisations": [
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_main_learner_full__learner_no_tgn__age_matched/moderate",
+ "made_at": "2026-12-28T11:48:25.479933+00:00"
+}

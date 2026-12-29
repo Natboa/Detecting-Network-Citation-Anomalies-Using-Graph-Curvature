@@ -1,0 +1,122 @@
+{
+ "kind": "report",
+ "method": "learner_full - tier1_venue_gini",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "tier1_venue_gini"
+ ],
+ "scope": "scored",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "plain/moderate": {
+   "primary": {
+    "ap": {
+     "delta": 0.04980310592069077,
+     "lo": 0.02200373550639404,
+     "hi": 0.12446527263145413,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.043087614704869076,
+      "4": 0.09529434212214084,
+      "5": 0.014233386312043062
+     }
+    },
+    "auroc": {
+     "delta": 0.043688307537617085,
+     "lo": 0.01215755649212116,
+     "hi": 0.07031811974932581,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.06423706994511369,
+      "4": 0.055179254451351745,
+      "5": 0.01690744538925859
+     }
+    },
+    "n_clusters": 27,
+    "n_left_out": 3,
+    "n_pos": 157,
+    "n_rows": 963801,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": 0.049032716985071674,
+     "lo": 0.022087296339769594,
+     "hi": 0.1223514710935539,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.04274240785669724,
+      "4": 0.0930023629208261,
+      "5": 0.014492282945592246
+     }
+    },
+    "auroc": {
+     "delta": 0.07092902524413507,
+     "lo": 0.047842899247006535,
+     "hi": 0.0891073927161859,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.08828430595676329,
+      "4": 0.07804959808716927,
+      "5": 0.050636285115301716
+     }
+    },
+    "n_clusters": 27,
+    "n_left_out": 3,
+    "n_pos": 157,
+    "n_rows": 2498880,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__all.json": "8bd756f76629ed2f7fcfa4f6778dc442ccfd9469319918a780555f70250d8b0d",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/scores/tier1_venue_gini.parquet": "e035bd457edc29458f4c5acf8456146f78e156dbeef3b2f8112a9c490341db91",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/scores/tier1_venue_gini.parquet": "e5ba2c9ba02eb3da0a1a72b5dfc13c96f05de0dd02e375fdec7739f9ab83ddf8",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_venue_gini.parquet": "50ab1c1ad7ae21792d9697410d60f19a24af71e3ede7e84a0d98f255b874a8a7",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "all",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "tier1_venue_gini"
+  ],
+  "group": "plain/moderate",
+  "realisations": [
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_main_learner_full__tier1_venue_gini__plain/moderate",
+ "made_at": "2026-12-28T12:29:23.001585+00:00"
+}

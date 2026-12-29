@@ -1,0 +1,14 @@
+CAUGHT prints a file's content: 3 FAIL, e.g. good: no marker printed
+CAUGHT skips the Drive check of listed files: 2 FAIL, e.g. refuses: a listed feature table differs | err=None call
+CAUGHT overwrites an existing zip: 2 FAIL, e.g. refuses: second run, zip exists | None
+CAUGHT downloads before the checks: 21 FAIL, e.g. good: one download of the zip | ['early', '<local path>
+CAUGHT ignores records not in the manifest: 3 FAIL, e.g. refuses: a record not in the manifest | err=None calls=
+CAUGHT accepts any step: 2 FAIL, e.g. refuses: manifest of another step | err=None calls=['C:
+CAUGHT copies the feature tables too: 3 FAIL, e.g. good: zip holds exactly the files to copy and COPY_LIST
+CAUGHT writes the zip on Drive: 7 FAIL, e.g. good: one download of the zip | ['<local path>
+CAUGHT no size limit on the files: 1 FAIL, e.g. refuses: files larger than max_bytes | X3 COPY REFUSED:
+CAUGHT no size limit on the zip: 1 FAIL, e.g. refuses: zip larger than max_bytes, files not | None
+CAUGHT prints the FILE lines before the zip check: 2 FAIL, e.g. good: one FILE line per file | 50
+CAUGHT old 300 MB default: 1 FAIL, e.g. default limit is 10_000_000 bytes
+CAUGHT copies X2 files that differ: 1 FAIL, e.g. refuses: frames.json differs from manifest_X2 | err=Non
+MUTATIONS 13 caught, 0 missed, 0 not run, of 13

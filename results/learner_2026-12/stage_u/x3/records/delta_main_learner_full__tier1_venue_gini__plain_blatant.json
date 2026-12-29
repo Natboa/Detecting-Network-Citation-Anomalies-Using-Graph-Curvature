@@ -1,0 +1,122 @@
+{
+ "kind": "report",
+ "method": "learner_full - tier1_venue_gini",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "tier1_venue_gini"
+ ],
+ "scope": "scored",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "plain/blatant": {
+   "primary": {
+    "ap": {
+     "delta": 0.20831054666453727,
+     "lo": 0.14789411667056368,
+     "hi": 0.2818455206013197,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.1522564119482413,
+      "4": 0.20244139716775342,
+      "5": 0.27023383087761715
+     }
+    },
+    "auroc": {
+     "delta": 0.08518988960651888,
+     "lo": 0.05252589478577852,
+     "hi": 0.1117984274833407,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.06225918408752373,
+      "4": 0.06993403306550838,
+      "5": 0.12337645166652456
+     }
+    },
+    "n_clusters": 30,
+    "n_left_out": 0,
+    "n_pos": 1644,
+    "n_rows": 965288,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": 0.2074497362599751,
+     "lo": 0.1474682794701406,
+     "hi": 0.2809554738975298,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.1522558567097596,
+      "4": 0.2016735183126124,
+      "5": 0.26841983375755324
+     }
+    },
+    "auroc": {
+     "delta": 0.12333982053559474,
+     "lo": 0.09952145652141495,
+     "hi": 0.1422655607873323,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.1104981725261317,
+      "4": 0.10920437248829262,
+      "5": 0.1503169165923599
+     }
+    },
+    "n_clusters": 30,
+    "n_left_out": 0,
+    "n_pos": 1644,
+    "n_rows": 2500367,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__all.json": "8bd756f76629ed2f7fcfa4f6778dc442ccfd9469319918a780555f70250d8b0d",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/scores/tier1_venue_gini.parquet": "e035bd457edc29458f4c5acf8456146f78e156dbeef3b2f8112a9c490341db91",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/scores/tier1_venue_gini.parquet": "e5ba2c9ba02eb3da0a1a72b5dfc13c96f05de0dd02e375fdec7739f9ab83ddf8",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_venue_gini.parquet": "50ab1c1ad7ae21792d9697410d60f19a24af71e3ede7e84a0d98f255b874a8a7",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "all",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "tier1_venue_gini"
+  ],
+  "group": "plain/blatant",
+  "realisations": [
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_main_learner_full__tier1_venue_gini__plain/blatant",
+ "made_at": "2026-12-28T12:23:28.376567+00:00"
+}

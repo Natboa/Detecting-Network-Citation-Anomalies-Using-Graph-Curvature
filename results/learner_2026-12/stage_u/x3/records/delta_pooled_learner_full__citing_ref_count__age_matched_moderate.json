@@ -1,0 +1,149 @@
+{
+ "kind": "report",
+ "method": "learner_full - citing_ref_count",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "citing_ref_count"
+ ],
+ "scope": "scored",
+ "realisations": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "age_matched/moderate": {
+   "primary": {
+    "ap": {
+     "delta": 0.013191054781609228,
+     "lo": 0.008590308180209524,
+     "hi": 0.027471992730704782,
+     "excludes_0": true,
+     "per_realisation": {
+      "0": 0.016516144605609635,
+      "1": 0.025933449265030595,
+      "2": 0.010831787220165959,
+      "3": 0.0038685382609160816,
+      "4": 0.007912548743647167,
+      "5": 0.015598882849407948
+     }
+    },
+    "auroc": {
+     "delta": 0.2541919208329749,
+     "lo": 0.21863170374057392,
+     "hi": 0.29276831953867,
+     "excludes_0": true,
+     "per_realisation": {
+      "0": 0.1608779251991096,
+      "1": 0.2926802972235144,
+      "2": 0.254809204033536,
+      "3": 0.1903167536664302,
+      "4": 0.2865656754821033,
+      "5": 0.3537014610543473
+     }
+    },
+    "n_clusters": 58,
+    "n_left_out": 2,
+    "n_pos": 745,
+    "n_rows": 1927999,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": 0.01299200849851288,
+     "lo": 0.008706586510737113,
+     "hi": 0.027209468164307037,
+     "excludes_0": true,
+     "per_realisation": {
+      "0": 0.01698777092359715,
+      "1": 0.025504175997892724,
+      "2": 0.01024859298879315,
+      "3": 0.003891582554665165,
+      "4": 0.007756768901144724,
+      "5": 0.015016861694523393
+     }
+    },
+    "auroc": {
+     "delta": 0.29499994248962474,
+     "lo": 0.26159420624250407,
+     "hi": 0.3314327088070214,
+     "excludes_0": true,
+     "per_realisation": {
+      "0": 0.2077183185290019,
+      "1": 0.3373097554213035,
+      "2": 0.28257516293793883,
+      "3": 0.23520113460268322,
+      "4": 0.32566631932858336,
+      "5": 0.39584439018049256
+     }
+    },
+    "n_clusters": 58,
+    "n_left_out": 2,
+    "n_pos": 745,
+    "n_rows": 4998157,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/tables/inj0.parquet": "2264578a92d519cc26dba470443bf3bad6d7545d1d7a6759119934c5b92e2831",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__lolo_moderate.json": "f1d0e0b2d2db4813757946e57b680895c14c06281ad13893b690bd081770e533",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/scores/citing_ref_count.parquet": "ff944861829bd776cd998fcf0242a0dacc0706b14411f8980011fe888b460b3c",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/inj0/runs/full_0/scores.parquet": "c22a76b25f29cea106de16e50a8f99c75200912f2ad93bb7b309dc75fe4be21e",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/tables/inj1.parquet": "01c7c9fa050e8ce26370254582110f141a7497adba39cb9f9f5bd232b2e412f2",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/scores/citing_ref_count.parquet": "89605943fc4251fcd184461376857a8692d02f44939e73af35b223e8d54bde8a",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/inj1/runs/full_0/scores.parquet": "949fdefea7a49868aafb9921df8fbd65341e05c1e90657ed603dfd06f74b773c",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/tables/inj2.parquet": "7a2ff7c7b9fce716c7dc54fe17c748bf8ed371bf2c6f342bad55034d8ddedd73",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/scores/citing_ref_count.parquet": "a5ba1fbccb60910150ffc343fa9dd94b017e77ed74b61c1d75069d99227a5d32",
+  "/content/drive/MyDrive/citecurv/full/eval/s45/inj2/runs/full_0/scores.parquet": "6920e1c2f53f549994599a949cb7611ccf0d36039939b77ed8bda0860984215d",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/scores/citing_ref_count.parquet": "f1acbd271c8708b51f7b1cd2a2770e5e1547ef3d60011e3434593c78b0692199",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/scores/citing_ref_count.parquet": "3d89a8b05bb685f7a55217fabee1fb22b3bc6612c374454aa0b944c8d0c53c9e",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/citing_ref_count.parquet": "d9c71b9162ba5ec401d25159e767772893e7e586441df992e572a2e82ca04c9d",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "lolo_moderate",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "citing_ref_count"
+  ],
+  "group": "age_matched/moderate",
+  "realisations": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_pooled_learner_full__citing_ref_count__age_matched/moderate",
+ "made_at": "2026-12-28T22:06:38.404251+00:00"
+}

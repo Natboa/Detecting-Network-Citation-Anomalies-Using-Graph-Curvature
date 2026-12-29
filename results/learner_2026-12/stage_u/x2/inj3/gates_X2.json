@@ -1,0 +1,56 @@
+{
+ "injected_calibration_full": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/base/host_6a4ddb43/runs/full_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "injected_calibration_no_curvature": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/no_curvature_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/base/host_6a4ddb43/runs/no_curvature_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "injected_calibration_full_learned": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_learned_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/base/host_6a4ddb43/runs/full_learned_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "injected_calibration_no_temporal": {
+  "status": "PASS",
+  "value": {
+   "differs": [],
+   "inj": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/no_temporal_0",
+   "base": "/content/drive/MyDrive/citecurv/full/eval/learner/base/host_6a4ddb43/runs/no_temporal_0"
+  },
+  "rule": "an injected cell's fitted objects and pre-cutoff component values equal its base cell's (one host)"
+ },
+ "tgn_drift": {
+  "status": "PASS",
+  "value": {
+   "n_pre": 6757009,
+   "n_test": 1199447,
+   "n_planted": 2593,
+   "gated": [
+    "p_link",
+    "z_dst",
+    "z_src"
+   ],
+   "pre_max_abs_diff_p_link": 0.0,
+   "pre_max_abs_diff_neg_p_link": 0.9997541308403015,
+   "pre_max_abs_diff_z_src": 0.0,
+   "pre_max_abs_diff_z_dst": 0.0
+  },
+  "rule": "pre-cutoff TGN drift within drift_tol (injected_tgn_outputs raises above)"
+ }
+}

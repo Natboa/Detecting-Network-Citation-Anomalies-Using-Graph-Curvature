@@ -1,0 +1,9 @@
+CAUGHT  the child is started before orig is released: 3 FAIL, expected one naming 'orig is None when CoLA's child starts'
+CAUGHT  no RS check: 2 FAIL, expected one naming 'RS of two refuses'
+CAUGHT  the result is not returned as it is: 1 FAIL, expected one naming 'its result object comes back unchanged'
+CAUGHT  the watcher keeps its file open: 2 FAIL, expected one naming 'not held open between lines'
+CAUGHT  the watcher writes without the mount: 1 FAIL, expected one naming 'no mount, no file'
+CAUGHT  the kernel counted as the largest other process: 1 FAIL, expected one naming 'largest other process drivefs'
+CAUGHT  the release installed for every step: 4 FAIL, expected one naming 'run_pygod left as it is'
+
+7 of 7 broken copies caught

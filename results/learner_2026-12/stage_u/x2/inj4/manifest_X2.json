@@ -1,0 +1,34 @@
+{
+ "files": {
+  "eval/learner/u/inj4/scores/coupling_share.parquet": "e6ba99251b066f4d1a6bea3a9b7a4087ff016b9ff8c80dc9912b41c3cc70ad6b",
+  "eval/learner/u/inj4/scores/cited_ref_count.parquet": "2f3f88ce6071a463db02e71dd30e7342dcf3184c0f2a58ac782939a62ba27f31",
+  "eval/learner/u/inj4/scores/citing_ref_count.parquet": "3d89a8b05bb685f7a55217fabee1fb22b3bc6612c374454aa0b944c8d0c53c9e",
+  "eval/learner/u/inj4/scores/dst_age.parquet": "3648087a9e43c3deaf078d9e07bc28413b9df525daf8d4c4754e48d211e52f3e",
+  "eval/learner/u/inj4/scores/ref_known.parquet": "3a128dc7d099739ca2a49ed45e89cfcbea664d7cbdd6eb3d0ebe251d4887ecb6",
+  "eval/learner/u/inj4/scores/text_cosine.parquet": "6e27a0cc9f2982f7e0ef39750262af4724035e70101633803d424a9dfb54d5e0",
+  "eval/learner/u/inj4/scores/tier1_venue_gini.parquet": "e5ba2c9ba02eb3da0a1a72b5dfc13c96f05de0dd02e375fdec7739f9ab83ddf8",
+  "eval/learner/u/inj4/scores/tier1_burst_z.parquet": "348f8080b991874634a1753c3733e22aabed245ac3d8458eb7b70563ee36c6cf",
+  "eval/learner/u/inj4/scores/tier1_ref_overlap.parquet": "ae12249d7861620f76160693a1448bc694ab507fb49339bb8f6398b8b3cb00f1",
+  "eval/learner/u/inj4/scores/tier1_rank_avg.parquet": "a58ede4c83aaa07907520114f6b7e1a29d427c62ba947644ddba0ac371a5da1e",
+  "eval/learner/u/inj4/scores/xgboost.parquet": "2b0e5d25165e5a7ac4ee9755418e0ef7c40c177df0636deb85a463daba275386",
+  "eval/learner/u/inj4/scores/cola.parquet": "c3ac19ae4656a681a46fdc2af581011deccb5d6240c207d1eb7820d41dee1063",
+  "eval/learner/u/inj4/scores/frames.json": "8562e9a16207805b33caff4ec29a2a20544375735792d191e388eec48e21cadf",
+  "eval/learner/u/inj4/coupling.parquet": "ed14ea36c8c07b6166b350c4b5d846b68dcac3844f9815d24003f56d6f394e0b",
+  "eval/learner/u/inj4/cosine.parquet": "965f2fb0e92e6c0b14e28bee185fde7be6e7adb5861d3819c1269fd6e9d21b09",
+  "eval/learner/u/inj4/gates_X2.json": "cb7b45bc4b648312d354bebd93389f83147c465dd75b4e743a820c5da99dbf9d"
+ },
+ "commit": "996dc3529fa70fd87a7902238384716d044d0eb3",
+ "written_utc": "2026-12-27 23:31:11",
+ "step": "X2",
+ "stage": "U",
+ "r": 4,
+ "host": "7ba6dfd8",
+ "gates": {
+  "injected_calibration_full": "PASS",
+  "injected_calibration_no_curvature": "PASS",
+  "injected_calibration_full_learned": "PASS",
+  "injected_calibration_no_temporal": "PASS",
+  "tgn_drift": "PASS"
+ },
+ "cross_host": "PASS"
+}

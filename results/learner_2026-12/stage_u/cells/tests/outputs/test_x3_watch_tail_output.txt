@@ -1,0 +1,18 @@
+PASS clean: CLEAN
+PASS clean: last line
+PASS clean: heartbeat listed
+PASS clean: no record content
+PASS oom 1: NOT CLEAN
+PASS alive False: NOT CLEAN
+PASS oom 10: NOT CLEAN
+PASS NEW alive None: NOT CLEAN
+PASS NEW oom_kill None: NOT CLEAN
+PASS NEW no X3 watch file: NOT CLEAN
+PASS NEW X3 watch file with no lines: NOT CLEAN
+PASS NEW cut last line: CLEAN and printed as cut
+PASS older step bad line: still CLEAN
+PASS gap printed 8.0 min
+PASS no u folder: NOT CLEAN
+WATCH TAIL NOT CLEAN (no X3 watch lines): tell the head
+PASS full cell: function deleted
+16 of 16 PASS

@@ -1,0 +1,87 @@
+{
+ "coupling_share": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/coupling_share.parquet",
+  "family": "control",
+  "neutral": null,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "cited_ref_count": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/cited_ref_count.parquet",
+  "family": "control",
+  "neutral": null,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "citing_ref_count": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/citing_ref_count.parquet",
+  "family": "control",
+  "neutral": null,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "dst_age": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/dst_age.parquet",
+  "family": "control",
+  "neutral": null,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "ref_known": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/ref_known.parquet",
+  "family": "control",
+  "neutral": null,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "text_cosine": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/text_cosine.parquet",
+  "family": "control",
+  "sign": 1,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "tier1_venue_gini": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_venue_gini.parquet",
+  "family": "tier1",
+  "neutral": 0.999346602332127,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "tier1_burst_z": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_burst_z.parquet",
+  "family": "tier1",
+  "neutral": 0.48507125007266594,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "tier1_ref_overlap": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_ref_overlap.parquet",
+  "family": "tier1",
+  "neutral": -0.044444444444444446,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "tier1_rank_avg": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_rank_avg.parquet",
+  "family": "tier1",
+  "neutral": 0.5,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "xgboost": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/xgboost.parquet",
+  "family": "baseline",
+  "neutral": null,
+  "snapshot": "stream (causal)",
+  "route": "full"
+ },
+ "cola": {
+  "path": "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/cola.parquet",
+  "family": "baseline",
+  "neutral": null,
+  "snapshot": "t<=T_END:19722",
+  "route": "full",
+  "fit_s": 4084.0669627189636
+ }
+}

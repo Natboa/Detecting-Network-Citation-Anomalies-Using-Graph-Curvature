@@ -1,0 +1,278 @@
+{
+ "kind": "injection",
+ "method": "learner_no_tgn_seen",
+ "method_kind": "baseline",
+ "seed": 0,
+ "tags": {
+  "group": "injection",
+  "level": "inj3",
+  "injection_seed": 3,
+  "snapshot": "stream (causal), frozen learner"
+ },
+ "test": null,
+ "direction": 1,
+ "nan_rule": "none",
+ "ks": [
+  100,
+  1000
+ ],
+ "groups": {
+  "age_matched/blatant": {
+   "n_planted": 725,
+   "n_pos_scored": 571,
+   "n_pos_cold": 154,
+   "short": false,
+   "cross_group_reference_share": null,
+   "views": {
+    "primary": {
+     "n": 322331,
+     "n_pos": 571,
+     "recall_at_n": {
+      "k": 571,
+      "found": 176,
+      "recall": 0.30823117338003503
+     },
+     "n_nan": 0,
+     "n_pos_nan": 0,
+     "test": {
+      "n": 322331,
+      "n_pos": 571,
+      "auroc": 0.8984969026527478,
+      "ap": 0.18053638066294553,
+      "p_at_100": 0.5,
+      "found_at_100": 50,
+      "p_at_1000": 0.214,
+      "found_at_1000": 214
+     },
+     "finite": {
+      "n": 322331,
+      "n_pos": 571,
+      "auroc": 0.8984969026527478,
+      "ap": 0.18053638066294553,
+      "p_at_100": 0.5,
+      "found_at_100": 50,
+      "p_at_1000": 0.214,
+      "found_at_1000": 214
+     },
+     "cartels_hit_at_1000": {
+      "hit": 10,
+      "of": 10
+     }
+    },
+    "all": {
+     "n": 834024,
+     "n_pos": 571,
+     "recall_at_n": {
+      "k": 571,
+      "found": 175,
+      "recall": 0.3064798598949212
+     },
+     "n_nan": 0,
+     "n_pos_nan": 0,
+     "test": {
+      "n": 834024,
+      "n_pos": 571,
+      "auroc": 0.9385703228778168,
+      "ap": 0.1761482118076353,
+      "p_at_100": 0.5,
+      "found_at_100": 50,
+      "p_at_1000": 0.211,
+      "found_at_1000": 211
+     },
+     "finite": {
+      "n": 834024,
+      "n_pos": 571,
+      "auroc": 0.9385703228778168,
+      "ap": 0.1761482118076353,
+      "p_at_100": 0.5,
+      "found_at_100": 50,
+      "p_at_1000": 0.211,
+      "found_at_1000": 211
+     },
+     "cartels_hit_at_1000": {
+      "hit": 10,
+      "of": 10
+     }
+    }
+   }
+  },
+  "age_matched/moderate": {
+   "n_planted": 173,
+   "n_pos_scored": 109,
+   "n_pos_cold": 64,
+   "short": false,
+   "cross_group_reference_share": null,
+   "views": {
+    "primary": {
+     "n": 321869,
+     "n_pos": 109,
+     "recall_at_n": {
+      "k": 109,
+      "found": 0,
+      "recall": 0.0
+     },
+     "n_nan": 0,
+     "n_pos_nan": 0,
+     "test": {
+      "n": 321869,
+      "n_pos": 109,
+      "auroc": 0.8800295194093039,
+      "ap": 0.0057153360695496175,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.013,
+      "found_at_1000": 13
+     },
+     "finite": {
+      "n": 321869,
+      "n_pos": 109,
+      "auroc": 0.8800295194093039,
+      "ap": 0.0057153360695496175,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.013,
+      "found_at_1000": 13
+     },
+     "cartels_hit_at_1000": {
+      "hit": 7,
+      "of": 10
+     }
+    },
+    "all": {
+     "n": 833562,
+     "n_pos": 109,
+     "recall_at_n": {
+      "k": 109,
+      "found": 0,
+      "recall": 0.0
+     },
+     "n_nan": 0,
+     "n_pos_nan": 0,
+     "test": {
+      "n": 833562,
+      "n_pos": 109,
+      "auroc": 0.9330246103265075,
+      "ap": 0.005186866279669928,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.013,
+      "found_at_1000": 13
+     },
+     "finite": {
+      "n": 833562,
+      "n_pos": 109,
+      "auroc": 0.9330246103265075,
+      "ap": 0.005186866279669928,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.013,
+      "found_at_1000": 13
+     },
+     "cartels_hit_at_1000": {
+      "hit": 7,
+      "of": 10
+     }
+    }
+   }
+  },
+  "age_matched/subtle": {
+   "n_planted": 139,
+   "n_pos_scored": 46,
+   "n_pos_cold": 93,
+   "short": false,
+   "cross_group_reference_share": null,
+   "views": {
+    "primary": {
+     "n": 321806,
+     "n_pos": 46,
+     "recall_at_n": {
+      "k": 46,
+      "found": 0,
+      "recall": 0.0
+     },
+     "n_nan": 0,
+     "n_pos_nan": 0,
+     "test": {
+      "n": 321806,
+      "n_pos": 46,
+      "auroc": 0.8480901238838562,
+      "ap": 0.002198345848430357,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.006,
+      "found_at_1000": 6
+     },
+     "finite": {
+      "n": 321806,
+      "n_pos": 46,
+      "auroc": 0.8480901238838562,
+      "ap": 0.002198345848430357,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.006,
+      "found_at_1000": 6
+     },
+     "cartels_hit_at_1000": {
+      "hit": 3,
+      "of": 13
+     }
+    },
+    "all": {
+     "n": 833499,
+     "n_pos": 46,
+     "recall_at_n": {
+      "k": 46,
+      "found": 0,
+      "recall": 0.0
+     },
+     "n_nan": 0,
+     "n_pos_nan": 0,
+     "test": {
+      "n": 833499,
+      "n_pos": 46,
+      "auroc": 0.9154876316282721,
+      "ap": 0.001996968697612416,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.006,
+      "found_at_1000": 6
+     },
+     "finite": {
+      "n": 833499,
+      "n_pos": 46,
+      "auroc": 0.9154876316282721,
+      "ap": 0.001996968697612416,
+      "p_at_100": 0.0,
+      "found_at_100": 0,
+      "p_at_1000": 0.006,
+      "found_at_1000": 6
+     },
+     "cartels_hit_at_1000": {
+      "hit": 3,
+      "of": 13
+     }
+    }
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_no_tgn__all.json": "bb00b26a9bc9a07f851f21e8bda6e306fae5b1cd824ee1c838f45abf6161995a"
+ },
+ "note": "same generator: the model saw every level; circular, never the headline",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "row": "learner_no_tgn"
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "learner_no_tgn_seen_inj3",
+ "made_at": "2026-12-28T04:26:59.737877+00:00"
+}

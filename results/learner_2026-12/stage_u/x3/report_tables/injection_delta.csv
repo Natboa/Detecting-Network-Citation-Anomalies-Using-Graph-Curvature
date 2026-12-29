@@ -1,0 +1,577 @@
+comparison,scope,cartel group,view,metric,delta,lo,hi,excludes 0,n_clusters,cartels left out,n_pos,realisations,note,stale,right side
+learner_full - cited_ref_count,scored,age_matched/blatant,all,AP,0.04396769738592579,0.031436016248670116,0.07055452663113518,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,all,AP,0.0631647592617004,0.050881681735480244,0.08859639907630042,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,all,AUROC,0.30955820077732077,0.26101975191556326,0.35820157389872925,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,all,AUROC,0.298911171134271,0.26725335141904594,0.33132972739632427,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,primary,AP,0.04277492115726159,0.029518347451283466,0.06887802905756997,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,primary,AP,0.06225531713656627,0.048821450073810384,0.08760721730097944,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,primary,AUROC,0.24506846986905875,0.1942990047306643,0.2985008312291868,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/blatant,primary,AUROC,0.23750670609046926,0.2022484230353862,0.2729069579182041,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,all,AP,0.008688880224386722,0.004756839648388558,0.020178347092744953,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,all,AP,0.013086070916168398,0.008771342542466485,0.02733578812135314,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,all,AUROC,0.3081477252871162,0.2566404443755327,0.3614691835614159,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,all,AUROC,0.3097691465418962,0.27280590805893595,0.3451429159331357,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,primary,AP,0.008712289234382295,0.004182584049046738,0.020430373233708898,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,primary,AP,0.013260221269764842,0.0087592985376771,0.027878430851960168,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,primary,AUROC,0.22982594118573643,0.1725376042043536,0.28802876993306553,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/moderate,primary,AUROC,0.2327761775935014,0.19274485344791484,0.2718344734140997,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,all,AP,0.0013640122832923542,0.0005403101505379817,0.005495249725330966,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,all,AP,0.001190653050275401,0.0007737175920543239,0.003790502718683751,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,all,AUROC,0.3198784658880606,0.25757400760509186,0.37859957804853955,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,all,AUROC,0.31172736466405937,0.2662030227363662,0.3625225985687687,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,primary,AP,0.001329984198140264,0.00039654560568699794,0.0055295781636244155,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,primary,AP,0.001158077175372695,0.0006760589386522888,0.0037620912878952796,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,primary,AUROC,0.23278244524256586,0.16245784230286053,0.2997338739203834,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cited_ref_count,scored,age_matched/subtle,primary,AUROC,0.22802309621104194,0.1752872458644515,0.28507866997417985,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,all,AP,0.04417928558745554,0.031802053105576024,0.0707288439652406,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,all,AP,0.06341705734379825,0.05124573190965106,0.08943424766084605,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,all,AUROC,0.2987208800001158,0.2502210915456711,0.34575899239836644,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,all,AUROC,0.3067437822039932,0.27486385186894824,0.33497064544725996,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,primary,AP,0.04474414001739181,0.03159834203036103,0.07217874506107352,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,primary,AP,0.06431457004971967,0.051793569306273435,0.09045026956057568,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,primary,AUROC,0.2672917262494741,0.21237281371713745,0.3194188826323313,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/blatant,primary,AUROC,0.28052913370215504,0.2445468293374384,0.31256855430079017,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,all,AP,0.008677078269269292,0.004745333000234055,0.020163685132040265,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,all,AP,0.01299200849851288,0.008706586510737113,0.027209468164307037,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,all,AUROC,0.31625082934265863,0.27068473185713615,0.36793311296540265,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,all,AUROC,0.29499994248962474,0.26159420624250407,0.3314327088070214,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,primary,AP,0.008903476403113932,0.00487525333828446,0.020677488101369306,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,primary,AP,0.013191054781609228,0.008590308180209524,0.027471992730704782,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,primary,AUROC,0.27421163589567105,0.2274755570903424,0.3268473294832371,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/moderate,primary,AUROC,0.2541919208329749,0.21863170374057392,0.29276831953867,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,all,AP,0.0012414904593805352,0.0003734760115073451,0.005273083796185279,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,all,AP,0.0010786187106338,0.0005958055045562062,0.0036150350459018994,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,all,AUROC,0.1947677756290169,0.14531805258268302,0.2465388871360293,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,all,AUROC,0.20299349791057644,0.16658230272791874,0.24079761042205922,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,primary,AP,0.0010407474743883915,-0.00020682623179943402,0.00512877466490594,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,primary,AP,0.0008956652869696263,4.205489983788488e-05,0.0034497302363870504,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,primary,AUROC,0.13376795372005096,0.0782791237880061,0.19420618834898262,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - citing_ref_count,scored,age_matched/subtle,primary,AUROC,0.14890326402567322,0.1072774403556592,0.19356177902744623,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,all,AP,0.044377975276193124,0.03214601585965942,0.07094797257639159,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,all,AP,0.06365199025530045,0.05156764371825653,0.08970952486610374,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,all,AUROC,0.37735545888935546,0.33472565103365803,0.4191109917215812,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,all,AUROC,0.4105283823688789,0.3811334223341966,0.43867007002907515,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,primary,AP,0.04424098726488546,0.03086505720633972,0.07101668973073334,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,primary,AP,0.06392737689745034,0.05143277757688611,0.08975127619302992,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,primary,AUROC,0.25034586968837164,0.20027312591789348,0.2987515550289785,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/blatant,primary,AUROC,0.28874059276867653,0.2548690249928162,0.32053786293374537,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,all,AP,0.00875540021005936,0.004876396613110509,0.02031157761256778,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,all,AP,0.013147190921657063,0.008871953150734838,0.02738255007240021,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,all,AUROC,0.3821372645311309,0.3352382298771489,0.43125812109867595,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,all,AUROC,0.38265942634313216,0.3454505637187019,0.4188962291385625,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,primary,AP,0.008908760097352747,0.004892487639834533,0.020675245141194964,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,primary,AP,0.01339290769160634,0.008931421512977041,0.02791671246347234,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,primary,AUROC,0.24128467862353473,0.18795755156586139,0.2961610846073536,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/moderate,primary,AUROC,0.24459162501090762,0.20423752960757996,0.2854828735361909,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,all,AP,0.0013866782355207933,0.0005812059235875521,0.005514959302655152,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,all,AP,0.001219355157851164,0.0008154250814678769,0.003812627459035834,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,all,AUROC,0.37591741023146413,0.31741084402053976,0.4347605679036422,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,all,AUROC,0.40638310968153923,0.3594495654049685,0.4529808819653583,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,primary,AP,0.0013854398260550829,0.0005195613337813745,0.005586017478751478,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,primary,AP,0.001242211904249933,0.0007902298053830477,0.003834552997439505,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,primary,AUROC,0.22074630930728864,0.15522235707112328,0.28968791173367253,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - cola,scored,age_matched/subtle,primary,AUROC,0.259619853411232,0.2053855306408091,0.31457411634982885,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,all,AP,0.044171441928330335,0.03196025756599569,0.0707630886496853,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,all,AP,0.0633076517400633,0.051248063279563966,0.0892387892856021,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,all,AUROC,0.2774239291305762,0.2464075740914439,0.3114607040099993,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,all,AUROC,0.2594927632207907,0.23992961237652558,0.2804979665773226,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,primary,AP,0.04425816515925399,0.03175568461212092,0.07118131408952467,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,primary,AP,0.0634736371189476,0.05111809188033261,0.08943405435675984,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,primary,AUROC,0.19532095104287292,0.15782823719944425,0.2337768503964455,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/blatant,primary,AUROC,0.17987887074033965,0.15711243291077479,0.2027733787784807,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,all,AP,0.008710388775179805,0.00486308497265032,0.020238473718127425,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,all,AP,0.013095778790375361,0.008814661485381353,0.027340917545206483,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,all,AUROC,0.29306016972539656,0.24135382611176237,0.3407599617526481,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,all,AUROC,0.28943414357496,0.254825942083269,0.32447171840197164,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,primary,AP,0.008900056147597443,0.004954703857591869,0.020637061718158756,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,primary,AP,0.013393583010219813,0.009091369744858477,0.02789639670221499,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,primary,AUROC,0.1964439329865608,0.14267828412127803,0.2451261744216011,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/moderate,primary,AUROC,0.1956549812197377,0.16035127733924207,0.2304263565209741,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,all,AP,0.0013569765377690129,0.0005446434631742779,0.005484624531967361,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,all,AP,0.0011868509250990177,0.0007937145620720016,0.0037870323830188055,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,all,AUROC,0.2418023490859948,0.19470539720233102,0.2871657803743099,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,all,AUROC,0.24343228205731085,0.21177084552328362,0.2795688420495341,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,primary,AP,0.0013316847577462567,0.000488042377929091,0.005526460314967458,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,primary,AP,0.0011722351787502052,0.0007550956055283887,0.003801643752871576,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,primary,AUROC,0.12754522594808548,0.07487584705461446,0.17803602101572458,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - coupling_share,scored,age_matched/subtle,primary,AUROC,0.13524630112720387,0.09851434364407495,0.17756670443630895,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,all,AP,0.04360527454588318,0.031447960507965646,0.06949027416516046,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,all,AP,0.06280983613237764,0.0507268013314794,0.08848084463849935,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,all,AUROC,0.20808799967737115,0.16877488198904447,0.2512779035577529,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,all,AUROC,0.19375812399942915,0.16841709315283337,0.22044694746198762,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,primary,AP,0.04474591507265243,0.03247213298115936,0.07088559778344951,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,primary,AP,0.06434212450539804,0.052086602731011025,0.09009851394027703,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,primary,AUROC,0.3188635019847663,0.27559719600258253,0.3616318628418559,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/blatant,primary,AUROC,0.3189445033120192,0.28798727944093205,0.3492677425969275,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,all,AP,0.008630179961498518,0.004780030439870191,0.02008426033805768,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,all,AP,0.013025019890600238,0.008735577188563576,0.027244470266422408,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,all,AUROC,0.2103082540056153,0.16820233366146387,0.259419757019875,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,all,AUROC,0.21111570554887465,0.17851419918555897,0.2482105811821453,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,primary,AP,0.009110415468490724,0.005132807032501325,0.020719724424885674,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,primary,AP,0.01366155644697943,0.009346421736637666,0.02814232872354511,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,primary,AUROC,0.3530122391510196,0.2935873081944297,0.4148624787269468,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/moderate,primary,AUROC,0.35032118330125106,0.3096634082706987,0.394541950934256,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,all,AP,0.0013127993801065956,0.0004964896170406885,0.00541665406478634,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,all,AP,0.0011635331424285497,0.0007363915094263735,0.003731831214157798,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,all,AUROC,0.1521287309956011,0.10999434785531607,0.19489221894921988,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,all,AUROC,0.1952671103489975,0.15827046229620953,0.23237717550221612,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,primary,AP,0.0014227599720219022,0.0005303735786334158,0.005645726330046741,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,primary,AP,0.0012892135460027703,0.0008364602756622691,0.0038511114609728865,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,primary,AUROC,0.26818932006751767,0.2142509610517947,0.32600770842272664,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,age_matched/subtle,primary,AUROC,0.33568490064907647,0.28420138118937327,0.3823952104279287,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,all,AP,0.056377258629466825,-0.010013657033668452,0.1265761348683064,False,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,all,AP,0.05978311638675377,0.013194418460291426,0.10055639630136198,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,all,AUROC,-0.042738791658344266,-0.05756150456566542,-0.028410068990376323,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,all,AUROC,-0.042350561731938595,-0.050927637380585006,-0.033488818910897666,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,primary,AP,-0.22226454534297618,-0.29728158207298894,-0.1418398877211825,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,primary,AP,-0.21650718440966435,-0.2675196357451049,-0.16734826191702243,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,primary,AUROC,-0.07766557771640444,-0.10221513345449532,-0.054163856064019744,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/blatant,primary,AUROC,-0.07694285129952606,-0.09087797607156615,-0.06267919901085159,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,all,AP,0.0376057742206333,0.011076870888125596,0.10635323369642766,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,all,AP,0.021649435391609646,0.006735231291443443,0.05851831004377174,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,all,AUROC,-0.023943451436646338,-0.03901512031719187,-0.010672249342338447,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,all,AUROC,-0.021557878353147267,-0.03155000708337655,-0.008398138910654496,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,primary,AP,0.0176077176139267,-0.010645995511670812,0.08110511403448142,False,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,primary,AP,-0.00012326314950775804,-0.017723496186130793,0.0335345190530239,False,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,primary,AUROC,-0.0452797574533171,-0.07094364060876886,-0.02311690389281671,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/moderate,primary,AUROC,-0.044400159545613486,-0.06048112177448373,-0.026031662766031506,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,all,AP,0.0004042639824399964,-0.0009728814027981581,0.004160105219597106,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,all,AP,0.0003851346799540718,-0.0005782254479614855,0.003779316843585743,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,all,AUROC,0.036033758881992124,-0.05625311611628925,0.15360497683192811,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,all,AUROC,0.0025486103545945132,-0.04766004877136647,0.06813045826285787,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,primary,AP,-0.001498829882774334,-0.004645045915772835,0.0019194321606803893,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,primary,AP,-0.0018804802372654732,-0.004849346631322603,0.0012589415108583842,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,primary,AUROC,0.010044036083812404,-0.09137488366063012,0.12804598013643678,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - dst_age,scored,plain/subtle,primary,AUROC,-0.025629998549979688,-0.08378742601397332,0.04389008359128385,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,all,AP,0.04398875262967348,0.03135811607291524,0.07063190368035974,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,all,AP,0.061049852121347045,0.049667256069927064,0.08558696405420053,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,all,AUROC,0.25848067119638907,0.21286362725076508,0.31011789237969367,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,all,AUROC,0.2478141428846477,0.2120543742736102,0.28405362825623187,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,primary,AP,0.04223144838032313,0.0289333867365616,0.0683877434791324,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,primary,AP,0.053133314784642324,0.041029219541504264,0.07601878046607309,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,primary,AUROC,0.13575751973906175,0.08500698560548152,0.19083408596060755,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/blatant,primary,AUROC,0.13503357242677527,0.09880199565810072,0.16843522524799975,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,all,AP,0.006899425872694,-0.0006017399805758853,0.017725258832122212,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,all,AP,0.011476411804480818,0.005403652422594767,0.02578661176395377,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,all,AUROC,0.17818214103208074,0.12580413741881669,0.22587355753071506,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,all,AUROC,0.17553234943460627,0.13408487310607087,0.2168047616237205,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,primary,AP,0.0020396067963617042,-0.011892550506769049,0.011718905428181105,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,primary,AP,0.0061231250056082,-0.004879767952449097,0.01920192867232221,False,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,primary,AUROC,0.06223973007385836,0.016391933391552642,0.10504006637980225,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/moderate,primary,AUROC,0.0629497872871109,0.027204834264676177,0.09978722784665921,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,all,AP,-0.0009962844331599448,-0.011551994963519966,0.0032300408152562458,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,all,AP,-0.0015658287197440896,-0.009789624997426749,0.0016499086178860282,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,all,AUROC,0.15611747136831616,0.09688644227773634,0.21171102806894534,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,all,AUROC,0.14869648058459484,0.10796028456861954,0.18983002098310575,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,primary,AP,-0.003541496937656226,-0.019974065216458017,0.001678642102372672,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,primary,AP,-0.004623983455312986,-0.01589268538303414,4.9843779090744626e-05,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,primary,AUROC,0.021938666970445775,-0.03384330441082209,0.07031154297562803,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full,scored,age_matched/subtle,primary,AUROC,0.022148576083423865,-0.016620226547906278,0.06153335706682861,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,all,AP,0.20871172980699093,0.1487706598704012,0.282113929685275,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,all,AP,0.21167053360155702,0.17458237125409573,0.25806748083760034,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,all,AUROC,0.5180213424135325,0.4742066118443128,0.5623051985599993,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,all,AUROC,0.5228164485557528,0.48918659932937136,0.5538724255446508,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,primary,AP,0.210781392748976,0.1510101658106402,0.28290892786469246,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,primary,AP,0.2142281427249347,0.17614866412758048,0.26024332273437706,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,primary,AUROC,0.4146670242614433,0.37092792162500937,0.4600557047945085,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/blatant,primary,AUROC,0.4193344354795752,0.38586769080351774,0.45161484416127484,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,all,AP,0.049249661355364856,0.02224976091016842,0.12254228415813012,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,all,AP,0.0333509376756289,0.01843100805219262,0.07308362904002612,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,all,AUROC,0.3072469879797649,0.2373744907709762,0.3702587875965475,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,all,AUROC,0.3022094106823885,0.2531593060221294,0.35755696349552746,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,primary,AP,0.050090841904162964,0.022179952547080727,0.12440337795980874,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,primary,AP,0.03341875857815277,0.017941184820712122,0.07392863677578584,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,primary,AUROC,0.2182025817608374,0.15423812173668108,0.278560462692055,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/moderate,primary,AUROC,0.21199416452572747,0.16873088001097478,0.25953734776349013,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,all,AP,0.001637416166263035,0.0007346531251899344,0.005458250768464913,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,all,AP,0.0016730221420316832,0.0009753892755438124,0.005167851663458615,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,all,AUROC,0.19594484822491695,0.12743897904463183,0.2907830709572176,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,all,AUROC,0.21623676025230054,0.1593033469697421,0.28910965586644777,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,primary,AP,0.0009668238954321099,-0.00042084309946616144,0.004394605496534074,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,primary,AP,0.0008498354440334764,-0.0007867953094679454,0.004160711684372623,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,primary,AUROC,0.10913478863211383,0.05375625748471132,0.18912276372725595,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - full,scored,plain/subtle,primary,AUROC,0.13059613855599728,0.08090747004758699,0.19503582915361087,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,all,AP,0.04451185521595744,0.032351537939123584,0.07128662757377457,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,all,AP,0.06352392330448518,0.05149365532227657,0.08947163569001755,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,all,AUROC,0.42813632915169036,0.37884798843853634,0.48401969537251127,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,all,AUROC,0.4147724027171413,0.37540886926880485,0.45451666185293177,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,primary,AP,0.04495153487722527,0.03202024576443027,0.07244745731419669,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,primary,AP,0.06268341079291599,0.051153108334884505,0.08788584544780685,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,primary,AUROC,0.2806398735621365,0.22335084289798915,0.3421084616005046,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/blatant,primary,AUROC,0.27556684835535833,0.2375045128531927,0.3141220360770216,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,all,AP,0.00867416638069141,0.004753144436446565,0.020200042745335895,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,all,AP,0.01293755331741988,0.008490422876429725,0.027130002643869673,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,all,AUROC,0.38991395190721934,0.3353443606793659,0.44522806462493897,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,all,AUROC,0.36176293799716674,0.3140361770957728,0.40651661241654524,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,primary,AP,0.008176907268486933,0.003013959605664284,0.019441412379497845,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,primary,AP,0.011731133291816187,0.005458821067312207,0.025663125016172246,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,primary,AUROC,0.23672785478287728,0.18335422254191364,0.288465247547569,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/moderate,primary,AUROC,0.21495350580191158,0.17177512075627,0.2571192470384648,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,all,AP,0.0012000187806992552,0.0005072576801983955,0.0047331690178858505,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,all,AP,0.0004186627616177921,-0.004157289204950719,0.0030816184257566603,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,all,AUROC,0.3129962817327566,0.2515840223850036,0.36613776498220724,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,all,AUROC,0.30629145471148483,0.2619418147934283,0.35114369343294355,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,primary,AP,0.00018295846069363362,-0.004780472990478002,0.0033492111296041928,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,primary,AP,-0.0018734273452020703,-0.011312208461987222,0.0015054410682261896,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,primary,AUROC,0.14830967649908158,0.09353391963440232,0.19980254974815917,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - full_learned,scored,age_matched/subtle,primary,AUROC,0.14922760845166752,0.10554063341451797,0.1925382661148573,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - learner_cheap,scored,age_matched/blatant,all,AP,0.03512411532229525,0.02498556945479437,0.05599773425546552,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,all,AP,0.05089446540347387,0.04073378517392443,0.0704521490376845,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,all,AUROC,0.04408722572014575,0.03380255287477161,0.054150596803075816,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,all,AUROC,0.04383637504253457,0.0372147775190358,0.050560927901609036,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,primary,AP,0.036043424549020785,0.025763895414720895,0.05711500955085437,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,primary,AP,0.05202586039811925,0.041700002377244826,0.07173205724761303,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,primary,AUROC,0.07570100808653178,0.06011635849908705,0.09067425294911394,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/blatant,primary,AUROC,0.07632171097823504,0.06618230494152483,0.08634716565819692,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,all,AP,0.004116543378417909,-5.568351387011023e-05,0.012038581580661012,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,all,AP,0.003624038003841434,-0.002900692675476388,0.014541195680308962,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,all,AUROC,0.003876459545588707,-0.008684590344238467,0.017386436618832067,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,all,AUROC,0.011550728205611599,0.0027772242074437315,0.020913598944723773,True,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,primary,AP,0.004304092623256176,0.00013078346490260275,0.012392103445510462,True,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,primary,AP,0.0038820332675942974,-0.0026614395516630323,0.014896742375228462,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,primary,AUROC,0.013290614354408991,-0.003976604800528063,0.032852299885879684,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/moderate,primary,AUROC,0.02554228639915727,0.013725105761666356,0.03833001646075823,True,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,all,AP,0.00038752667197388785,-0.0014627299968758992,0.004058028999036336,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,all,AP,-7.220873712011864e-05,-0.0023498405517317126,0.002004562967691497,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,all,AUROC,0.005593771905482038,-0.008443503506492039,0.018953949077459314,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,all,AUROC,0.007437522096778583,-0.003169740186675223,0.02063863471724678,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,primary,AP,0.0004307432811697575,-0.0014787229432207975,0.0041792719470966485,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,primary,AP,-4.353133591808572e-05,-0.0024274858959779486,0.002079400450657199,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,primary,AUROC,0.016366030627175784,-0.004674541520742786,0.0366343128774449,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_cheap,scored,age_matched/subtle,primary,AUROC,0.019197632531136814,0.004044411235280193,0.03771001546020087,True,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,all,AP,0.02436934631094144,0.01462216690071654,0.04142150224124188,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,all,AP,0.03316282492312472,0.02464752526212261,0.04763578865081522,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,all,AUROC,0.02458605214637973,0.016931276791651788,0.03120385876821754,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,all,AUROC,0.022590086622249945,0.017443646314045918,0.02775248518444686,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,primary,AP,0.02493457829570913,0.015024395136716547,0.042175188806971534,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,primary,AP,0.03383485597234334,0.025272512168478974,0.04849996190138847,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,primary,AUROC,0.04007230151605593,0.02920141016387511,0.0499947394888755,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/blatant,primary,AUROC,0.0373989712638231,0.029612822279790892,0.04511579511233765,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,all,AP,-0.000272742096372381,-0.005579556540175198,0.004729914827786948,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,all,AP,0.0020024944465427317,-0.0021288314807356677,0.00859737472972906,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,all,AUROC,0.0031245435979105705,-0.006683070875054273,0.012909135858128534,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,all,AUROC,0.005668274548580045,-0.002789268757133683,0.014258774707448579,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,primary,AP,-0.0004313959449028239,-0.005849519116068237,0.004570539091481543,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,primary,AP,0.0019328792567796036,-0.002266349760419916,0.008534631078088979,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,primary,AUROC,0.004152578329571572,-0.011879671668781953,0.01910227750082636,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/moderate,primary,AUROC,0.0078040667585731775,-0.004250109092158682,0.0202985101596096,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,all,AP,0.0004196680520367776,-0.0005793577474525478,0.0037988611053567426,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,all,AP,0.00011101881888972399,-0.0005481085332206218,0.002116893837104025,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,all,AUROC,0.007269322441794676,-0.00441805797238522,0.02043136897925681,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,all,AUROC,0.005505034138349075,-0.003182023303369311,0.016191748908891582,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,primary,AP,0.0004034911064445023,-0.0006447588366634292,0.0037962987714209467,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,primary,AP,8.785731373232225e-05,-0.0006180801893448331,0.0020953648448834663,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,primary,AUROC,0.009556300894766669,-0.006820412514661331,0.02810081597859271,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv,scored,age_matched/subtle,primary,AUROC,0.008024163624710269,-0.003982870820973314,0.023226009695504254,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,all,AP,0.01881214176489219,0.00928849066277123,0.03357291703888452,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,all,AP,0.025288302226625863,0.01709293171508405,0.03863502524363613,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,all,AUROC,0.02125604765207541,0.0156771257648284,0.026933454965873675,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,all,AUROC,0.01837864719194095,0.013894703403058905,0.02296542514900805,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,primary,AP,0.019170884343874938,0.009557834525381427,0.03398748682701445,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,primary,AP,0.025702655980084182,0.017462199142475817,0.039110752567498346,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,primary,AUROC,0.03302663893431886,0.024620316724650294,0.04180471963090776,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/blatant,primary,AUROC,0.029232824053103106,0.022471870739569588,0.03621066130129799,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,all,AP,-0.0009611190723314525,-0.0070929989170020104,0.003868745396427285,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,all,AP,0.0013437224061187368,-0.003907189902590884,0.0068456258639338855,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,all,AUROC,0.006704631886130666,-0.004309669611421762,0.01782372898548156,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,all,AUROC,0.008090433825953265,-0.000423142752652635,0.017499986983698604,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,primary,AP,-0.0009637649851984271,-0.0070832423531564295,0.0039833348500384605,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,primary,AP,0.0014090766409751113,-0.0037540487163862197,0.0070482539806781324,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,primary,AUROC,0.00732617096987148,-0.009052581867979387,0.023482459305768387,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/moderate,primary,AUROC,0.0098508494618277,-0.0021416011009909,0.021968578019852084,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,all,AP,0.000564009796478852,-0.00038381517832272716,0.003972100672700113,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,all,AP,0.00017678400948655288,-0.000748069639037378,0.002166150099412891,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,all,AUROC,0.004845703723081634,-0.003309207068311404,0.014505235154808947,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,all,AUROC,0.007484309537616815,-0.0006143724549432708,0.017971235177910706,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,primary,AP,0.0005634537430914025,-0.0004332675520500749,0.003984971453241424,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,primary,AP,0.0001706000195556873,-0.0007811063129590616,0.0021696551811979208,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,primary,AUROC,0.005898658657612509,-0.0067385919810177275,0.020970838870357517,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_curv_core,scored,age_matched/subtle,primary,AUROC,0.00951444218795239,-0.002045586858808293,0.02454493434173781,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,all,AP,-0.00414423300186163,-0.015599843098808207,0.004602324662161605,False,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,all,AP,-0.0017073365880013863,-0.009141205893190531,0.005797967046511038,False,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,all,AUROC,0.007895049474934393,0.003702840730341633,0.012485201067915275,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,all,AUROC,0.006239543527199261,0.003877061955087792,0.008909740783732576,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,primary,AP,-0.004271587505305441,-0.015900463343484557,0.004614818165175311,False,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,primary,AP,-0.001864136573510092,-0.009384846382613679,0.005651764500163016,False,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,primary,AUROC,0.010965705421523086,0.00480264774295331,0.017491181038490018,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/blatant,primary,AUROC,0.009106010240417572,0.005816618758767062,0.012953019990405665,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,all,AP,-0.002202788751200693,-0.012600684489550016,0.002163056808945029,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,all,AP,-0.0037047591428173354,-0.011102037886038264,4.284677225518862e-05,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,all,AUROC,-0.00548541543463031,-0.011952473403527864,0.001283564805372779,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,all,AUROC,-0.00017773331973865495,-0.0051394154326097,0.004422255462479242,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,primary,AP,-0.0024975164427106736,-0.013375401795741863,0.0020447775241456585,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,primary,AP,-0.004101144391009506,-0.01192543588129316,-0.00025729912609093625,True,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,primary,AUROC,-0.007490050392174124,-0.01672624798810451,0.0023539551607080203,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/moderate,primary,AUROC,-0.0005384419602923903,-0.007336215403932048,0.0057890257129571505,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,all,AP,0.00029301000041701073,-0.00042488982971506203,0.0031235972491182773,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,all,AP,7.949039624594847e-05,-0.000456864683838177,0.0017731570743334227,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,all,AUROC,-0.005936659551340182,-0.01240051381490959,0.0015229714984785645,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,all,AUROC,-0.005848958284724198,-0.012162444591749805,0.0014622349969049292,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,primary,AP,0.00025923936242219184,-0.0005293934851788215,0.0030652064582078788,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,primary,AP,4.837734649479211e-05,-0.0005210530271632825,0.0017075406424014127,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,primary,AUROC,-0.013203081835952703,-0.022970734827964235,-0.0021819713890604358,True,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn,scored,age_matched/subtle,primary,AUROC,-0.011338813320860447,-0.02060744334018222,-0.0003276491242478224,True,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,all,AP,-0.008438531189069834,-0.019103405384716932,-0.00013947015802661056,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,all,AP,-0.009425547255263211,-0.016073494079648448,-0.0031267409293492467,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,all,AUROC,-0.0007742835259781181,-0.003367146698956553,0.002001765718184742,False,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,all,AUROC,-0.00014102163040879967,-0.0019997220524217768,0.0019439979479333675,False,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,primary,AP,-0.008922536598540315,-0.019892141136145892,-0.00046075454419181413,True,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,primary,AP,-0.01003439538594319,-0.016804563320077445,-0.0035479618727591164,True,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,primary,AUROC,-0.0025794844381574014,-0.00663614172945511,0.0015181843300761104,False,30,0,1289,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/blatant,primary,AUROC,-0.0018849809199504113,-0.004629796143277784,0.0012174669819911648,False,60,0,2746,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,all,AP,0.0013374729968570246,-0.0005400390447485342,0.004068867075813054,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,all,AP,-0.0006226525878068351,-0.005250378603223121,0.0024031509539103263,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,all,AUROC,0.0020328566234157296,-0.002946517213934642,0.006848885438920089,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,all,AUROC,0.0014054579380863757,-0.0015523527272181536,0.0041986514464999874,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,primary,AP,0.0013255151713016543,-0.000616114508743773,0.0040826749518243985,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,primary,AP,-0.0006515177204263024,-0.00529486874028572,0.002401674513640145,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,primary,AUROC,0.0042695384069324,-0.0023662509677002353,0.010748333606130147,False,29,1,344,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/moderate,primary,AUROC,0.0027011507029821367,-0.001237666733332917,0.006627302021689577,False,58,2,745,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,all,AP,0.0003763038367083626,-0.00016377608405111096,0.0029672854398982893,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,all,AP,0.00023043466903411355,-0.0001147946550218693,0.0018753708838398432,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,all,AUROC,-0.003744714308259294,-0.013760125058713157,0.003536034889293866,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,all,AUROC,-0.0025399668215124647,-0.007859129898776039,0.0022890276311285642,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,primary,AP,0.0003620656875689506,-0.0001912365640803167,0.0029446466774177183,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,primary,AP,0.00021781719211066194,-0.00013443694112319198,0.0018459655665996398,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,primary,AUROC,-0.006621381978454222,-0.017664775393710735,0.0027157825360779567,False,46,14,149,"3,4,5",,False,trained on rings (learner row)
+learner_full - learner_no_tgn_core,scored,age_matched/subtle,primary,AUROC,-0.005100737655352764,-0.011574088928179155,0.001467489465453672,False,87,33,281,"0,1,2,3,4,5",,False,trained on rings (learner row)
+learner_full - no_curvature,scored,age_matched/blatant,all,AP,0.04404776671467273,0.031581641442874495,0.07056167702209366,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,all,AP,0.06130981122410795,0.04987983057093737,0.08582303529645938,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,all,AUROC,0.2594277691532081,0.2196150039376481,0.2969810178406633,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,all,AUROC,0.24298283860075104,0.21337001839967426,0.2747217794919175,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,primary,AP,0.04252006190258585,0.029087290691455714,0.0688339223424545,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,primary,AP,0.05397065738978281,0.042193036466239,0.07708538180209525,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,primary,AUROC,0.13594570141966292,0.09556946389851084,0.1756808658685731,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/blatant,primary,AUROC,0.13048416194631465,0.10350531156926598,0.15849105038898784,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,all,AP,0.0069793508771933315,-0.00043003241129336997,0.018000765233564236,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,all,AP,0.011647322513044924,0.005632888267515281,0.025989355618628193,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,all,AUROC,0.13631606620149767,0.09851016976959207,0.1730819039781532,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,all,AUROC,0.15669803998746587,0.12036168762846453,0.18848822638711155,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,primary,AP,0.0024573741492859235,-0.010901209376297363,0.012483337050163943,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,primary,AP,0.006949962265582772,-0.003561943684151959,0.02029411463139259,False,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,primary,AUROC,0.014356700605853479,-0.018113853372357883,0.04385333100316734,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/moderate,primary,AUROC,0.03677426730572757,0.007386979268181347,0.06421495376111973,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,all,AP,-0.0004625549183796592,-0.009260462144963883,0.003354185847588777,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,all,AP,-0.0009444767870865063,-0.007911452494197434,0.0018938488027260086,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,all,AUROC,0.12149822067714576,0.07281037933140692,0.16530086444071843,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,all,AUROC,0.14066488756774795,0.09987960543477375,0.17602823529686365,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,primary,AP,-0.003452589705363374,-0.019264413847772877,0.0017366669289448757,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,primary,AP,-0.004505708525324214,-0.01565786366745291,7.376189450182665e-05,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,primary,AUROC,-0.017235326605747482,-0.06280316808172162,0.023485472217830313,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_curvature,scored,age_matched/subtle,primary,AUROC,0.011877674229702206,-0.025156569083551465,0.044533598926690364,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,all,AP,0.04415178620093203,0.03204036915102738,0.07090024733477282,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,all,AP,0.06335232843366502,0.051259070383033976,0.08929272079739581,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,all,AUROC,0.2915118323525556,0.2296567746380571,0.35685391731102367,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,all,AUROC,0.29931174137710814,0.25740143691737244,0.34064500965614974,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,primary,AP,0.04370188384151281,0.030038946917209444,0.07060106866458826,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,primary,AP,0.06312132542705143,0.05056238450098587,0.08879461603474015,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,primary,AUROC,0.18396536496886123,0.12093885900239817,0.25005568931957745,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/blatant,primary,AUROC,0.19592001725962874,0.15461262311146043,0.23754923890710214,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,all,AP,0.008189599131882908,0.003496395826698864,0.019455956774852443,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,all,AP,0.012620902500136002,0.007932690552786625,0.026326517018111763,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,all,AUROC,0.26968728158003274,0.20411872520130328,0.33064974044369116,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,all,AUROC,0.24540744670220202,0.19814599569674402,0.2913170818591705,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,primary,AP,0.006379802721358894,-0.004974531872758172,0.017506112745838364,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,primary,AP,0.011022105040956194,0.004158557567816366,0.023823907646799477,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,primary,AUROC,0.15563131702679345,0.09253112141180206,0.21432233414181237,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/moderate,primary,AUROC,0.1368838846248784,0.09251077540318865,0.17910684684310463,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,all,AP,0.0013409144851808576,0.0005105391095154797,0.005437849142944805,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,all,AP,0.0011687849214552426,0.0007513421766245751,0.0037656412203996553,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,all,AUROC,0.24339843494704946,0.181436721021616,0.2982263098327047,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,all,AUROC,0.2427636405375463,0.20215262113143498,0.2901369490062782,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,primary,AP,0.0012100463900471426,0.0002919043093262338,0.005235607105145593,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,primary,AP,0.0010433430987148741,0.0004921973278938676,0.0036015168987948306,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,primary,AUROC,0.11213419436499937,0.05206169057246385,0.1666040725911475,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - no_temporal,scored,age_matched/subtle,primary,AUROC,0.11797519871295396,0.07711455492081636,0.16571631262294476,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,all,AP,0.044320779690655156,0.03229479735404209,0.07094877072176657,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,all,AP,0.06259601030391888,0.05089111955408791,0.08758035097015622,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,all,AUROC,0.3240050417666473,0.26940088012097696,0.3791112029860071,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,all,AUROC,0.31575652067323645,0.2723746611238872,0.36021087038360683,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,primary,AP,0.04221392144359144,0.030143843488316353,0.06759451111534148,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,primary,AP,0.050607400207304296,0.038557884979216625,0.072351710699933,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,primary,AUROC,0.13955563706152316,0.08844418559673944,0.19490853642601844,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/blatant,primary,AUROC,0.1472508089153025,0.11308049328029152,0.18671500638414676,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,all,AP,0.008520315924227317,0.004668586198528082,0.019782351758437622,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,all,AP,0.01287171941919572,0.00867755211264016,0.026914985397494158,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,all,AUROC,0.2681657699246094,0.21183692004831817,0.3272316915040142,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,all,AUROC,0.28748016749834254,0.23651842578348514,0.3349695357390499,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,primary,AP,0.005267542905719214,-0.003879466003519655,0.014303105296349828,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,primary,AP,0.00828559504934414,0.0011990384795585514,0.020748396157620336,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,primary,AUROC,0.0838672501910855,0.03585387173229285,0.13265467255372973,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/moderate,primary,AUROC,0.10993063504493947,0.06641814045432587,0.15020309489025285,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,all,AP,0.0013246031950961263,0.0004935226051767502,0.0052452826070023785,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,all,AP,0.001113254824012409,0.0005986769439215569,0.003603298104885575,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,all,AUROC,0.292748491368782,0.22578988719910345,0.3574626681525498,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,all,AUROC,0.3005123590588856,0.2507052518464731,0.3453296782029591,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,primary,AP,0.0003474055411642341,-0.003983860183512783,0.0037264897893790807,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,primary,AP,-0.0005341931816066293,-0.005542978107429553,0.0020315715979552567,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,primary,AUROC,0.08438973223553939,0.02268639284678153,0.1489202941271616,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,age_matched/subtle,primary,AUROC,0.105860184463607,0.05968780967051541,0.15328191841431163,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,all,AP,0.20815592050178816,0.14841736318496124,0.28111932625828967,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,all,AP,0.2112068298677394,0.17397121109491026,0.25746690291497853,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,all,AUROC,0.31203795435556025,0.25995536725291574,0.3674502473767076,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,all,AUROC,0.33863176702987036,0.2925098768035157,0.3864184022031837,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,primary,AP,0.20204173539434248,0.14239692050635233,0.26932580514306853,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,primary,AP,0.20651725039908356,0.1664402633557238,0.25118192449161986,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,primary,AUROC,0.1515638661826492,0.11167024665918075,0.2040490821952243,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/blatant,primary,AUROC,0.17532774311920543,0.135640904237855,0.22078257706784532,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,all,AP,0.04933159621508744,0.02234873571186892,0.12267759301528879,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,all,AP,0.03335564295568214,0.018421174255933905,0.07311170952977934,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,all,AUROC,0.37084021562900704,0.30188037781261357,0.43194429575649756,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,all,AUROC,0.3616709421835276,0.30660708326077607,0.4252200291577084,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,primary,AP,0.050315391467717824,0.022436784014916673,0.12471779119982097,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,primary,AP,0.031324181588529315,0.014244720237410156,0.07195155173856674,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,primary,AUROC,0.20988639796310896,0.1548803354619948,0.2622095568783383,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/moderate,primary,AUROC,0.20777284255076592,0.16393882338106416,0.26092626123846213,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,all,AP,0.001779821754884629,0.0008267201975362148,0.006089007173114932,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,all,AP,0.001832312853578091,0.001172145197639143,0.005565943121792243,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,all,AUROC,0.27681359054327426,0.18727013969228143,0.3931330382382177,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,all,AUROC,0.2974855228759586,0.23233269282593452,0.37559317175038504,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,primary,AP,0.0014854736454792755,0.0004315207485122142,0.00525357044153492,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,primary,AP,0.0013299874533186983,0.00029944824147482474,0.004874517624779736,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,primary,AUROC,0.12337829381917217,0.03134094225937473,0.22752768069223822,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - text_cosine,scored,plain/subtle,primary,AUROC,0.1463589870670874,0.08030989958831726,0.21955331985823667,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,all,AP,0.04433684538478842,0.03207209047029958,0.07103842775869078,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,all,AP,0.06353213806308593,0.05146603068537951,0.08959674569865309,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,all,AUROC,0.33473793356544435,0.286432371804773,0.38224661272154126,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,all,AUROC,0.3391718523694128,0.30961789571606246,0.36982771411338394,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,primary,AP,0.04556220288579397,0.033033995843350615,0.07284588163025509,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,primary,AP,0.06504823659228723,0.052768330303432275,0.09138708610609775,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,primary,AUROC,0.4141522455163258,0.3508769046103414,0.47787408407140625,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/blatant,primary,AUROC,0.4221456243414719,0.3814960615673017,0.4632955249631758,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,all,AP,0.008759301246560504,0.00488895252819289,0.020304766143978227,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,all,AP,0.013155151679324337,0.008861163025006693,0.027418234863233252,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,all,AUROC,0.3528163104566348,0.3163800427243419,0.3886831008535125,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,all,AUROC,0.35251326026719393,0.32693659687367205,0.3837491819607095,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,primary,AP,0.0092219920001469,0.005203710680542102,0.02112756020383268,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,primary,AP,0.013764984802432144,0.009446473725100058,0.028418343265129854,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,primary,AUROC,0.42478544284995023,0.37868368604973834,0.47015192925897636,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/moderate,primary,AUROC,0.426098305570599,0.395802321323761,0.46477642185051377,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,all,AP,0.0013930442600614142,0.0005935445988315162,0.005517938093539991,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,all,AP,0.0012223072249315265,0.0008247056953098081,0.003817405026513931,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,all,AUROC,0.3947372834960429,0.353041621240635,0.4391897599622271,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,all,AUROC,0.39743926702296484,0.3689656101134283,0.4344911415757743,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,primary,AP,0.0015058867379619798,0.0006942251818812953,0.005728810219693535,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,primary,AP,0.0013428696918028732,0.0009387621597789216,0.003951409180723756,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,primary,AUROC,0.45621879548094885,0.40286660832111704,0.5100770872652691,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_burst_z,scored,age_matched/subtle,primary,AUROC,0.4633182819515484,0.4290557917679654,0.5086837444696861,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,all,AP,0.04423035353172274,0.03202373790547945,0.07090625974163367,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,all,AP,0.06343471912816125,0.05133855493633001,0.0894667211595117,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,all,AUROC,0.24657152740570307,0.2116874319562137,0.27853429556395687,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,all,AUROC,0.2567914684346808,0.2337653630977891,0.2774580009508059,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,primary,AP,0.045112316936150886,0.032673730370165494,0.07226176933832176,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,primary,AP,0.06459545226057013,0.05221683633688239,0.09072132914159375,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,primary,AUROC,0.2506415483953448,0.2067564481722597,0.29110359176812206,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/blatant,primary,AUROC,0.2659816546243141,0.23627587231829617,0.29186760650480886,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,all,AP,0.008327539775049905,0.0043925369129096635,0.019802204509805625,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,all,AP,0.012720001455509576,0.00843365213465594,0.02690716446944514,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,all,AUROC,0.07973623021396448,0.03766611076782493,0.1133041941912789,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,all,AUROC,0.1005756318484305,0.07436791717653651,0.12420652115669523,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,primary,AP,0.008161977110271086,0.004052631041403718,0.019788343091498864,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,primary,AP,0.012678699009624721,0.00817098611004138,0.026998895119408003,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,primary,AUROC,0.04603037471449418,-0.006490537889034196,0.0873728630678775,False,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/moderate,primary,AUROC,0.07146882392393285,0.04045126434626321,0.09966664135149272,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,all,AP,0.001108034510707116,0.00023255469371574275,0.005103279797551572,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,all,AP,0.0009157656622369952,0.00046812209432757203,0.0034023879947280974,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,all,AUROC,0.044146364120590136,0.010041363753978808,0.08061612513299543,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,all,AUROC,0.059333448684252374,0.03534943906599916,0.08580699034392243,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,primary,AP,0.0008131565664449733,-0.00018550563979732892,0.004825592389615613,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,primary,AP,0.0005784272532713667,-0.00011584052151534324,0.002992927526512936,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,primary,AUROC,-0.004775971453373976,-0.04473852428942431,0.03987909891588859,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_rank_avg,scored,age_matched/subtle,primary,AUROC,0.016411838804062787,-0.01212930543749854,0.04915762224299906,False,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,all,AP,0.04463480572046798,0.03246322908697927,0.07144988597767578,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,all,AP,0.06386466345967509,0.05179647454013045,0.08998336815788814,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,all,AUROC,0.5470903487048283,0.502145303830833,0.5889016027834668,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,all,AUROC,0.5630122098229544,0.5300003770983345,0.5914719140889304,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,primary,AP,0.04583374940586939,0.03346103850234518,0.07323712155425782,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,primary,AP,0.06536544550081179,0.05313652968181924,0.09171738735145497,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,primary,AUROC,0.462613027519947,0.4105405693662094,0.5105383671714827,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/blatant,primary,AUROC,0.4830280305738576,0.44538849388198565,0.5157430977220955,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,all,AP,0.008692433737301162,0.004780883337828525,0.020179167942982763,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,all,AP,0.013095953560086103,0.008817088981605728,0.02736435777708392,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,all,AUROC,0.2640701043931149,0.19431343598934944,0.3181273074112549,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,all,AUROC,0.29195333893530107,0.24942557078357733,0.32939639574933466,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,primary,AP,0.008837576452698762,0.004735565698908852,0.02048133403787516,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,primary,AP,0.01339389766374648,0.009098482147263338,0.027905012475227167,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,primary,AUROC,0.16640320045271673,0.09652406144477216,0.22166697735904536,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/moderate,primary,AUROC,0.1969145768418397,0.15311309449166002,0.23494292522552362,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,all,AP,0.0012444259612356345,0.0004231133782188519,0.005332332331291419,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,all,AP,0.0010825939948503316,0.0006617650750552549,0.0036780021425750127,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,all,AUROC,0.12720057489635228,0.08201881635165278,0.17864718394645915,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,all,AUROC,0.13469246302186924,0.1045810956398288,0.16525832716195296,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,primary,AP,0.0009520801655177625,7.763602430249041e-05,0.005051413235510509,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,primary,AP,0.0008217371226011726,0.00034099369021116437,0.0033907841468006753,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,primary,AUROC,0.02565037056490225,-0.02118816657358082,0.07916848537580032,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_ref_overlap,scored,age_matched/subtle,primary,AUROC,0.03852202607979039,0.005720750092404911,0.07403707428208593,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,all,AP,0.04386062163913488,0.031627220442589005,0.07031612321671726,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,all,AP,0.06305055547799988,0.05095568477908608,0.08904804944848506,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,all,AUROC,0.16151067710793937,0.13532188790709082,0.19193495555386653,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,all,AUROC,0.17431645504097779,0.15694291901815632,0.1901799894500295,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,primary,AP,0.04378583904165093,0.03125726090229548,0.07033014429925774,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,primary,AP,0.06321291600568564,0.05078895152350985,0.08925915938630481,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,primary,AUROC,0.1205448338510054,0.0881827861787514,0.15642288395481274,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/blatant,primary,AUROC,0.13822825253631066,0.11684180072576165,0.1575142308412261,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,all,AP,0.008485115283290608,0.00462417478854741,0.020082378478479716,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,all,AP,0.012873480765516422,0.008593201503528528,0.027062567629674145,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,all,AUROC,0.09710793210657696,0.06692284916274412,0.1250466394268285,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,all,AUROC,0.11035127489229445,0.08711582895630077,0.13216301223507707,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,primary,AP,0.008332117018231333,0.004390636302141204,0.02024590903290853,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,primary,AP,0.012844405175794958,0.008443864291244331,0.027194407347129145,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,primary,AUROC,0.039064303282678306,0.001230465330393622,0.07334384541876361,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/moderate,primary,AUROC,0.056093361662404286,0.027959839778498436,0.0829617333754034,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,all,AP,0.0012598442983303316,0.0004475264577631642,0.005335754530671941,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,all,AP,0.001102864783442695,0.0006874469063927895,0.0036771238689097116,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,all,AUROC,0.07724816915118773,0.04012471872442883,0.11571409917840703,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,all,AUROC,0.10309837483372572,0.07083502506445842,0.13064433811249632,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,primary,AP,0.0010838207949012697,0.00018044065604099082,0.005083645776237711,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,primary,AP,0.0009642640421559945,0.0005038206925173424,0.0035454584113717405,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,primary,AUROC,0.005885536120212939,-0.040448310288673205,0.0546368606614079,False,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,age_matched/subtle,primary,AUROC,0.03951754995830847,0.0017905720544981938,0.07385291105024043,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,all,AP,0.2074497362599751,0.1474682794701406,0.2809554738975298,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,all,AP,0.21041029804487485,0.17343172685144181,0.2567713372617863,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,all,AUROC,0.12333982053559474,0.09952145652141495,0.1422655607873323,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,all,AUROC,0.12293904097387055,0.1087937224679717,0.13382828381085485,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,primary,AP,0.20831054666453727,0.14789411667056368,0.2818455206013197,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,primary,AP,0.2117036719056447,0.17420060341232102,0.25803774957917597,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,primary,AUROC,0.08518988960651888,0.05252589478577852,0.1117984274833407,True,30,0,1644,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/blatant,primary,AUROC,0.08502904882294345,0.06653002514399402,0.10065882773397368,True,60,0,3290,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,all,AP,0.049032716985071674,0.022087296339769594,0.1223514710935539,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,all,AP,0.03323120134929325,0.018374102149090167,0.07284372362052821,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,all,AUROC,0.07092902524413507,0.047842899247006535,0.0891073927161859,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,all,AUROC,0.07218212870348524,0.055379231285902254,0.08636107425844627,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,primary,AP,0.04980310592069077,0.02200373550639404,0.12446527263145413,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,primary,AP,0.03365046497369791,0.018370170472909283,0.07374508010612911,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,primary,AUROC,0.043688307537617085,0.01215755649212116,0.07031811974932581,True,27,3,157,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/moderate,primary,AUROC,0.04378182910870084,0.021308119912054703,0.0633744956103457,True,54,6,310,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,all,AP,0.0016888571050502803,0.0007342774495608443,0.005962208667308103,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,all,AP,0.001747740495337907,0.0010889803867582893,0.005470274011756064,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,all,AUROC,0.024984984323600756,-0.03518741903581729,0.06742519499645323,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,all,AUROC,0.035518322558094534,-0.005858910054712647,0.0629564658432956,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,primary,AP,0.0015306451980985653,0.0005564505305661163,0.0057651560857370845,True,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,primary,AP,0.0015610445811883016,0.0007963365331393398,0.005278507202142843,True,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,primary,AUROC,-0.009525434683209974,-0.08861701526851919,0.04501256363996395,False,25,125,36,"3,4,5",,False,not trained on rings
+learner_full - tier1_venue_gini,scored,plain/subtle,primary,AUROC,0.00045273816241629683,-0.053314255618409245,0.03678396216070086,False,48,252,66,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,all,AP,0.04421892304097768,0.032163363455063064,0.07070191240662628,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,all,AP,0.06330389889848058,0.051251511921691306,0.0890247789051239,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,all,AUROC,0.2829979811746771,0.2501995663432477,0.3121647144401486,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,all,AUROC,0.27395946594970483,0.25124189587512324,0.29729174066519093,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,primary,AP,0.045329885210148246,0.033115851531793035,0.07225978673338808,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,primary,AP,0.06462933747188253,0.05238490224193182,0.09057588252211388,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,primary,AUROC,0.3045626468312748,0.2673487629908139,0.33725022280608785,True,30,0,1289,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/blatant,primary,AUROC,0.2994708758779695,0.27460688240997694,0.32289721533195265,True,60,0,2746,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,all,AP,0.007808846234161271,0.003951780482824491,0.01848515571963439,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,all,AP,0.012409885169692414,0.008029360117383208,0.02647261300022114,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,all,AUROC,0.1534167858350239,0.11856509127699971,0.18721480494666293,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,all,AUROC,0.1702515030064937,0.14462144977763827,0.19376437118755827,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,primary,AP,0.007734967454874221,0.00343472495637421,0.01837428914300698,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,primary,AP,0.012585733491148828,0.007877225241531387,0.026506965885426018,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,primary,AUROC,0.14898639454743853,0.11337314521313548,0.1844309175563922,True,29,1,344,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/moderate,primary,AUROC,0.17044694014865286,0.14367482453403083,0.19573802002648574,True,58,2,745,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,all,AP,0.0010594306911179993,0.00031457511965032946,0.004652775744869612,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,all,AP,0.0008779718023561268,0.0003822276910396652,0.00329879246133758,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,all,AUROC,0.1286036928451287,0.08167562557185008,0.18160442231856622,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,all,AUROC,0.11611563769863466,0.08769667885095381,0.1505709534347589,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,primary,AP,0.000992417237273277,0.00015372453254199192,0.004558537265210296,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,primary,AP,0.0008144151868716766,0.0001294896399862133,0.002997987328490206,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,primary,AUROC,0.11375787635976209,0.06210022839459881,0.17239244003209733,True,46,14,149,"3,4,5",,False,not trained on rings
+learner_full - xgboost,scored,age_matched/subtle,primary,AUROC,0.1064152061576666,0.07418518228541927,0.14538594488617176,True,87,33,281,"0,1,2,3,4,5",,False,not trained on rings

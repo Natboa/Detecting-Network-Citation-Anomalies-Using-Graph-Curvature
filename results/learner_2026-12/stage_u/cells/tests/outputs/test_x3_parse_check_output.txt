@@ -1,0 +1,17 @@
+PASS good: PASS line
+PASS good: count 6
+PASS good: summary present
+PASS good: no marker
+PASS cut: STOP
+PASS cut: named
+PASS cut: counted
+PASS cut: no marker
+PASS cut: file kept
+PASS stray: STOP
+PASS stray: named
+PASS stray: no marker
+PASS empty file: STOP
+PASS no folder: REFUSED
+PARSE CHECK REFUSED: \nonexistent\eval\learner\u\records is not a folder
+PASS full cell: function deleted after call
+15 of 15 PASS

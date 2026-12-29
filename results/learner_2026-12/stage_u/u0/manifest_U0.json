@@ -1,0 +1,51 @@
+{
+ "files": {
+  "eval/learner/u/inj3/truth.parquet": "167acd52b6c88285b67a1734e95d63cdd26951dae1051fa36586dbfec47246a8",
+  "eval/learner/u/inj3/cartels.parquet": "c1e0b6a1a6f0617d2fe5a7e3d457100395b73146bf6145ef3c157edf08eea627",
+  "eval/learner/u/inj3/planted_events.parquet": "f11a73fd3ccfdd97143afaf91e3d7e4ccc3aa376d10f14bdfb96ccd73477d454",
+  "eval/learner/u/inj3/members.parquet": "ca22fb42ffd05dfcb2325a591043ead881f30d12285a48f706a03175613051b4",
+  "eval/learner/u/inj3/meta.json": "a6261c4789401e4f96afb8d30acdd87dbfbd24d27718627c6daaa24d785fd934",
+  "eval/learner/u/inj3/checks.json": "fed2f43898bcc8966c37d33f78a313b8764d34afed2bfa6fb94d6f34f00972dd",
+  "tgn/data_inj3/ml_full_inj3.csv": "5e66398b016a52e4a67ff25cc5e3dafd4c47fdfde61c5810e7f348b12ed54ad6",
+  "tgn/data_inj3/ml_full_inj3.npy": "de0d233c196bcc390576f5e3e6e20266278aabfecf3aeefb32e29080a72c434f",
+  "tgn/data_inj3/ml_full_inj3_node.npy": "416471e468c823793fb731b223f707289e2fd7346a1ca40d3bf7aa6bca2bb2b6",
+  "tgn/data_inj3/ml_full_inj3_idmap.npz": "770543010a981c08355a6c02186e29637333185c29e23a089828fb4a270691cc",
+  "tgn/data_inj3/ml_full_inj3_meta.json": "a6f47361565f4e18a2b264965aa601b5430c4dee0d2a147d08fdbf5a6409ecd5",
+  "eval/learner/u/inj4/truth.parquet": "b770920facf361079b1282516f2349e6f9c50f47d5e28daf484842dd03f4d51b",
+  "eval/learner/u/inj4/cartels.parquet": "29cb8dee8b3830094102ea5f490aabfa8a9b1390c39d037b9ae9ec3c5badefc5",
+  "eval/learner/u/inj4/planted_events.parquet": "cc7e2476cf6c474fbeec6e3bfec3186566428aa20c130cd7c5244b841050e42b",
+  "eval/learner/u/inj4/members.parquet": "e87e788aa41295b8d074db29b10f1eec5686d076de87edcb809fb8172d2964c0",
+  "eval/learner/u/inj4/meta.json": "a2a0a869923131e3716865a61d35885375fc5460f472886d5f41d46ab9b7dbf4",
+  "eval/learner/u/inj4/checks.json": "0db44c5cc341cfddf963ee06884e274097ccafdc1e9b2dc0da36359f7f48d054",
+  "tgn/data_inj4/ml_full_inj4.csv": "da4cca11e60c703d8dc7adfe0d13fbbbb019ee9e63fba630d5729d6506179632",
+  "tgn/data_inj4/ml_full_inj4.npy": "1036cb4c2ed10a34e36624ce362b38ec1f5de305aaf7dd219ec3c88558d554b3",
+  "tgn/data_inj4/ml_full_inj4_node.npy": "416471e468c823793fb731b223f707289e2fd7346a1ca40d3bf7aa6bca2bb2b6",
+  "tgn/data_inj4/ml_full_inj4_idmap.npz": "9e73194818b0d21e0362272c2f49ea71e3104632b4a896e5da4c519c1ebd01a6",
+  "tgn/data_inj4/ml_full_inj4_meta.json": "39262c505c928dbac7884eb74bee4e6349a78c744099dac6502226ddb7da0d20",
+  "eval/learner/u/inj5/truth.parquet": "4d3f1a70d48603d7edb049d392da9259f771a3e011027172b3eec653dc1c1de8",
+  "eval/learner/u/inj5/cartels.parquet": "d5899bcd8f0a65cea0647ec28aa6c49e5707864a0287cff76d67b5f22f9c02b4",
+  "eval/learner/u/inj5/planted_events.parquet": "cc8eecacea4829d2a00ebf4364a70a735172117cb0256b617779abf1452f7bed",
+  "eval/learner/u/inj5/members.parquet": "652da3e94c5e9491b8cc7b35f1665ddb66c4d8a281c3593199011582ac729c19",
+  "eval/learner/u/inj5/meta.json": "7ac8e0d85e3c1f2955a270609fe888a0f664b35d916add296c3e2c2c0b40afa8",
+  "eval/learner/u/inj5/checks.json": "c0b931cfd1d7c03fbf17eaf52356d78450f979ec71542eee53298ea41215ef92",
+  "tgn/data_inj5/ml_full_inj5.csv": "3b3e72811e57f12854af23196e2762d4a56bda84151e3f2f15d1efd374bf7374",
+  "tgn/data_inj5/ml_full_inj5.npy": "b8dbf77271ebe6db38a8e4ffaa88c1e9f1d0261c29de8499c0aefd32806d3c67",
+  "tgn/data_inj5/ml_full_inj5_node.npy": "416471e468c823793fb731b223f707289e2fd7346a1ca40d3bf7aa6bca2bb2b6",
+  "tgn/data_inj5/ml_full_inj5_idmap.npz": "b480fad20860244534107ba31826aa2c8db0d0e2e238d07fd246a33027ff5dab",
+  "tgn/data_inj5/ml_full_inj5_meta.json": "db3f14ff0c30f9445e293da096aa0e9298b0bb0342ef0a69fbbc41a60805ec55",
+  "eval/learner/u/known_answer_r0.json": "8bf7a12d95eb5a9aba8c9bf24d3f23015c0ff1e3a168356f0402eb2050a149a6"
+ },
+ "commit": "996dc3529fa70fd87a7902238384716d044d0eb3",
+ "written_utc": "2026-12-27 14:48:55",
+ "step": "U0",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "known_answer": {
+  "planted_rows": true,
+  "truth": true,
+  "cartels": true
+ }
+}

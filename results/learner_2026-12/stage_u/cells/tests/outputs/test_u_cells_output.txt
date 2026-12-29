@@ -1,0 +1,62 @@
+PASS heartbeat: one file, a line with step and phase |  | 2026-12-27 15:39:39 UTC | min 0.0 | step X2 | phase start | VmRSS GB None | MemAvailable GB None | phase peak GB 1.5 | local disk free GB 134.5 | files in u/rec
+PASS heartbeat: scope U under u/, then replaced by the step's own
+PASS heartbeat: leaves only U_HEARTBEAT_STOP (the function is deleted by the real cell's finally) | ['U_HEARTBEAT_STOP', '_u_heartbeat']
+PASS heartbeat: the thread stops on U_HEARTBEAT_STOP.set() | []
+PASS heartbeat: refuses an unknown step | ValueError: U heartbeat: STEP is 'X9', not one of U0, X1, X2, X3
+PASS X2 continue refusal: manifest_K3 missing | RuntimeError: STOP: X2: the first result (eval/learner/manifest_K3.json) does not exist yet
+PASS X2 continue refusal: check_freeze refuses | RuntimeError: STOP: X2: the freeze or stage T's pin refused: freeze changed
+PASS X2 continue refusal: manifest_X2 already there | RuntimeError: STOP: X2 continue: <tmp>\ucells_jvipfl18\full\eval\learner\u\inj4\manifest_X2.json already exists;
+PASS X2 continue refusal: gates_X2 missing | RuntimeError: STOP: X2 continue: <tmp>\ucells_qz5ns2lq\full\eval\learner\u\inj4\gates_X2.json is missing
+PASS X2 continue refusal: cross_host missing | RuntimeError: STOP: X2 continue: <tmp>\ucells_57mfx9n_\full\eval\learner\u\cross_host_4a72a003.json is missing
+PASS X2 continue refusal: a gate FAIL | RuntimeError: STOP: X2 continue: gates_X2.json of inj4 is not the expected 5 gates all PASS: {'injected_calibration_full': 'PASS', 'injected
+PASS X2 continue refusal: a gate missing | RuntimeError: STOP: X2 continue: gates_X2.json of inj4 is not the expected 5 gates all PASS: {'injected_calibration_full': 'PASS', 'injected
+PASS X2 continue refusal: tgn_drift missing | RuntimeError: STOP: X2 continue: gates_X2.json of inj4 is not the expected 5 gates all PASS: {'injected_calibration_full': 'PASS', 'injected
+PASS X2 continue refusal: tgn_drift FAIL | RuntimeError: STOP: X2 continue: gates_X2.json of inj4 is not the expected 5 gates all PASS: {'injected_calibration_full': 'PASS', 'injected
+PASS X2 continue refusal: an extra gate | RuntimeError: STOP: X2 continue: gates_X2.json of inj4 is not the expected 5 gates all PASS: {'injected_calibration_full': 'PASS', 'injected
+PASS X2 continue refusal: a gate on another host's base | RuntimeError: STOP: X2 continue: gate injected_calibration_full names base '<tmp>\\ucells_mv12wj5n\\full\\e
+PASS X2 continue refusal: a gate on another injected run | RuntimeError: STOP: X2 continue: gate injected_calibration_no_curvature names base '<tmp>\\ucells_0lncupx1\
+PASS X2 continue refusal: a gate with differs | RuntimeError: STOP: X2 continue: gate injected_calibration_full names base '<tmp>\\ucells_fij25vkw\\full\\e
+PASS X2 continue refusal: cross_host FAIL | RuntimeError: STOP: X2 continue: cross_host_4a72a003.json status 'FAIL', host '4a72a003'; expected PASS and '4a72a003'
+PASS X2 continue refusal: cross_host of another host | RuntimeError: STOP: X2 continue: cross_host_4a72a003.json status 'PASS', host 'fe233e40'; expected PASS and '4a72a003'
+PASS X2 continue refusal: a base run unfinished | RuntimeError: STOP: X2 continue: <tmp>\ucells__wot7hv6\full\eval\learner\base\host_4a72a003\runs\no_temporal_0 i
+PASS X2 continue refusal: a model run unfinished | RuntimeError: STOP: X2 continue: <tmp>\ucells_y6p4r55k\full\eval\learner\u\inj4\runs\full_learned_0 is not a fin
+PASS X2 continue refusal: a model run of another host | RuntimeError: STOP: X2 continue: <tmp>\ucells_vta1hzzl\full\eval\learner\u\inj4\runs\full_0 carries host 'b4318f
+PASS X2 continue refusal: a base run with no host tag | RuntimeError: STOP: X2 continue: <tmp>\ucells_capqk_ql\full\eval\learner\base\host_4a72a003\runs\full_0 carries 
+PASS X2 continue refusal: Drive line refuses | RuntimeError: STOP: 0.0 GB free on Drive, X2 needs 42.9 GB
+PASS X2 continue refusal: CoLA route not full | RuntimeError: STOP: X2: CoLA's stored route is 'capped'; stage U scores it per citation only on D1's full route (no capped subsets here); as
+PASS X2 continue refusal: U0 manifest does not verify | RuntimeError: STOP: manifest <tmp>\ucells_fel8nu6a\full\eval\learner\u\manifest_U0.json does not verify
+PASS X2 continue refusal: D1 manifest does not verify | RuntimeError: STOP: manifest <tmp>\ucells_33p8_nv6\full\eval\s44\manifest_D1.json does not verify
+PASS X2 continue refusal: CITECURV_PYGOD not set | AssertionError: X2 runs CoLA: set CITECURV_PYGOD=1 before cell 1
+PASS X2 continue good case: frames of the 11 methods, manifest on the lost host |  | X2 continue inj4: every refusal passed | model cells host 4a72a003 | this runtime 58bd72c4 | 8 finished runs | 5 gates PASS | cross-host PASS
+PASS X2 continue good case: no model cell, base cell or TGN merge called (tripwires silent)
+PASS X2 continue good case: heartbeat written, watchdog cancelled, released
+PASS X2 continue good case: no score in the output
+PASS X2 continue good case: other realisations untouched
+PASS X2 continue lost in CoLA leaves no manifest; a second run finishes
+PASS X2 continue: CoLA not ok stops before frames.json | RuntimeError: STOP: U inj4: CoLA ended timeout; ask Maor
+PASS X3 finish refusal: manifest_K3 missing | RuntimeError: STOP: X3 finish: <tmp>\ucells_0swgdq71\full\eval\learner\manifest_K3.json is missing
+PASS X3 finish refusal: manifest_U0 missing | RuntimeError: STOP: X3 finish: <tmp>\ucells_9mfnxqva\full\eval\learner\u\manifest_U0.json is missing
+PASS X3 finish refusal: spec_X3 missing | RuntimeError: STOP: X3 finish: <tmp>\ucells_1ll280wu\full\eval\learner\u\spec_X3.json is missing
+PASS X3 finish refusal: manifest_X3 already there | RuntimeError: STOP: X3 finish: u/manifest_X3.json already exists; X3 has ended
+PASS X3 finish refusal: check_freeze refuses | RuntimeError: STOP: X3: the freeze or stage T's pin refused: freeze changed
+PASS X3 finish refusal: an X2 manifest does not verify | RuntimeError: STOP: manifest <tmp>\ucells_sm2w43gf\full\eval\learner\u\inj5\manifest_X2.json does not verify
+PASS X3 finish refusal: same_as_stored missing | RuntimeError: STOP: X3 finish: same_as_stored_inj3.json is missing; the tables were not checked, run cell 70
+PASS X3 finish refusal: same_as_stored FAIL | RuntimeError: STOP: X3 finish: same_as_stored_inj3.json status 'FAIL', cosine_recomputed 'PASS'; both must be PASS
+PASS X3 finish refusal: cosine recheck FAIL | RuntimeError: STOP: X3 finish: same_as_stored_inj3.json status 'PASS', cosine_recomputed 'FAIL'; both must be PASS
+PASS X3 finish refusal: spec of another commit | RuntimeError: STOP: X3 finish: spec_X3.json commit is '584262d', expected '996dc3529fa70fd87a7902238384716d044d0eb3'
+PASS X3 finish refusal: spec of stage T | RuntimeError: STOP: X3 finish: spec_X3.json stage is 'T', expected 'U'
+PASS X3 finish refusal: spec phase not final | RuntimeError: STOP: X3 finish: spec_X3.json phase is 'freeze', expected 'final'
+PASS X3 finish refusal: spec tgn_seed 1 | RuntimeError: STOP: X3 finish: spec_X3.json tgn_seed is 1, expected 0
+PASS X3 finish refusal: spec n_draws 500 | RuntimeError: STOP: X3 finish: spec_X3.json n_draws is 500, expected 1000
+PASS X3 finish refusal: spec seed 1 | RuntimeError: STOP: X3 finish: spec_X3.json seed is 1, expected 0
+PASS X3 finish refusal: spec realisations not U0's | RuntimeError: STOP: X3 finish: spec_X3.json realisations [3, 4] are not [3, 4, 5]
+PASS X3 finish refusal: spec table of another folder | RuntimeError: STOP: X3 finish: spec_X3.json realisation 4 names other folders than u/inj4
+PASS X3 finish refusal: spec cell of another realisation | RuntimeError: STOP: X3 finish: spec_X3.json realisation 5 names other folders than u/inj5
+PASS X3 finish refusal: spec pooled not K3b's | RuntimeError: STOP: X3 finish: spec_X3.json pooled_realisations differ from spec_K3b.json realisations
+PASS X3 finish refusal: spec learning tables wrong | RuntimeError: STOP: X3 finish: spec_X3.json learning_tables is not the learning streams' table_val.parquet ([10, 11])
+PASS X3 finish refusal: a path in the spec missing | RuntimeError: STOP: X3 finish: 1 paths named in spec_X3.json are missing, e.g. ['<tmp>\\ucells_e7gw2nt1\\fu
+PASS X3 finish refusal: a table code record missing | RuntimeError: STOP: X3 finish: table files missing: ['<tmp>\\ucells__80qwpz7\\full\\eval\\learner\\u\\table
+PASS X3 finish good case: run_learner once on the spec as stored, manifest with reading_part |  | X3 finish: every refusal passed | this runtime 58bd72c4 | 6 table files | spec read as stored | records already on Drive 0 ; X3 stage U hours 0.0 | records 4
+PASS X3 finish good case: nothing shown, no score in the output, heartbeat written
+PASS X3 finish lost in run_learner; a second finish run writes the manifest and counts two U openings
+TOTAL 61 of 61

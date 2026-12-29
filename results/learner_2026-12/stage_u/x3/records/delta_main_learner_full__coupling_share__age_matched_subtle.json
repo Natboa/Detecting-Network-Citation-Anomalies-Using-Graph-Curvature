@@ -1,0 +1,122 @@
+{
+ "kind": "report",
+ "method": "learner_full - coupling_share",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "coupling_share"
+ ],
+ "scope": "scored",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "age_matched/subtle": {
+   "primary": {
+    "ap": {
+     "delta": 0.0013316847577462567,
+     "lo": 0.000488042377929091,
+     "hi": 0.005526460314967458,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.0035041328084541544,
+      "4": 0.0005375317413416158,
+      "5": 0.0004018800668183141
+     }
+    },
+    "auroc": {
+     "delta": 0.12754522594808548,
+     "lo": 0.07487584705461446,
+     "hi": 0.17803602101572458,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.14756841915334284,
+      "4": 0.08048363737974362,
+      "5": 0.16666569811887266
+     }
+    },
+    "n_clusters": 46,
+    "n_left_out": 14,
+    "n_pos": 149,
+    "n_rows": 963793,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": 0.0013569765377690129,
+     "lo": 0.0005446434631742779,
+     "hi": 0.005484624531967361,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.0034716538309125253,
+      "4": 0.0006095398662124964,
+      "5": 0.00042118022291245515
+     }
+    },
+    "auroc": {
+     "delta": 0.2418023490859948,
+     "lo": 0.19470539720233102,
+     "hi": 0.2871657803743099,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.24902039730547143,
+      "4": 0.1987902898945646,
+      "5": 0.2871611783254979
+     }
+    },
+    "n_clusters": 46,
+    "n_left_out": 14,
+    "n_pos": 149,
+    "n_rows": 2498872,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__lolo_subtle.json": "c5267b515ca3a662688de789ca5ae214458a05bc2006c18c6b5574ee06616eef",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/scores/coupling_share.parquet": "0f45495f9185aea953c177b2427d5624278dd154dd7af4a1d3e52461b8fd7d68",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/scores/coupling_share.parquet": "e6ba99251b066f4d1a6bea3a9b7a4087ff016b9ff8c80dc9912b41c3cc70ad6b",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/coupling_share.parquet": "d29bcf2a8436001a94651d750c885728988613df7c10c28d5b7ef300c7bb6a87",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "lolo_subtle",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "coupling_share"
+  ],
+  "group": "age_matched/subtle",
+  "realisations": [
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_main_learner_full__coupling_share__age_matched/subtle",
+ "made_at": "2026-12-28T09:27:12.538697+00:00"
+}

@@ -1,0 +1,122 @@
+{
+ "kind": "report",
+ "method": "learner_full - tier1_burst_z",
+ "seed": -1,
+ "tags": {
+  "group": "injection_delta",
+  "level": "injection"
+ },
+ "test": null,
+ "comparison": [
+  "learner_full",
+  "tier1_burst_z"
+ ],
+ "scope": "scored",
+ "realisations": [
+  3,
+  4,
+  5
+ ],
+ "groups": {
+  "age_matched/moderate": {
+   "primary": {
+    "ap": {
+     "delta": 0.0092219920001469,
+     "lo": 0.005203710680542102,
+     "hi": 0.02112756020383268,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.004460291006915316,
+      "4": 0.008221204841566741,
+      "5": 0.015624756613271057
+     }
+    },
+    "auroc": {
+     "delta": 0.42478544284995023,
+     "lo": 0.37868368604973834,
+     "hi": 0.47015192925897636,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.4574959640013743,
+      "4": 0.43422546922380945,
+      "5": 0.3779515011551909
+     }
+    },
+    "n_clusters": 29,
+    "n_left_out": 1,
+    "n_pos": 344,
+    "n_rows": 963988,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   },
+   "all": {
+    "ap": {
+     "delta": 0.008759301246560504,
+     "lo": 0.00488895252819289,
+     "hi": 0.020304766143978227,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.004085821890628625,
+      "4": 0.00782454924987342,
+      "5": 0.014990669416137123
+     }
+    },
+    "auroc": {
+     "delta": 0.3528163104566348,
+     "lo": 0.3163800427243419,
+     "hi": 0.3886831008535125,
+     "excludes_0": true,
+     "per_realisation": {
+      "3": 0.385470539734853,
+      "4": 0.3576344864442209,
+      "5": 0.3111803046057411
+     }
+    },
+    "n_clusters": 29,
+    "n_left_out": 1,
+    "n_pos": 344,
+    "n_rows": 2499067,
+    "n_draws": 1000,
+    "cold": false,
+    "note": null
+   }
+  }
+ },
+ "inputs": {
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj3.parquet": "dfa415d96869931dbe197806c4c10b4ffee2e51e308d6687671ac6497777ef56",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/boosters/learner_full__lolo_moderate.json": "f1d0e0b2d2db4813757946e57b680895c14c06281ad13893b690bd081770e533",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/scores/tier1_burst_z.parquet": "c1844c380746c688c4c3462243321a89c4626bece61bf0665cc91f9d88ac4463",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj3/runs/full_0/scores.parquet": "44150491933a9a52ea39114dffef39edd3c0b85911d57a8ec8b9c078f06481d6",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj4.parquet": "836a6d209962c625d63d245e72ea0f1bac908ebb9fc5b5ca688ac8197c130467",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/scores/tier1_burst_z.parquet": "348f8080b991874634a1753c3733e22aabed245ac3d8458eb7b70563ee36c6cf",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj4/runs/full_0/scores.parquet": "21267d0c70cb33eb90a4fb565c6ae97285128600bbb737e62d0ae89103f03ede",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/tables/inj5.parquet": "9e8e31533aa944148771cf8a316c5ad9d781c88c2c48815624c552269949c666",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/scores/tier1_burst_z.parquet": "5519b589daf10151d6ef3e5afe7de1d0acedbafc6dd56340f5f77f539520a63f",
+  "/content/drive/MyDrive/citecurv/full/eval/learner/u/inj5/runs/full_0/scores.parquet": "b4191ca61e43607ce543bb5476b95f903c8ea1a5dffe5b3a66c7903284f09d4f"
+ },
+ "fold": "lolo_moderate",
+ "settings": {
+  "freeze_sha256": "3383d116093348a1b17e27834a7b5a86faff52320cbf62e5b678b6df97304666",
+  "post_hoc": false,
+  "stage": "U",
+  "tgn_seed": 0,
+  "n_draws": 1000,
+  "seed": 0,
+  "slice_works_sha256": "0e1f9c4a7fb1113925f2173faeae83945273ef2a1684b512f8a09656e2a817c4",
+  "comparison": [
+   "learner_full",
+   "tier1_burst_z"
+  ],
+  "group": "age_matched/moderate",
+  "realisations": [
+   3,
+   4,
+   5
+  ]
+ },
+ "code_sha": "9ac5b23e77965e7f19060c35f8a509b7cc923ef403a648caed64c26e3371d6e3",
+ "record_kind": "ring",
+ "name": "delta_main_learner_full__tier1_burst_z__age_matched/moderate",
+ "made_at": "2026-12-28T08:36:38.262024+00:00"
+}
